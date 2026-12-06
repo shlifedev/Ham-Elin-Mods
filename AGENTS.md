@@ -75,7 +75,7 @@ pwsh scripts/Pack.ps1               # Build dist/ElinDevTools/ and a ZIP in scri
 pwsh scripts/Build.ps1 -Mod <Name>  # Any script above except QA, for another mod in mods/
 pwsh scripts/WorkshopPreview.ps1 -Mod <Name>   # Render the Workshop thumbnail package/preview.jpg from steamworks/preview/
 pwsh scripts/WorkshopListing.ps1 -Mod <Name>   # Workshop descriptions as Steam BBCode in scripts/out/listing/, with size checks
-pwsh scripts/WorkshopStats.ps1 -Out <file.csv>  # Append every published mod's Workshop numbers; CI does it every 6 hours on the workshop-stats-data branch
+pwsh scripts/WorkshopStats.ps1 -Out <file.csv>  # Append every published mod's Workshop numbers; CI does it every hour on the workshop-stats-data branch
 ```
 
 The scripts look for Elin in the Steam libraries. Override the location with `-GameRoot`, the `ELIN_ROOT` environment variable, or an `elin.local.json` file at the repository root containing `{"gameRoot":"..."}`.
