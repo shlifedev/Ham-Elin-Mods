@@ -1,0 +1,58 @@
+name: Record Workshop stats
+
+# A Workshop item page shows only the current numbers. Every hour this records them for each mod with a
+# workshopItemId (unique visitors, subscribers, favorites and, with a Web API key, ratings) and appends them to
+# workshop-stats.csv on the workshop-stats-data branch, which the first run creates. See scripts/docs/release.md.
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the workshop-stats-data branch
+
+concurrency:
+  group: workshop-stats
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DATA_BRANCH: workshop-stats-data
+      DATA_DIR: ${{ github.workspace }}/../workshop-stats-data
+
+    steps:
+      # The checkout keeps its token: the last step pushes the data branch from it.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Check out the data branch
+        run: |
+          git fetch --depth 1 origin "refs/heads/$env:DATA_BRANCH" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+              git worktree add -B $env:DATA_BRANCH $env:DATA_DIR FETCH_HEAD
+          } else {
+              # A failed fetch for any other reason also lands here; the push then fails instead of replacing data.
+              Write-Output "No $env:DATA_BRANCH branch yet. Starting it."
+              git worktree add --orphan -b $env:DATA_BRANCH $env:DATA_DIR
+          }
+          if ($LASTEXITCODE) { throw "Could not prepare the $env:DATA_BRANCH worktree." }
+
+      - name: Record the numbers
+        env:
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
+        run: ./scripts/WorkshopStats.ps1 -Out (Join-Path $env:DATA_DIR 'workshop-stats.csv')
+
+      - name: Commit and push
+        run: |
+          git -C $env:DATA_DIR add workshop-stats.csv
+          git -C $env:DATA_DIR -c user.name='github-actions[bot]' -c user.email='41898283+github-actions[bot]@users.noreply.github.com' `
+              commit --quiet -m "Record Workshop stats $(Get-Date -AsUTC -Format 'yyyy-MM-dd HH:mm') UTC"
+          if ($LASTEXITCODE) { throw 'Commit failed.' }
+          # Push from the main checkout, which holds the credentials; the branch ref is shared with the worktree.
+          git push origin "refs/heads/$($env:DATA_BRANCH):refs/heads/$($env:DATA_BRANCH)"
+          if ($LASTEXITCODE) { throw "Push to $env:DATA_BRANCH failed." }

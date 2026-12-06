@@ -91,6 +91,27 @@ The config contains a login token. Keep it out of Git, build artifacts and suppo
 
 Valve documents `workshop_build_item` for **testing**. Confirm the end-to-end update on the intended item and verify the installed mod from a subscription before relying on this unattended publishing route. [Workshop upload behavior](https://partner.steamgames.com/doc/features/workshop/implementation#SteamCmd) · [SteamCMD authentication for CI](https://partner.steamgames.com/doc/sdk/uploading#using_steampipe_in_a_ci_environment)
 
+### Workshop stats
+
+An item page shows only the current numbers, so the **Record Workshop stats** workflow (`.github/workflows/workshop-stats.yml`) keeps the history. Every hour, and from **Actions → Record Workshop stats → Run workflow**, it runs `scripts/WorkshopStats.ps1` for every mod with a `workshopItemId` and appends one row per mod to `workshop-stats.csv` on the `workshop-stats-data` branch. The first run creates that branch without history of its own; nothing else uses it, so `main` and `dev` stay free of the data commits. The run summary shows the latest numbers and the change over the last 24 hours. GitHub runs schedules only from `main` and can start them late.
+
+| Column | Item page | Steam field |
+|---|---|---|
+| `visitors` | Unique visitors | `views` |
+| `subscribers`, `subscribers_lifetime` | Current subscribers, total unique | `subscriptions`, `lifetime_subscriptions` |
+| `favorites`, `favorites_lifetime` | Current favorites, total unique | `favorited`, `lifetime_favorited` |
+| `followers`, `followers_lifetime` | Followers | `followers`, `lifetime_followers` |
+| `votes_up`, `votes_down`, `score` | Ratings | `vote_data` |
+| `comments` | Comments | `num_comments_public` |
+
+The first three come from `ISteamRemoteStorage/GetPublishedFileDetails`, which needs no key. The rest come from `IPublishedFileService/GetDetails`, which needs a Steam Web API key from <https://steamcommunity.com/dev/apikey> in the repository secret `STEAM_WEB_API_KEY`. Without it, or when that call fails, those columns stay empty and the other numbers are still recorded. Set the secret without printing it:
+
+```powershell
+gh secret set STEAM_WEB_API_KEY --repo shlifedev/Ham-Elin-Mods
+```
+
+To record into a local file, run `pwsh scripts/WorkshopStats.ps1 -Out work/workshop-stats/workshop-stats.csv`.
+
 ## Release notes
 
 `mods/<Mod>/CHANGELOG.md` records player-facing changes, newest first, in one section per `<major>.<minor>` series. Write it in English, like the Workshop listing. Add entries to the top section with the change, on `dev` or before the pull request into `main`.
