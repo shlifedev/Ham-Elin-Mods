@@ -30,6 +30,18 @@ namespace HamSmartAbilities {
             }
         }
 
+        // The same from any other game window: the font, and a copy of its background when none is kept yet.
+        internal static void Capture(Window window) {
+            if (!window) return;
+            if (!Font && window.textCaption && window.textCaption.font) Font = window.textCaption.font;
+            if (!Font) Font = window.GetComponentsInChildren<Text>(true).Select(t => t.font).FirstOrDefault(f => f);
+            if (!paper && window.imageBG) {
+                paper = UnityEngine.Object.Instantiate(window.imageBG.gameObject, Plugin.Instance.transform, false);
+                paper.name = "HamPaper";
+                paper.SetActive(false);
+            }
+        }
+
         internal static RectTransform Node(string name, Transform parent) {
             var go = new GameObject(name, typeof(RectTransform));
             go.layer = parent.gameObject.layer;

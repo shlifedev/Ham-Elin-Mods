@@ -11,6 +11,7 @@ namespace HamSmartAbilities {
         internal static LayerDragGrid Processing;
         internal static Station ProcessingStation;
         static bool confirmed;
+        static Thing burning; // the station whose fire the log has named
         static float lastStopNote;
         static string lastWarning = "", lastStationLine = "";
 
@@ -67,7 +68,8 @@ namespace HamSmartAbilities {
             if (!layer || layer.recipe == null || layer.recipe.source == null || !layer.info1) return;
             var block = InfoBlock(layer);
             bool smart = layer == Layer;
-            var station = smart ? StationOf(layer.recipe) : null;
+            var station = smart ? picked : null;
+            if (smart) NoteFire(layer.factory, station);
             var stationText = block.Find("Station").GetComponent<Text>();
             string line = "";
             stationText.color = Ui.Ink;
@@ -125,18 +127,43 @@ namespace HamSmartAbilities {
             layer.RefreshProduct();
         }
 
+        // A failed dish can set the tile of its station on fire (RecipeCard.Craft). Beside the station
+        // the player sees that; from a distance only a sound tells, so the log names the station once.
+        static void NoteFire(Thing thing, Station station) {
+            bool fire = thing != null && !thing.isDestroyed && thing.ExistsOnMap && thing.pos.IsValid && thing.pos.cell.HasFire;
+            if (!fire) {
+                if (ReferenceEquals(burning, thing)) burning = null;
+                return;
+            }
+            if (ReferenceEquals(burning, thing)) return;
+            burning = thing;
+            if (EClass.pc.pos.Distance(thing.pos) > 1) Say(SmartText.T("불이 붙은 설비: {0}", station != null ? station.Name : thing.Name));
+        }
+
+        // True while the window crafts at this station: at nothing for bare hands, at the station's
+        // thing otherwise. A station this map lacks has no thing, and one that burned down is gone.
+        static bool Holds(LayerCraft layer, Station station) {
+            if (station.IsHand) return layer.factory == null;
+            return station.Thing != null && !station.Thing.isDestroyed && ReferenceEquals(layer.factory, station.Thing);
+        }
+
         // Runs before the game starts a batch. False cancels the click.
         internal static bool BeforeCraft(LayerCraft layer) {
             if (confirmed) { confirmed = false; craftable.Clear(); return true; }
-            if (layer.recipe == null) return true;
             if (layer == Layer) {
-                var station = StationOf(layer.recipe);
-                if (station != null && !station.Ready) {
+                // The game crafts at layer.factory, and by hand without one. So the station that came
+                // with the picked recipe is checked against it, and a window without a recipe, as
+                // after a search that found nothing, crafts nothing.
+                var station = picked;
+                if (layer.recipe == null || station == null) { SE.Beep(); return false; }
+                bool there = Holds(layer, station);
+                if (!there || !station.Ready) {
                     SE.Beep();
-                    Say(station.State == StationState.Missing ? SmartText.T("이 맵에 없는 설비: {0}", station.Name) : SmartText.T("길이 막힌 설비: {0}", station.Name));
+                    Say(there ? SmartText.T("길이 막힌 설비: {0}", station.Name) : SmartText.T("이 맵에 없는 설비: {0}", station.Name));
                     return false;
                 }
             }
+            if (layer.recipe == null) return true;
             if (layer.inputNum.Num > 0 && Plugin.Instance.ConfirmLethal.Value) {
                 var forecast = ForecastOf(layer);
                 if (forecast.Lethal) {
@@ -225,8 +252,7 @@ namespace HamSmartAbilities {
             SE.Click();
             if (Layer.recipe != null) backStack.Add(Layer.recipe.id);
             Node = "all";
-            Search = "";
-            if (tree != null && tree.SearchField) tree.SearchField.SetTextWithoutNotify("");
+            ClearSearch();
             Rebuild(target.Source.id);
         }
 
@@ -236,8 +262,7 @@ namespace HamSmartAbilities {
             string id = backStack[backStack.Count - 1];
             backStack.RemoveAt(backStack.Count - 1);
             Node = "all";
-            Search = "";
-            if (tree != null && tree.SearchField) tree.SearchField.SetTextWithoutNotify("");
+            ClearSearch();
             Rebuild(id);
         }
 
@@ -273,7 +298,26 @@ namespace HamSmartAbilities {
             if (!Plugin.Instance.StopBeforeExhaustion.Value || EClass.pc == null) return true;
             var ai = EClass.pc.ai as AI_UseCrafter;
             if (ai == null || ai.crafter == null || ai.layer != grid) return true;
-            int cost = Stamina.WorstCost(ai.crafter.GetCostSp(ai));
+            return HasStamina(Stamina.WorstCost(ai.crafter.GetCostSp(ai)));
+        }
+
+        // The first round, which the game starts as soon as the slots of the window are filled
+        // (InvOwnerCraft.TryStartCraft), follows the same rule. False leaves the things in their slots,
+        // as the game does when the station has no fuel.
+        internal static bool AllowStart(InvOwnerCraft owner) {
+            if (!Plugin.Instance.StopBeforeExhaustion.Value || EClass.pc == null || owner.crafter == null) return true;
+            var grid = owner.dragGrid;
+            if (!grid) return true;
+            var slots = grid.GetTargets();
+            if (slots.Contains(null)) return true; // an empty slot: the game does not start either
+            // What a round costs depends on what lies in the slots (TraitCrafter.GetSource).
+            var round = new AI_UseCrafter { crafter = owner.crafter, layer = grid, ings = slots };
+            if (owner.crafter.GetSource(round) == null) return true;
+            return HasStamina(Stamina.WorstCost(owner.crafter.GetCostSp(round)));
+        }
+
+        // False, with a line in the log, when a round at this cost could bring stamina below zero.
+        static bool HasStamina(int cost) {
             int stamina = EClass.pc.stamina.value;
             if (cost <= 0 || stamina >= cost) return true;
             if (Time.unscaledTime - lastStopNote > 1f) {
@@ -335,6 +379,9 @@ namespace HamSmartAbilities {
                     int stamina = EClass.pc.stamina.value;
                     return stamina >= int.Parse(p[1]) ? "ok stamina=" + stamina : "ERROR stamina " + stamina + " below " + p[1];
                 }
+                case "expect-idle":
+                    // After a craft or a processing round that the mod must have refused.
+                    return EClass.pc.ai is AI_UseCrafter ? "ERROR the character is crafting" : "ok idle";
                 case "craftables":
                     return string.Join(", ", Layer.list.objects.OfType<Recipe>()
                         .Where(r => !ReferenceEquals(r, separator) && r.idSkin == 0 && StationOf(r) != null && StationOf(r).Ready && IsCraftable(r))
@@ -363,7 +410,7 @@ namespace HamSmartAbilities {
                         .Concat(All.Select(s => (s.Factory ? "st:" : "pr:") + s.Key + "=" + s.Name + "/" + s.State + "/" + s.Distance + "/" + s.Sources.Count
                             + (s.Thing != null && s.Thing.ExistsOnMap ? "@" + s.Thing.pos : ""))));
                 case "hooks": return Plugin.HookFailures.Count == 0 ? "all hooks installed" : "ERROR failed hooks: " + string.Join(", ", Plugin.HookFailures);
-                default: return "ERROR unknown step " + p[0];
+                default: return SmartTrain.Automate(p);
             }
         }
 
@@ -380,18 +427,23 @@ namespace HamSmartAbilities {
 
     // Harmony entry points. Each one only forwards; a failure inside never breaks the game's own method.
     internal static class Hooks {
+        // The name Plugin.HookFailures has for the check before a craft, when its patch failed.
+        internal const string CraftCheck = "LayerCraft.OnClickCraft";
+
         internal static void Install(Plugin plugin) {
             plugin.Hook(typeof(LayerCraft), "RefreshProduct", postfix: nameof(AfterRefreshProduct));
             plugin.Hook(typeof(LayerCraft), "OnClickCraft", prefix: nameof(BeforeCraft));
             plugin.Hook(typeof(LayerCraft), "OnKill", prefix: nameof(BeforeKill));
             plugin.Hook(typeof(LayerDragGrid), "RepeatAI", postfix: nameof(AfterRepeatAI), getter: true);
+            plugin.Hook(typeof(InvOwnerCraft), "TryStartCraft", prefix: nameof(BeforeStartCraft));
             plugin.Hook(typeof(UIContextMenuManager), "Create", postfix: nameof(AfterCreateMenu));
+            plugin.Hook(typeof(DramaCustomSequence), "Build", postfix: nameof(AfterBuildTalks));
         }
 
         // The label of the mod's submenu inside the one every Ham mod shares (shared/HamMenu).
-        internal const string OwnMenu = "Smart Crafting";
+        internal const string OwnMenu = "Smart Crafting", TrainMenu = "Smart Training";
 
-        // The menu the game opens with Esc gets Ham > Smart Crafting, with the mod's switches.
+        // The menu the game opens with Esc gets Ham > Smart Crafting and Ham > Smart Training, with the mod's switches.
         static void AfterCreateMenu(string menuName, UIContextMenu __result) {
             if (menuName != HamShared.HamMenu.SystemMenu || !__result || !Plugin.Instance) return;
             Plugin.Guard("system menu", () => {
@@ -400,7 +452,14 @@ namespace HamSmartAbilities {
                 menu.AddToggle(SmartText.T("만들 수 있는 것 먼저"), plugin.CraftableFirst.Value, on => plugin.CraftableFirst.Value = on);
                 menu.AddToggle(SmartText.T("과로사할 수 있는 제작은 먼저 묻기"), plugin.ConfirmLethal.Value, on => plugin.ConfirmLethal.Value = on);
                 menu.AddToggle(SmartText.T("스태미나가 바닥나기 전에 가공 멈추기"), plugin.StopBeforeExhaustion.Value, on => plugin.StopBeforeExhaustion.Value = on);
+                var training = HamShared.HamMenu.Child(HamShared.HamMenu.In(__result), TrainMenu);
+                training.AddToggle(SmartText.T("트레이너와 계약해야 사용한다"), plugin.RequireContract.Value, on => plugin.RequireContract.Value = on);
             });
+        }
+
+        // A trainer's conversation gets the choice that makes the contract.
+        static void AfterBuildTalks(DramaCustomSequence __instance, Chara c) {
+            Plugin.Guard("trainer talk", () => TrainPact.Extend(__instance, c));
         }
 
         static void AfterRefreshProduct(LayerCraft __instance) {
@@ -415,10 +474,16 @@ namespace HamSmartAbilities {
         // The game reads recipe.id while closing; a window whose list stayed empty has no recipe.
         static bool BeforeKill(LayerCraft __instance) => __instance.recipe != null;
 
+        // A check that fails lets the game go on: the mod must never be what stops a station from working.
         static void AfterRepeatAI(LayerDragGrid __instance, ref bool __result) {
             if (!__result) return;
             try { __result = SmartCraft.AllowRepeat(__instance); }
             catch (Exception e) { Plugin.Warn("repeat check failed: " + e); }
+        }
+
+        static bool BeforeStartCraft(InvOwnerCraft __instance) {
+            try { return SmartCraft.AllowStart(__instance); }
+            catch (Exception e) { Plugin.Warn("processing check failed: " + e); return true; }
         }
     }
 }

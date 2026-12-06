@@ -6,7 +6,7 @@
   <version>0.23.362</version>
   <loadPriority>100</loadPriority>
   <tags>Utility,QoL</tags>
-  <description>Use every crafting station on the map from one window. The mod adds the [b]Smart Craft[/b] ability, which your character always knows, so you can craft right where you stand instead of walking to each station.
+  <description>Use every crafting station on the map from one window. The mod adds the [b]Smart Craft[/b] ability, which your character always knows, so you can craft right where you stand instead of walking to each station. It also adds [b]Smart Training[/b], a window to learn and train skills without travelling to the trainer each time.
 
 [h2]Features[/h2]
 
@@ -34,9 +34,17 @@
 [*]The warnings also appear in the game's own crafting windows
 [/list]
 
+[h3]Train anywhere[/h3]
+[list]
+[*]The Smart Training ability lists every kind of trainer and the skills each one teaches
+[*]Make a contract with a trainer once, for 20 platinum coins or 10,000 orens, and learn from that trainer on any map
+[*]Without a contract the window tells you which town to visit, and walks you to the trainer once you are there
+[*]Prices are the same as at the trainer. You can switch the contract off in the settings
+[/list]
+
 [hr][/hr]
-[b]How to open[/b]: use the Smart Craft ability, next to Quick Craft in the ability list. You can put it on your hot bar too
-[b]Settings[/b]: Esc menu → Ham → Smart Crafting
+[b]How to open[/b]: use the Smart Craft or Smart Training ability, next to Quick Craft in the ability list. You can put them on your hot bar too
+[b]Settings[/b]: Esc menu → Ham → Smart Crafting and Smart Training
 [b]Languages[/b]: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language)
 [b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
 </Meta>

@@ -1,0 +1,103 @@
+# Ham Smart Training, an ability of Ham Smart Crafting.
+# Run with: UiShots.ps1 -Script scripts/qa/scenarios/smart-training.txt -ExtraMod HamSmartAbilities
+# Needs a save with an owned base, where no trainer lives, and the town Mysilia, whose map has the weapon trainer.
+load
+wait|120
+zone|
+# Zone entry messages cover the left of the screen for a few seconds.
+wait|600
+call|HamSmartAbilities.Automation|Run|hooks
+call|HamSmartAbilities.Automation|Run|train-ability
+# Fails when the ability shows the Quick Craft icon. Saves Quick Craft, Smart Craft and Smart Training to HamSmartAbilities/train-icon.png.
+call|HamSmartAbilities.Automation|Run|train-icon
+# Fails when a town of the trainer table no longer has its trainer in the game's map file.
+call|HamSmartAbilities.Automation|Run|train-maps
+call|HamSmartAbilities.Automation|Run|train-require|on
+call|HamSmartAbilities.Automation|Run|train-contract|weapon|off
+call|HamSmartAbilities.Automation|Run|train-contract|combat|off
+call|HamSmartAbilities.Automation|Run|train-give|plat|100
+call|HamSmartAbilities.Automation|Run|train-kinds
+# The ability opens the window. Without a contract a trainer shows its skills faded and names its town.
+call|HamSmartAbilities.Automation|Run|train-use
+wait|40
+call|HamSmartAbilities.Automation|Run|train-kind|combat
+call|HamSmartAbilities.Automation|Run|train-expect|state=Far
+call|HamSmartAbilities.Automation|Run|train-expect|button=none
+# 123 is the Shield skill. A row of a trainer without a contract takes no coins.
+call|HamSmartAbilities.Automation|Run|train-click|123|free
+wait|20
+shot|01-far
+# A guild trainer teaches members only.
+call|HamSmartAbilities.Automation|Run|train-kind|guild_fighter
+call|HamSmartAbilities.Automation|Run|train-expect|state=GuildOnly
+wait|20
+shot|02-guild
+# With the contract rule switched off every trainer teaches at once, for platinum coins as in the game.
+call|HamSmartAbilities.Automation|Run|train-require|off
+call|HamSmartAbilities.Automation|Run|train-kind|combat
+call|HamSmartAbilities.Automation|Run|train-expect|state=Open
+call|HamSmartAbilities.Automation|Run|train-click|123|paid
+wait|20
+shot|03-open
+call|HamSmartAbilities.Automation|Run|train-require|on
+close-layer
+# In Mysilia the weapon trainer is on the map: the window offers to walk there.
+zone|mysilia
+wait|400
+call|HamSmartAbilities.Automation|Run|train-open
+call|HamSmartAbilities.Automation|Run|train-kind|weapon
+call|HamSmartAbilities.Automation|Run|train-expect|state=Here
+call|HamSmartAbilities.Automation|Run|train-expect|button=go
+wait|20
+shot|04-here
+call|HamSmartAbilities.Automation|Run|train-go
+wait|30
+# The conversation with the trainer has the contract choice. Orens are short in this save: the trainer refuses.
+call|HamSmartAbilities.Automation|Run|train-talk
+wait|60
+call|HamSmartAbilities.Automation|Run|train-talk-expect|yes|pact
+shot|05-talk
+call|HamSmartAbilities.Automation|Run|train-say|pact
+wait|40
+shot|06-offer
+call|HamSmartAbilities.Automation|Run|train-say|money
+wait|40
+call|HamSmartAbilities.Automation|Run|train-talk-state
+call|HamSmartAbilities.Automation|Run|train-talk-end
+wait|30
+call|HamSmartAbilities.Automation|Run|train-kinds
+# Platinum coins make the contract.
+call|HamSmartAbilities.Automation|Run|train-talk
+wait|60
+call|HamSmartAbilities.Automation|Run|train-say|pact
+wait|40
+call|HamSmartAbilities.Automation|Run|train-say|plat
+wait|40
+call|HamSmartAbilities.Automation|Run|train-talk-state
+shot|07-contract
+call|HamSmartAbilities.Automation|Run|train-talk-end
+wait|30
+# The trainer now teaches from the window, and the conversation no longer offers the contract.
+call|HamSmartAbilities.Automation|Run|train-open
+call|HamSmartAbilities.Automation|Run|train-kind|weapon
+call|HamSmartAbilities.Automation|Run|train-expect|state=Open
+# 101 is the Long Sword skill.
+call|HamSmartAbilities.Automation|Run|train-click|101|paid
+wait|20
+shot|08-contracted
+close-layer
+call|HamSmartAbilities.Automation|Run|train-talk
+wait|60
+call|HamSmartAbilities.Automation|Run|train-talk-expect|no|pact
+call|HamSmartAbilities.Automation|Run|train-talk-end
+wait|20
+# English: longer names and notes must fit the sidebar and the note above the list.
+language|EN
+wait|20
+call|HamSmartAbilities.Automation|Run|train-open
+call|HamSmartAbilities.Automation|Run|train-kind|general
+call|HamSmartAbilities.Automation|Run|train-expect|state=Far
+wait|20
+shot|09-english
+close-layer
+wait|10

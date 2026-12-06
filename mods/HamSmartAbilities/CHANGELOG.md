@@ -4,6 +4,24 @@ Player-facing changes to Ham Smart Crafting, newest first, in one section per `<
 
 ## 1.0
 
+### Fixes
+- After the mod is removed, a hot bar slot that held Smart Craft or Smart Training becomes a Quick Craft slot. Before, that slot showed **???** and made the character hurt itself when pressed. A save gets the fix the next time you save it with this version, so load and save once before you remove the mod.
+- **Craft** checks the station the window really uses. After a search that found nothing and a click on another station, a recipe could be crafted at a station with no path to it.
+- A search or a sidebar row kept from the last time no longer opens an empty window, in which **Craft** did nothing.
+- Among the stations that make a recipe, one that has run out of fuel gives way to one that still has some.
+- Stations that only work when installed, such as the incubator in your own base, are listed under **Processors**.
+- Processing does not start its first round either when that round could bring stamina below zero. Before, only the repetition stopped, so one round could still cost HP.
+- When a failed dish sets a station on fire away from your character, the log names the station. A station that was destroyed refuses to craft and says so, instead of doing nothing.
+- Typing in the search box does less work on maps with many recipes.
+
+### Smart Training
+- New ability **Smart Training**, always known, next to Quick Craft. It opens a window that lists every kind of trainer on the left and the skills of the selected trainer in the middle.
+- A trainer teaches you from any map once you have a contract. Talk to a trainer of that kind once, choose **I want to learn from you anywhere.** and pay 20 platinum coins or 10,000 orens.
+- Until then the window shows the trainer's skills faded and tells you which town to visit. On a map that has the trainer, **Go to the trainer** walks your character there.
+- Learning and training cost platinum coins, exactly as at the trainer. Guild trainers teach guild members only.
+- Its icon is a book on a green stone.
+- **Ham > Smart Training > Require a contract with the trainer** in the Esc menu switches the contract off, so every trainer teaches at once.
+
 ### Settings
 - The switches of the mod are in the game's Esc menu under **Ham > Smart Crafting**: craftable first, the question before a batch that could kill the character, and stopping processing before stamina runs out.
 

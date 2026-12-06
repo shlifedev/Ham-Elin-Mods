@@ -1,6 +1,11 @@
 # Using Ham Smart Crafting
 
-The mod adds the **Smart Craft** ability. Your character always knows it. Find it in the ability list next to **Quick Craft** and use it like any other ability, or drag it to the hot bar. Its icon is the Quick Craft hammer on a red stone. Like Quick Craft, it works on local maps and not on the world map.
+The mod adds two abilities. Your character always knows them. Find them in the ability list next to **Quick Craft** and use them like any other ability, or drag them to the hot bar. Like Quick Craft, they work on local maps and not on the world map.
+
+| Ability | Icon | What it opens |
+|---|---|---|
+| **Smart Craft** | The Quick Craft hammer on a red stone | One crafting window for every station on the map. Most of this guide is about it. |
+| **Smart Training** | A book on a green stone | One training window for every trainer you have a contract with. See [Smart Training](#smart-training). |
 
 The mod supports English, Japanese, Simplified and Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish and Vietnamese, and follows the game language. Other language packs see English. The reference game version is EA 23.362 Patch 1.
 
@@ -26,7 +31,7 @@ Favorites are shared by all your saves. On a map that has neither the station no
 
 ## Stations
 
-You craft from where you stand. The mod uses a station when your character could walk to it, however far away it is. The sidebar shows the walking distance in tiles. When the map has several stations of one kind, the nearest one you can reach is used.
+You craft from where you stand. The mod uses a station when your character could walk to it, however far away it is. The sidebar shows the walking distance in tiles. When the map has several stations that make a recipe, the nearest one you can reach is used. A station that has run out of fuel gives way to a farther one that still has some.
 
 | Sidebar status | Meaning |
 |---|---|
@@ -37,9 +42,11 @@ You craft from where you stand. The mod uses a station when your character could
 
 Ingredients come from the same places as in the game's crafting window, including containers when **Use Stocked Ingredients** is on.
 
+A failed dish can set its station on fire, as it does in the game. When that happens at a station away from your character, the log names the station in red, because you may not see the fire. A station that was destroyed since you opened the window refuses to craft.
+
 ## Processing stations
 
-Sawmills, looms, stonecutters and similar stations do not have recipe lists. Click one under **Processors** to open the game's processing window for it. The sidebar stays beside that window, so you can move from one station to the next, or back to the recipes, without walking.
+Sawmills, looms, stonecutters and similar stations do not have recipe lists. Click one under **Processors** to open the game's processing window for it. The sidebar stays beside that window, so you can move from one station to the next, or back to the recipes, without walking. Stations that only work when they are installed, such as the incubator in your own base, are listed there too.
 
 ## Missing ingredients
 
@@ -54,21 +61,47 @@ Crafting costs stamina once per item. When stamina is below zero, each further i
 - A red line tells you at which item the character could die.
 - **Safe** sets the largest quantity that keeps stamina at zero or above.
 - Starting a batch that could kill the character asks for confirmation.
-- At processing stations the game repeats until the ingredients run out. The mod stops the repetition before stamina goes below zero and says so in the log.
+- At processing stations the game repeats until the ingredients run out. The mod does not start a round that could bring stamina below zero, the first one included, and says so in the log. The things stay in the slots of the window.
 
 The forecast uses the worst case for feats that randomize stamina use, so the real cost can be lower.
 
+## Smart Training
+
+Smart Training opens the game's training list with one extra panel on the left. You learn and train skills there for platinum coins, at the same prices as at the trainer, without travelling to the trainer each time.
+
+| Part | What it does |
+|---|---|
+| Sidebar | Every kind of trainer: Combat, Weapon, General, Craft, Labor, Mind and Stealth, and the trainers of the four guilds. Trainers you have a contract with come first. The others show the town where they live, or **This map** when one is on the map you are on. |
+| Note | Under the name of the selected trainer: what you have to do before this trainer teaches you. |
+| Skill list | The skills of the selected trainer with their price. Click a skill to learn it or to train it. Without a contract the skills are listed faded, so you can see what the trainer offers. |
+
+### The contract
+
+A trainer teaches you through this window only after you have made a contract. You do that once for each kind of trainer.
+
+1. Go to the town the window names. Every kind of trainer lives in a fixed town: for example the Weapon Trainer in Mysilia and the Combat Trainer in Port Kapul.
+2. On that map, select the trainer in the window and press **Go to the trainer**. Your character walks there. If walls or water block the way, the log says so.
+3. Talk to the trainer and choose **I want to learn from you anywhere.**
+4. Pay **20 platinum coins** or **10,000 orens**.
+
+From then on that kind of trainer teaches you from any map, in every town and at home. The contract belongs to the save. Any trainer of the same kind makes the same contract, also one who lives in your own base.
+
+Guild trainers teach guild members only, as in the game. Join the guild first, then make the contract with the trainer in the guild hall.
+
 ## Settings
 
-Press **Esc** and open **Ham > Smart Crafting** for the three switches, all on by default. **Ham** is a submenu that Ham mods share. The same switches and the list of favorites are in `BepInEx/config/ham.elin.smartabilities.cfg`.
+Press **Esc** and open **Ham > Smart Crafting** for the three switches of Smart Craft, all on by default, or **Ham > Smart Training** for the contract switch. **Ham** is a submenu that Ham mods share. The same switches and the list of favorites are in `BepInEx/config/ham.elin.smartabilities.cfg`.
 
 | Setting | Effect |
 |---|---|
 | `CraftableFirst` | The state of the **Craftable first** box. |
 | `ConfirmLethalCraft` | Ask before a batch that could kill the character. |
-| `StopProcessingBeforeExhaustion` | Stop repeated processing before stamina goes below zero. |
+| `StopProcessingBeforeExhaustion` | Do not start or repeat processing that could bring stamina below zero. |
 | `Favorites` | The starred sidebar rows. The stars in the window edit it. |
+| `RequireTrainerContract` | **Require a contract with the trainer** under **Ham > Smart Training**. On by default. Switch it off and every trainer teaches at once, without a visit and without the fee. Guild trainers still teach members only. |
 
 ## Removing the mod
 
-You can remove the mod at any time. Saves made with it still load, and the ability disappears from the list. If Smart Craft sits on the hot bar, take it off before you remove the mod: without the mod that slot shows a different ability.
+You can remove the mod at any time. Saves made with it still load, and the abilities disappear from the list. A hot bar slot that held Smart Craft or Smart Training becomes a **Quick Craft** slot, and turns back when you install the mod again. Skills you learned or trained stay. Your contracts stay in the save and count again when you install the mod again.
+
+One case needs a step from you. A save that was last written with version 1.0.2 or older still holds the old kind of slot: without the mod it shows **???**, and pressing it makes your character hurt itself. Before you remove the mod, load that save with the current version and save it once, or take the abilities off the hot bar.

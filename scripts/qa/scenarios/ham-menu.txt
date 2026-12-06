@@ -9,6 +9,10 @@ shot|01-ham-automod
 call|HamAuto.Automation|Run|menu-pop|Smart Crafting
 wait|30
 shot|02-ham-smart-crafting
+# Smart Training, the other ability of Ham Smart Crafting, has a submenu of its own.
+call|HamAuto.Automation|Run|menu-pop|Smart Training
+wait|30
+shot|03-ham-smart-training
 call|HamAuto.Automation|Run|menu-pop|Ability Window+
 # The key entry opens the key dialog, and a key pressed there becomes the key of the window.
 call|HamAuto.Automation|Run|menu-click|단축키: K

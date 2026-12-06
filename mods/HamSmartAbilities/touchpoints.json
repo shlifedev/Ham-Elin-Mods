@@ -2,9 +2,11 @@
   "about": "Named game members used by Harmony patches and reflection. Update this manifest when a target changes. scripts/ApiCheck.ps1 verifies member names, named patch parameters (params), and single-overload lookups (unique).",
   "entries": [
     { "assembly": "Elin", "type": "LayerCraft", "member": "RefreshProduct", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.AfterRefreshProduct", "why": "Add the station line, stamina forecast and ingredient jump to the product panel" },
-    { "assembly": "Elin", "type": "LayerCraft", "member": "OnClickCraft", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.BeforeCraft", "why": "Refuse unreachable stations and confirm a batch that could kill the character" },
+    { "assembly": "Elin", "type": "LayerCraft", "member": "OnClickCraft", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.BeforeCraft", "why": "Refuse a station that is unreachable, missing or destroyed, and confirm a batch that could kill the character" },
     { "assembly": "Elin", "type": "LayerCraft", "member": "OnKill", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.BeforeKill", "why": "Skip the game's cleanup when the window closes without a selected recipe" },
     { "assembly": "Elin", "type": "LayerDragGrid", "member": "RepeatAI", "kind": "property", "usedIn": "src/SmartCraftParts.cs Hooks.AfterRepeatAI (get_RepeatAI)", "why": "Stop repeated processing before stamina drops below zero" },
-    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/SmartCraftParts.cs Hooks.AfterCreateMenu", "why": "Put the mod's switches in the game's Esc menu under Ham > Smart Crafting" }
+    { "assembly": "Elin", "type": "InvOwnerCraft", "member": "TryStartCraft", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.BeforeStartCraft", "why": "Refuse the first round of processing when it could bring stamina below zero" },
+    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/SmartCraftParts.cs Hooks.AfterCreateMenu", "why": "Put the mod's switches in the game's Esc menu under Ham > Smart Crafting and Ham > Smart Training" },
+    { "assembly": "Elin", "type": "DramaCustomSequence", "member": "Build", "kind": "method", "unique": true, "params": ["c"], "usedIn": "src/SmartCraftParts.cs Hooks.AfterBuildTalks", "why": "Add the contract choice and its payment step to a trainer's conversation" }
   ]
 }

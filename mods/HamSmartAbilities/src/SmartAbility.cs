@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
@@ -6,8 +7,112 @@ namespace HamSmartAbilities {
     // The ability the player uses to open the Smart Craft window.
     public class ActSmartCraft : Ability {
         public override bool Perform() {
-            SmartCraft.Open();
+            // A failure while the window is built must not reach the game's ability code.
+            Plugin.Guard("smart craft", SmartCraft.Open);
             return false;
+        }
+    }
+
+    // Keeps a save usable after the mod is removed. An ability on the hot bar is a thing that
+    // stores the alias of the ability, and the game turns an alias it does not know into self-harm
+    // (TraitAbility.CreateAct, ACT.Create). So the mod's aliases never reach a save file: while the
+    // game writes one, such a thing holds the alias of Quick Craft, which both abilities are copies
+    // of, and its own alias under a key the game does not read. Without the mod the slot is a
+    // Quick Craft slot. The learned elements need no such care: the game drops an element id it
+    // does not know when it loads (ElementContainer.OnDeserialized).
+    internal static class AbilitySlots {
+        // The key in Card.mapStr for the alias that is put back. Stored in saves; never change it.
+        internal const int OwnAliasKey = 961200;
+        // True from the start of a save until the aliases are back.
+        internal static bool Hidden;
+
+        static bool Ours(string alias) { return alias == SmartAbility.Alias || alias == TrainAbility.Alias; }
+
+        // The player's things that hold an ability and pass the test. The game lets nobody else hold one.
+        static List<Thing> Slots(Func<Thing, bool> test) {
+            var pc = EClass.pc;
+            return pc == null || pc.things == null ? new List<Thing>() : pc.things.List(t => t.trait is TraitAbility && test(t));
+        }
+
+        // Before the game writes a save (event elin.game.pre_save).
+        internal static void Hide() {
+            var elements = EClass.sources ? EClass.sources.elements : null;
+            if (elements == null || !elements.map.TryGetValue(SmartAbility.QuickCraftId, out var vanilla)) return;
+            Hidden = true;
+            foreach (var thing in Slots(t => Ours(t.c_idAbility))) {
+                thing.SetStr(OwnAliasKey, thing.c_idAbility);
+                thing.c_idAbility = vanilla.alias;
+            }
+        }
+
+        // After the save is written (elin.game.post_save), and once for a loaded game.
+        // loaded: the hot bar may have been drawn with Quick Craft in these slots already.
+        internal static void Restore(bool loaded) {
+            Hidden = false;
+            var elements = EClass.sources ? EClass.sources.elements : null;
+            if (elements == null) return;
+            bool any = false;
+            foreach (var thing in Slots(t => Ours(t.GetStr(OwnAliasKey)))) {
+                string alias = thing.GetStr(OwnAliasKey);
+                // An ability that failed to register stays Quick Craft and keeps its note.
+                if (!elements.alias.ContainsKey(alias)) continue;
+                thing.c_idAbility = alias;
+                thing.SetStr(OwnAliasKey, null);
+                // The trait keeps the act it made first, so a slot that was drawn gets a new trait.
+                if (loaded) thing.ApplyTrait();
+                any = true;
+            }
+            if (!loaded || !any) return;
+            WidgetCurrentTool.dirty = true;
+            LayerInventory.SetDirtyAll();
+        }
+
+        // ---- test steps (scripts/qa) -------------------------------------------------------------
+
+        static string Describe() {
+            var parts = new List<string>();
+            foreach (var thing in Slots(t => true)) {
+                string own = thing.GetStr(OwnAliasKey);
+                if (Ours(thing.c_idAbility) || own != null) parts.Add(thing.c_idAbility + (own == null ? "" : "(" + own + ")") + "@" + thing.invX + "," + thing.invY);
+            }
+            return parts.Count + " slots: " + string.Join(" ", parts);
+        }
+
+        internal static string Automate(string[] p) {
+            switch (p[0]) {
+                case "slots": return Describe();
+                case "slots-put": {
+                    // Both abilities on free hot bar slots, as a drop from the ability list makes them.
+                    var pc = EClass.pc;
+                    foreach (string alias in new[] { SmartAbility.Alias, TrainAbility.Alias }) {
+                        if (Slots(t => t.c_idAbility == alias).Count > 0) continue;
+                        int slot = 0;
+                        while (slot < 9 && pc.things.Find(t => t.invY == 1 && t.invX == slot, false) != null) slot++;
+                        if (slot == 9) return "ERROR no free hot bar slot";
+                        CardBlueprint.SetNormalRarity();
+                        Thing thing = ThingGen.Create("ability");
+                        pc.AddThing(thing, false, slot, 1);
+                        thing.c_idAbility = alias;
+                        thing.invY = 1;
+                        thing.invX = slot;
+                    }
+                    WidgetCurrentTool.dirty = true;
+                    return Describe();
+                }
+                case "slots-check": {
+                    // What a save would hold: no alias of the mod, and every one of them back afterwards.
+                    int before = Slots(t => Ours(t.c_idAbility)).Count;
+                    if (before == 0) return "ERROR no ability of the mod on the hot bar";
+                    Hide();
+                    string saved = Describe();
+                    int leaked = Slots(t => Ours(t.c_idAbility)).Count, noted = Slots(t => Ours(t.GetStr(OwnAliasKey))).Count;
+                    Restore(p.Length > 1 && p[1] == "loaded");
+                    int after = Slots(t => Ours(t.c_idAbility)).Count, left = Slots(t => t.GetStr(OwnAliasKey) != null).Count;
+                    bool ok = leaked == 0 && noted == before && after == before && left == 0;
+                    return (ok ? "ok " : "ERROR ") + "saved [" + saved + "] restored [" + Describe() + "]";
+                }
+                default: return null;
+            }
         }
     }
 
@@ -16,7 +121,7 @@ namespace HamSmartAbilities {
     internal static class SmartAbility {
         internal const int ElementId = 961201;
         internal const string Alias = "ActSmartCraft";
-        const int QuickCraftId = 6012;
+        internal const int QuickCraftId = 6012;
         const string IconSheet = "Media/Graphics/Icon/Element/icon_ability";
 
         internal static void Register() {
@@ -24,23 +129,29 @@ namespace HamSmartAbilities {
             if (elements == null || elements.rows == null || elements.map == null) return;
             if (!elements.map.TryGetValue(QuickCraftId, out var origin)) return;
             ClassCache.caches.dict[Alias] = () => new ActSmartCraft();
-            if (!elements.map.TryGetValue(ElementId, out var row)) {
-                row = new SourceElement.Row();
-                foreach (FieldInfo field in typeof(SourceElement.Row).GetFields(BindingFlags.Instance | BindingFlags.Public))
-                    field.SetValue(row, field.GetValue(origin));
-                row.id = ElementId;
-                row.alias = Alias;
-                row.type = Alias;
-                row.sort = origin.sort + 1;
-                elements.rows.Add(row);
-                elements.map[ElementId] = row;
-                elements.alias[Alias] = row;
-                Plugin.Note("Ability registered: " + Alias + " (" + ElementId + ")");
-            }
+            var row = CloneRow(origin, ElementId, Alias, 1);
             ApplyNames();
             ACT.dict[Alias] = ACT.Create(row);
             var icon = SpriteSheet.Get(IconSheet, origin.alias);
             if (icon && !SpriteSheet.dict.ContainsKey(Alias)) SpriteSheet.dict[Alias] = RedIcon(icon) ?? icon;
+        }
+
+        // The row of one of the mod's abilities: a copy of the game's row under our id and alias.
+        internal static SourceElement.Row CloneRow(SourceElement.Row origin, int id, string alias, int sortOffset) {
+            var elements = EClass.sources.elements;
+            if (elements.map.TryGetValue(id, out var row)) return row;
+            row = new SourceElement.Row();
+            foreach (FieldInfo field in typeof(SourceElement.Row).GetFields(BindingFlags.Instance | BindingFlags.Public))
+                field.SetValue(row, field.GetValue(origin));
+            row.id = id;
+            row.alias = alias;
+            row.type = alias;
+            row.sort = origin.sort + sortOffset;
+            elements.rows.Add(row);
+            elements.map[id] = row;
+            elements.alias[alias] = row;
+            Plugin.Note("Ability registered: " + alias + " (" + id + ")");
+            return row;
         }
 
         // A red copy of the Quick Craft icon, so the two abilities can be told apart in the list and on the hot bar.
