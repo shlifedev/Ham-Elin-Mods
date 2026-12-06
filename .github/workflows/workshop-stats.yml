@@ -1,11 +1,11 @@
 name: Record Workshop stats
 
-# A Workshop item page shows only the current numbers. Every 6 hours this records them for each mod with a
+# A Workshop item page shows only the current numbers. Every hour this records them for each mod with a
 # workshopItemId (unique visitors, subscribers, favorites and, with a Web API key, ratings) and appends them to
 # workshop-stats.csv on the workshop-stats-data branch, which the first run creates. See scripts/docs/release.md.
 on:
   schedule:
-    - cron: '41 */6 * * *'
+    - cron: '41 * * * *'
   workflow_dispatch:
 
 permissions:

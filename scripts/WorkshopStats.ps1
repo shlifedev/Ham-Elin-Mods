@@ -6,7 +6,7 @@
 # Unique visitors, subscribers and favorites come from ISteamRemoteStorage/GetPublishedFileDetails, which needs
 # no key. Ratings, followers and comments come from IPublishedFileService/GetDetails, which needs a Steam Web
 # API key in the STEAM_WEB_API_KEY environment variable; without the key those columns stay empty.
-# The Record Workshop stats workflow runs this every 6 hours and commits the file to the workshop-stats-data branch.
+# The Record Workshop stats workflow runs this every hour and commits the file to the workshop-stats-data branch.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Out
@@ -70,10 +70,15 @@ $rows = @(foreach ($mod in $mods) {
 })
 if ($rows.Count -eq 0) { throw 'Steam returned no details for any mod.' }
 
-# The change over a day compares with the newest earlier row that is at least 23 hours old,
-# which allows for scheduled runs that start late.
+# The change over a day compares with the earlier row nearest to 24 hours ago, at least 12 hours old,
+# so scheduled runs that start late still find their row from the day before.
 $history = @(if (Test-Path -LiteralPath $Out) { Import-Csv -LiteralPath $Out })
-$cutoff = $now.AddHours(-23).ToString($format, [cultureinfo]::InvariantCulture)
+$dayAgo = $now.AddHours(-24)
+$history | ForEach-Object {
+    $time = [DateTime]::ParseExact($_.time_utc, $format, [cultureinfo]::InvariantCulture, 'AdjustToUniversal, AssumeUniversal')
+    $_ | Add-Member -NotePropertyName Distance -NotePropertyValue ([math]::Abs(($time - $dayAgo).TotalMinutes))
+    $_ | Add-Member -NotePropertyName Recent -NotePropertyValue ($time -gt $now.AddHours(-12))
+}
 function Format-Count($row, $before, [string]$column) {
     if ([string]::IsNullOrEmpty([string]$row.$column)) { return '-' }
     $text = [string]$row.$column
@@ -85,7 +90,7 @@ function Format-Count($row, $before, [string]$column) {
 }
 $summary = @('| Mod | Unique visitors | Subscribers | Favorites | Ratings (up / down) |', '|---|---:|---:|---:|---:|')
 foreach ($row in $rows) {
-    $before = $history | Where-Object { $_.item_id -eq $row.item_id -and [string]::CompareOrdinal($_.time_utc, $cutoff) -le 0 } | Select-Object -Last 1
+    $before = $history | Where-Object { $_.item_id -eq $row.item_id -and !$_.Recent } | Sort-Object Distance | Select-Object -First 1
     $name = ($mods | Where-Object WorkshopItemId -eq $row.item_id).Name
     $ratings = if ([string]::IsNullOrEmpty([string]$row.votes_up)) { '-' } else { "$(Format-Count $row $before votes_up) / $(Format-Count $row $before votes_down)" }
     $summary += "| $name | $(Format-Count $row $before visitors) | $(Format-Count $row $before subscribers) | $(Format-Count $row $before favorites) | $ratings |"

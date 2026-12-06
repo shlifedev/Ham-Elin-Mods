@@ -93,7 +93,7 @@ Valve documents `workshop_build_item` for **testing**. Confirm the end-to-end up
 
 ### Workshop stats
 
-An item page shows only the current numbers, so the **Record Workshop stats** workflow (`.github/workflows/workshop-stats.yml`) keeps the history. Every 6 hours, and from **Actions → Record Workshop stats → Run workflow**, it runs `scripts/WorkshopStats.ps1` for every mod with a `workshopItemId` and appends one row per mod to `workshop-stats.csv` on the `workshop-stats-data` branch. The first run creates that branch without history of its own; nothing else uses it, so `main` and `dev` stay free of the data commits. The run summary shows the latest numbers and the change over the last 24 hours. GitHub runs schedules only from `main` and can start them late.
+An item page shows only the current numbers, so the **Record Workshop stats** workflow (`.github/workflows/workshop-stats.yml`) keeps the history. Every hour, and from **Actions → Record Workshop stats → Run workflow**, it runs `scripts/WorkshopStats.ps1` for every mod with a `workshopItemId` and appends one row per mod to `workshop-stats.csv` on the `workshop-stats-data` branch. The first run creates that branch without history of its own; nothing else uses it, so `main` and `dev` stay free of the data commits. The run summary shows the latest numbers and the change over the last 24 hours. GitHub runs schedules only from `main` and can start them late.
 
 | Column | Item page | Steam field |
 |---|---|---|
