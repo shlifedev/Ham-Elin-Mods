@@ -14,6 +14,7 @@ namespace HamAuto {
         static Point first, last;
         static Thing tool;
         static Mode mode;
+        static bool sowFields;                                  // sowing: the area has plowed ground, so the seeds go there and nowhere else
         static int count, guarded, releaseFrame = -10, shownX = -1, shownZ = -1;
         static readonly List<int> marks = new List<int>();      // x, z, kind for every marked tile
         static readonly Point temp = new Point();
@@ -34,8 +35,10 @@ namespace HamAuto {
         }
 
         // Harmony prefix on AM_Adv.SetPressedAction: a click that marks an area must not also move the character.
+        // A mod that switched itself off blocks nothing, whatever state it was in when it failed.
         static bool BlockClick() {
             try {
+                if (!Plugin.Instance || Plugin.Instance.Off) return true;
                 if (Selecting || Time.frameCount <= releaseFrame + 1) return false;
                 return !(KeyHeld() && Input.GetMouseButtonDown(0) && Usable());
             } catch { return true; }
@@ -57,6 +60,7 @@ namespace HamAuto {
             }
             if (!Usable() && !EClass.ui.isPointerOverUI) { Cancel(); return; }
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1) || !ReferenceEquals(EClass.pc.Tool, tool)) {
+                if (Input.GetKeyDown(KeyCode.Escape)) Safety.SwallowEsc();
                 releaseFrame = Time.frameCount;
                 Cancel();
                 return;
@@ -99,10 +103,11 @@ namespace HamAuto {
             count = guarded = 0;
             var map = EClass._map;
             int x0 = Mathf.Min(first.x, last.x), x1 = Mathf.Max(first.x, last.x), z0 = Mathf.Min(first.z, last.z), z1 = Mathf.Max(first.z, last.z);
+            sowFields = mode == Mode.Build && HasFields(map, x0, z0, x1, z1);
             for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
                 if (!map.bounds.Contains(x, z)) continue;
                 TaskPoint task;
-                int kind = Check(mode, map, x, z, out task);
+                int kind = Check(mode, sowFields, map, x, z, out task);
                 marks.Add(x); marks.Add(z); marks.Add(kind);
                 if (kind == Target) count++; else if (kind == Guarded) guarded++;
             }
@@ -129,7 +134,7 @@ namespace HamAuto {
                 string line = guarded > 0 ? AutoText.T("영역 지정 · 대상 {0}곳 · 보호 {1}곳", count, guarded) : AutoText.T("영역 지정 · 대상 {0}곳", count);
                 return line + "\n" + AutoText.T("좌클릭으로 시작, 우클릭이나 Esc로 취소");
             }
-            if (Auto.Active == null && KeyHeld() && Usable())
+            if (!Auto.Busy && KeyHeld() && Usable())
                 return AutoText.T("영역 지정 준비") + "\n" + AutoText.T("누른 채 좌클릭하면 시작 모서리를 정한다");
             return null;
         }
@@ -140,12 +145,13 @@ namespace HamAuto {
             int x0 = Mathf.Min(first.x, last.x), x1 = Mathf.Max(first.x, last.x), z0 = Mathf.Min(first.z, last.z), z1 = Mathf.Max(first.z, last.z);
             int targets = count;
             var used = mode;
+            bool fields = sowFields;
             Cancel();
-            if (targets == 0) { Indicator.Flash(AutoText.T("영역 안에 대상이 없다")); return "nothing to do"; }
+            if (targets == 0) { Indicator.Flash(AutoText.T("영역 안에 대상이 없다"), Speech.Tone.Warn); return "nothing to do"; }
             var pc = EClass.pc;
             var job = new WorkJob {
-                Pick = (map, x, z) => { TaskPoint task; return Check(used, map, x, z, out task) == Target ? task : null; },
-                X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Tool = pc.Tool, Hp = pc.hp
+                Pick = (map, x, z) => { TaskPoint task; return Check(used, fields, map, x, z, out task) == Target ? task : null; },
+                X0 = x0, Z0 = z0, X1 = x1, Z1 = z1, Tool = pc.Tool, Placing = used == Mode.Build
             };
             if (used == Mode.Build) job.Before = Prepare;
             Auto.Start(job);
@@ -167,8 +173,8 @@ namespace HamAuto {
         static int failures;
 
         // The game's own checks can fail on an unusual tile. Such a tile is no target, and the rest of the area still works.
-        static int Check(Mode kind, Map map, int x, int z, out TaskPoint task) {
-            try { return Classify(kind, map, x, z, out task); }
+        static int Check(Mode kind, bool fields, Map map, int x, int z, out TaskPoint task) {
+            try { return Classify(kind, fields, map, x, z, out task); }
             catch (System.Exception e) {
                 task = null;
                 if (failures++ < 5) Plugin.Warn("Area tile " + x + "," + z + " mode=" + kind + " failed: " + e);
@@ -177,7 +183,7 @@ namespace HamAuto {
         }
 
         // What one tile is for the held tool: nothing, a target with its task, or something the player made.
-        static int Classify(Mode kind, Map map, int x, int z, out TaskPoint task) {
+        static int Classify(Mode kind, bool fields, Map map, int x, int z, out TaskPoint task) {
             task = null;
             var cell = map.cells[x, z];
             var pc = EClass.pc;
@@ -205,11 +211,22 @@ namespace HamAuto {
                     return Target;
                 }
                 case Mode.Build: {
-                    if (pc.held == null || HotItemHeld.recipe == null) return 0;
-                    // Seeds go on plowed ground that has nothing growing on it.
-                    if (pc.held.trait is TraitSeed && (!cell.IsFarmField || cell.HasObj)) return 0;
+                    var held = pc.held;
+                    var recipe = HotItemHeld.recipe;
+                    if (held == null || recipe == null) return 0;
+                    var feed = held.trait as TraitFertilizer;
+                    if (held.trait is TraitSeed) {
+                        if (!Sowable(cell, fields)) return 0;
+                    } else if (feed != null) {
+                        if (!Feedable(map, cell, feed.Defertilize)) return 0;
+                    } else {
+                        // Anything else covers or replaces what is on the tile. The game only warns
+                        // about a plant in the way and then removes it, and a floor replaces a field.
+                        if (protect && (map.TryGetPlant(cell) != null || (cell.IsFarmField && !recipe.IsThing))) return Guarded;
+                        if (cell.HasObj) return 0;
+                    }
                     // The game's checks for a held item read the owner of the task, which a click sets before it asks.
-                    var build = new TaskBuild { recipe = HotItemHeld.recipe, held = pc.held, pos = point, owner = pc };
+                    var build = new TaskBuild { recipe = recipe, held = held, pos = point, owner = pc };
                     var result = build.GetHitResult();
                     if (result != HitResult.Valid && result != HitResult.Warning) return 0;
                     task = build;
@@ -235,6 +252,44 @@ namespace HamAuto {
             if (harvest.IsTooHard || EClass._zone.IsCrime(pc, harvest)) return 0;
             task = harvest;
             return Target;
+        }
+
+        static bool HasFields(Map map, int x0, int z0, int x1, int z1) {
+            var held = EClass.pc.held;
+            if (held == null || !(held.trait is TraitSeed)) return false;
+            for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
+                if (map.bounds.Contains(x, z) && map.cells[x, z].IsFarmField) return true;
+            return false;
+        }
+
+        // Where a seed goes: on plowed ground when the area has any, so the paths around a field
+        // stay free. An area without plowed ground takes soil and water, for trees and for crops
+        // that grow in water.
+        static bool Sowable(Cell cell, bool fields) {
+            if (cell.HasObj || cell.HasBlock) return false;
+            if (fields) return cell.IsFarmField;
+            if (cell.IsTopWater) return true;
+            var ground = cell.HasBridge ? cell.sourceBridge : cell.sourceFloor;
+            return ground.tag.Contains("soil");
+        }
+
+        // Where fertilizer goes: on a plant or a seed that it still does something for. The game
+        // feeds a plant once, and fertilizer on an empty tile grows grass there.
+        static bool Feedable(Map map, Cell cell, bool defertilize) {
+            bool growing = cell.HasObj && cell.growth != null, seeded = false;
+            var things = cell.Things;
+            if (things != null) {
+                for (int i = 0; i < things.Count; i++) {
+                    var t = things[i];
+                    if (t.trait is TraitFertilizer) return false;       // one is waiting here already
+                    if (t.IsInstalled && t.trait is TraitSeed) seeded = true;
+                }
+            }
+            if (!growing && !seeded) return false;
+            if (!defertilize && Farming.WouldRegrow(cell)) return true;
+            var plant = map.TryGetPlant(cell);
+            if (plant == null) return true;
+            return defertilize ? plant.fert >= 0 : plant.fert == 0;
         }
 
         // The game places a held item through its build mode, which must know the task about to run.

@@ -67,6 +67,58 @@ call|HamAuto.Automation|Run|state
 call|HamAuto.Automation|Run|expect|last=손에 든 것을 다 썼다
 call|HamAuto.Automation|Run|expect-things|0|0|5|4|seed|6
 shot|05-sown
+# The next stack: when the seeds in hand run out, the same seeds from the bag go on.
+call|HamAuto.Automation|Run|hold|seed|2
+call|HamAuto.Automation|Run|stack|2
+call|HamAuto.Automation|Run|area|0|0|4|3
+call|HamAuto.Automation|Run|expect-area|3|0
+call|HamAuto.Automation|Run|area-confirm
+wait|3000
+call|HamAuto.Automation|Run|state
+call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
+call|HamAuto.Automation|Run|expect-things|0|0|5|4|seed|9
+# Fertilizer goes only where something grows that has none yet: nine sown tiles of twenty, then the five left.
+call|HamAuto.Automation|Run|hold|trait:Fertilizer|4
+call|HamAuto.Automation|Run|area|0|0|4|3
+call|HamAuto.Automation|Run|expect-area|9|0
+call|HamAuto.Automation|Run|area-confirm
+wait|3000
+call|HamAuto.Automation|Run|state
+call|HamAuto.Automation|Run|expect|last=손에 든 것을 다 썼다
+call|HamAuto.Automation|Run|hold|trait:Fertilizer|4
+call|HamAuto.Automation|Run|area|0|0|4|3
+call|HamAuto.Automation|Run|expect-area|5|0
+call|HamAuto.Automation|Run|area-cancel
+# Seeds in an area without a plowed tile: plain soil and water are both sown.
+call|HamAuto.Automation|Run|center
+wait|10
+call|HamAuto.Automation|Run|soil|-7|3|2|1
+call|HamAuto.Automation|Run|hold|seed|4
+call|HamAuto.Automation|Run|area|0|0|1|0
+call|HamAuto.Automation|Run|expect-area|2|0
+call|HamAuto.Automation|Run|area-cancel
+call|HamAuto.Automation|Run|water|-7|5|2|1
+call|HamAuto.Automation|Run|area|0|0|1|0
+call|HamAuto.Automation|Run|expect-area|2|0
+call|HamAuto.Automation|Run|area-cancel
+# Overweight at home during area work: the dump command first, then the rest of the area.
+call|HamAuto.Automation|Run|hold|pickaxe
+call|HamAuto.Automation|Run|burden|log
+call|HamAuto.Automation|Run|dump-chest|1|-3
+call|HamAuto.Automation|Run|walls|-4|-4|3|1|granite|0
+call|HamAuto.Automation|Run|area|0|0|2|0
+call|HamAuto.Automation|Run|expect-area|3|0
+call|HamAuto.Automation|Run|area-confirm
+wait|5
+call|HamAuto.Automation|Run|expect-said|짐 정리 중|recent
+shot|05b-putting-away
+wait|2400
+call|HamAuto.Automation|Run|state
+call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
+call|HamAuto.Automation|Run|expect-walls|0|0|3|1|0
+call|HamAuto.Automation|Run|expect-unloaded
+call|HamAuto.Automation|Run|center
+wait|10
 # Harvesting an area by hand.
 call|HamAuto.Automation|Run|hold|none
 call|HamAuto.Automation|Run|plants|-5|-2|4

@@ -4,6 +4,7 @@
     { "assembly": "Elin", "type": "AM_Adv", "member": "SetPressedAction", "kind": "method", "unique": true, "usedIn": "src/Area.cs Area.BlockClick", "why": "A click that marks an area must not also move the character or start the game's own act" },
     { "assembly": "Elin", "type": "ObjInfo", "member": "get_InspectName", "kind": "method", "unique": true, "usedIn": "src/Farming.cs Farming.GrowthText", "why": "Add the growth stage and the days to harvest to the name of the plant under the pointer" },
     { "assembly": "Elin", "type": "TraitFertilizer", "member": "OnSimulateHour", "kind": "method", "unique": true, "usedIn": "src/Farming.cs Farming.Regrow", "why": "Let fertilizer set a picked fruit tree on a field one stage back so it bears fruit again" },
-    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Settings.cs Settings.SystemMenu", "why": "Put the settings into the menu the game opens with Esc, under Ham > Auto Explore & Work" }
+    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Settings.cs Settings.SystemMenu", "why": "Put the settings into the menu the game opens with Esc, under Ham > Auto Explore & Work" },
+    { "assembly": "Elin", "type": "InvOwner", "member": "ListInteractions", "kind": "method", "params": ["context"], "usedIn": "src/Ignore.cs Ignore.ItemMenu", "why": "Add the entry that puts an item of the bag on the explore ignore list to its menu. The overload with (ButtonGrid, bool) is patched by its argument types" }
   ]
 }

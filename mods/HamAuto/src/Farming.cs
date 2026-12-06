@@ -43,18 +43,25 @@ namespace HamAuto {
             EClass.ui.AddLayer<LayerInfo>().Set(plant.seed, true);
         }
 
+        // A picked fruit tree on the player's land that fertilizer would let bear fruit again.
+        internal static bool WouldRegrow(Cell cell) {
+            if (!Plugin.Instance.RegrowFruitTrees.Value || EClass._zone == null || !EClass._zone.IsPCFaction) return false;
+            if (cell == null || !cell.HasObj || !cell.isHarvested) return false;
+            var growth = cell.growth as GrowSystemTree;
+            return growth != null && growth.stage.idx == growth.HarvestStage;
+        }
+
         // Harmony prefix on TraitFertilizer.OnSimulateHour. A fruit tree on a field stays at its
         // fruit stage for good once it is picked. Fertilizer sets it one stage back, so it grows
         // into fruit again.
         static void Regrow(TraitFertilizer __instance) {
             try {
-                if (!Plugin.Instance.RegrowFruitTrees.Value || __instance == null || __instance.Defertilize) return;
+                if (__instance == null || __instance.Defertilize) return;
                 var owner = __instance.owner;
-                if (owner == null || !owner.IsInstalled || EClass._zone == null || !EClass._zone.IsPCFaction) return;
+                if (owner == null || !owner.IsInstalled) return;
                 var cell = owner.Cell;
-                if (cell == null || !cell.HasObj || !cell.isHarvested) return;
-                var growth = cell.growth as GrowSystemTree;
-                if (growth == null || growth.stage.idx != growth.HarvestStage) return;
+                if (!WouldRegrow(cell)) return;
+                var growth = (GrowSystemTree)cell.growth;
                 growth.SetStage(growth.HarvestStage - 1);
                 cell.isHarvested = false;
                 EClass._map.RefreshSingleTile(cell.x, cell.z);

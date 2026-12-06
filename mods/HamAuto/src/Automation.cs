@@ -7,6 +7,34 @@ namespace HamAuto {
     public static class Automation {
         static Point site;
         static int plant;
+        static readonly System.Collections.Generic.List<Chara> herd = new System.Collections.Generic.List<Chara>();
+        static readonly System.Collections.Generic.List<Chara> foes = new System.Collections.Generic.List<Chara>();
+        static Chara friend;
+        static Thing load;
+
+        // The id of the first item whose trait is of this class, such as ToolShears for TraitToolShears.
+        // The ids of tools are data of the game, and the trait is what the game's rules ask for.
+        static string ByTrait(string name, System.Func<Thing, bool> fits = null) {
+            var game = typeof(Trait).Assembly;
+            var want = game.GetType("Trait" + name);
+            if (want == null) return null;
+            // The trait itself first, then one that derives from it.
+            for (int pass = 0; pass < 2; pass++) foreach (var row in EClass.sources.things.rows) {
+                if (row.trait == null || row.trait.Length == 0) continue;
+                if (pass == 0 ? row.trait[0] != name : row.trait[0] == name) continue;
+                var type = game.GetType("Trait" + row.trait[0]);
+                if (type == null || !want.IsAssignableFrom(type)) continue;
+                if (fits == null) return row.id;
+                var sample = ThingGen.Create(row.id);
+                bool ok = fits(sample);
+                sample.Destroy();
+                if (ok) return row.id;
+            }
+            return null;
+        }
+
+        // An item id as a step names it: the id itself, or trait:<name> for the first item with that trait.
+        static string ItemId(string text) { return text.StartsWith("trait:") ? ByTrait(text.Substring(6)) : text; }
 
         static Point At(string dx, string dz) { return new Point(site.x + int.Parse(dx), site.z + int.Parse(dz)); }
         static Point Near(string dx, string dz) { return new Point(EClass.pc.pos.x + int.Parse(dx), EClass.pc.pos.z + int.Parse(dz)); }
@@ -63,13 +91,188 @@ namespace HamAuto {
                     pc.Teleport(middle, true, true);
                     return "at " + pc.pos + " in bounds=" + map.bounds.Contains(pc.pos.x, pc.pos.z);
                 }
-                // hold|thingId: put a tool or an item in the character's hand. hold|none empties the hand.
+                // hold|thingId|count: put a tool or an item in the character's hand. hold|none empties the hand.
+                // hold|trait:ToolShears takes the first item of the game with that trait.
                 case "hold": {
                     if (p[1] == "none") { EClass.player.SetCurrentHotItem(EClass.player.hotItemNoItem); return "holding nothing"; }
-                    var tool = pc.things.Find(p[1]) ?? pc.AddThing(ThingGen.Create(p[1]));
+                    string id = ItemId(p[1]);
+                    if (id == null) return "ERROR no item for " + p[1];
+                    var tool = pc.things.Find(id) ?? pc.AddThing(ThingGen.Create(id));
                     if (p.Length > 2) tool.SetNum(int.Parse(p[2]));
                     EClass.player.SetCurrentHotItem(new HotItemHeld(tool));
                     return "holding " + (pc.Tool != null ? pc.Tool.id + " x" + pc.Tool.Num : "nothing");
+                }
+                // stack|count: one more stack of what the character holds, in the bag, apart from the one in hand.
+                case "stack": {
+                    var held = pc.held as Thing;
+                    if (held == null) return "ERROR holding nothing";
+                    var copy = held.Duplicate(int.Parse(p[1]));
+                    pc.AddThing(copy, false);
+                    return "stack " + copy.id + " x" + copy.Num + " apart=" + !ReferenceEquals(copy, held) + " carried=" + (copy.GetRootCard() == pc)
+                        + " next=" + ReferenceEquals(Carry.NextStack(held), copy);
+                }
+                // burden|thingId: fill the bag with this until the character is overweight. burden|thingId|0 takes it away again.
+                case "burden": {
+                    if (p.Length > 2 && p[2] == "0") {
+                        var gone = new System.Collections.Generic.List<Thing>();
+                        pc.things.Foreach(t => { if (t.id == p[1]) gone.Add(t); }, true);
+                        foreach (var t in gone) t.Destroy();
+                        pc.SetDirtyWeight();
+                        pc.CalcBurden();
+                        return "removed " + gone.Count + " stacks, phase=" + pc.burden.GetPhase();
+                    }
+                    load = pc.AddThing(ThingGen.Create(p[1]), false);
+                    for (int n = 1; n < 200000 && !Carry.Heavy(); n *= 2) {
+                        load.SetNum(n);
+                        pc.SetDirtyWeight();
+                        pc.CalcBurden();
+                    }
+                    return "burden " + load.id + " x" + load.Num + " phase=" + pc.burden.GetPhase() + " heavy=" + Carry.Heavy();
+                }
+                // dump-chest|dx|dz: a container of the base whose rule takes what it already holds, with one of the
+                // burden step's items in it. The game's dump command puts the rest of them there. The tool in hand is
+                // marked as important, so that no container of the save's own base takes it.
+                case "dump-chest": {
+                    if (load == null || load.isDestroyed) return "ERROR no burden to put away";
+                    var chest = ThingGen.Create("chest3");
+                    chest.things.DestroyAll();
+                    chest.c_lockLv = 0;
+                    chest.AddThing(load.Duplicate(1), false);
+                    chest.c_windowSaveData = new Window.SaveData { autodump = AutodumpFlag.existing };
+                    EClass._zone.AddCard(chest, Near(p[1], p[2])).Install();
+                    if (pc.Tool != null) pc.Tool.c_isImportant = true;
+                    return "dump chest at " + chest.pos + " takes=" + new TaskDump().ListThingsToPut(chest).Count + " can=" + Carry.CanDump(pc.Tool)
+                        + " home=" + EClass._zone.IsPCFactionOrTent;
+                }
+                // expect-unloaded: the burden is no longer in the character's bag.
+                case "expect-unloaded": {
+                    bool gone = load == null || load.isDestroyed || load.GetRootCard() != pc;
+                    pc.CalcBurden();
+                    return gone ? "ok put away, phase=" + pc.burden.GetPhase() : "ERROR still carrying " + load.id + " x" + load.Num + ", phase=" + pc.burden.GetPhase();
+                }
+                // water|dx|dz|width|depth: a pool next to the character.
+                case "water": {
+                    var floor = EClass.sources.floors.rows.First(r => r.id > 0 && r.tileType.IsWater);
+                    site = Near(p[1], p[2]);
+                    for (int x = 0; x < int.Parse(p[3]); x++) for (int z = 0; z < int.Parse(p[4]); z++) {
+                        int cx = site.x + x, cz = site.z + z;
+                        if (map.cells[cx, cz].HasBlock) map.SetBlock(cx, cz);
+                        if (map.cells[cx, cz].HasObj) map.SetObj(cx, cz, 0);
+                        map.SetFloor(cx, cz, floor.DefaultMaterial.id, floor.id);
+                        map.cells[cx, cz].isClearSnow = true;
+                    }
+                    return "water " + floor.alias + " " + p[3] + "x" + p[4] + " at " + site + " fishable=" + site.cell.IsTopWaterAndNoSnow;
+                }
+                // fish|dx|dz: start fishing at a tile of the site with a rod and bait, as a click on the water would.
+                case "fish": {
+                    string rodId = ByTrait("ToolFishing"), baitId = ByTrait("Bait");
+                    if (rodId == null || baitId == null) return "ERROR no rod or bait in the game data: " + rodId + ", " + baitId;
+                    var rod = pc.things.Find(rodId) ?? pc.AddThing(ThingGen.Create(rodId));
+                    EClass.player.SetCurrentHotItem(new HotItemHeld(rod));
+                    var bait = pc.things.Find(baitId) ?? pc.AddThing(ThingGen.Create(baitId));
+                    bait.SetNum(50);
+                    EClass.player.eqBait = bait;
+                    var fishing = new AI_Fish { pos = At(p[1], p[2]) };
+                    pc.SetAIImmediate(fishing);
+                    if (!fishing.IsRunning) return "ERROR the game refused to fish at " + fishing.pos;
+                    return "fishing at " + fishing.pos + " with " + rod.id + " and " + bait.id + " x" + bait.Num;
+                }
+                // food|count: prepared food in the bag, which the game's own auto eating takes too.
+                case "food": {
+                    string id = ByTrait("FoodPrepared", t => pc.CanEat(t, true));
+                    if (id == null) return "ERROR no prepared food in the game data";
+                    var meal = pc.AddThing(ThingGen.Create(id));
+                    if (p.Length > 1) meal.SetNum(int.Parse(p[1]));
+                    return "food " + meal.id + " x" + meal.Num + " chosen=" + (Carry.Food() != null);
+                }
+                // hungry: the character gets hungry. expect-fed: it is no longer.
+                case "hungry": {
+                    for (int v = pc.hunger.value; v <= pc.hunger.max && pc.hunger.GetPhase() < StatsHunger.Hungry; v += 2) pc.hunger.value = v;
+                    return "hunger=" + pc.hunger.value + " phase=" + pc.hunger.GetPhase();
+                }
+                case "expect-fed": {
+                    int phase = pc.hunger.GetPhase();
+                    return phase < StatsHunger.Hungry ? "ok hunger phase " + phase : "ERROR still hungry, phase " + phase + " value " + pc.hunger.value;
+                }
+                // stamina|percent: set the character's stamina to a share of its maximum.
+                case "stamina": pc.stamina.value = pc.stamina.max * int.Parse(p[1]) / 100; return "stamina=" + pc.stamina.value + "/" + pc.stamina.max;
+                // animals|dx|dz|count|charaId|own: creatures with grown fur in a row next to the character, two tiles apart.
+                // own=1 makes them residents of the base.
+                case "animals": {
+                    site = Near(p[1], p[2]);
+                    herd.Clear();
+                    bool own = p.Length > 5 && p[5] == "1";
+                    if (own && EClass.Branch == null) return "ERROR this map is no base of the player";
+                    for (int i = 0; i < int.Parse(p[3]); i++) {
+                        var animal = CharaGen.Create(p[4]);
+                        EClass._zone.AddCard(animal, new Point(site.x + i * 2, site.z).GetNearestPoint(false, false));
+                        if (own) EClass.Branch.AddMemeber(animal);
+                        animal.c_fur = 30;
+                        herd.Add(animal);
+                    }
+                    var first = herd[0];
+                    return "animals " + herd.Count + " of " + first.Name + " at " + site + " shearable=" + first.CanBeSheared() + " own=" + first.IsPCFaction
+                        + " interest=" + first.interest + " hostile=" + first.IsHostile();
+                }
+                // shear|index, brush|index: start the act on a creature of the animals step with the repeat armed, as a click would.
+                case "shear": case "brush": {
+                    bool shearing = p[0] == "shear";
+                    string id = ByTrait(shearing ? "ToolShears" : "ToolBrush");
+                    if (id == null) return "ERROR no tool for " + p[0];
+                    var tool = pc.things.Find(id) ?? pc.AddThing(ThingGen.Create(id));
+                    EClass.player.SetCurrentHotItem(new HotItemHeld(tool));
+                    var animal = herd[int.Parse(p[1])];
+                    Repeat.ForceArmed = true;
+                    AIAct act;
+                    if (shearing) act = new AI_Shear { target = animal }; else act = new AI_TendAnimal { target = animal };
+                    pc.SetAIImmediate(act);
+                    if (!act.IsRunning) return "ERROR the game refused to " + p[0] + " " + animal.Name;
+                    return p[0] + " " + animal.Name + " with " + tool.id;
+                }
+                // expect-sheared|count: creatures of the animals step without fur now.
+                case "expect-sheared": {
+                    int count = herd.Count(c => c.c_fur < 0);
+                    return count.ToString() == p[1] ? "ok " + count : "ERROR sheared " + count + ", expected " + p[1];
+                }
+                // ally|dx|dz|charaId: a creature that joins the party. ally-hurt: it is critically wounded. ally-leave: it is gone.
+                case "ally": {
+                    friend = CharaGen.Create(p[3]);
+                    EClass._zone.AddCard(friend, Near(p[1], p[2]));
+                    friend.MakeAlly(false);
+                    return "ally " + friend.Name + " at " + friend.pos + " party=" + pc.party.members.Count + " hp=" + friend.hp + "/" + friend.MaxHP;
+                }
+                case "ally-hurt": {
+                    if (friend == null) return "ERROR no ally";
+                    friend.hp = 0;
+                    return "ally hp=" + friend.hp + "/" + friend.MaxHP + " critical=" + friend.IsCriticallyWounded();
+                }
+                case "ally-leave": {
+                    if (friend == null) return "ERROR no ally";
+                    pc.party.RemoveMember(friend);
+                    friend.Destroy();
+                    friend = null;
+                    return "party=" + pc.party.members.Count;
+                }
+                // item-menu|thingId: the entries of the menu of this item in the bag. item-menu|thingId|text presses the
+                // entry that starts with the text. The bag has to show the item.
+                case "item-menu": {
+                    var thing = pc.things.Find(p[1]);
+                    if (thing == null) return "ERROR not carrying " + p[1];
+                    ButtonGrid shown = null;
+                    foreach (var button in Object.FindObjectsOfType<ButtonGrid>()) if (ReferenceEquals(button.card, thing) && button.invOwner != null) { shown = button; break; }
+                    if (shown == null) return "ERROR the bag does not show " + p[1];
+                    var entries = shown.invOwner.ListInteractions(shown, true);
+                    string names = string.Join(" / ", entries.Select(e => e.name));
+                    if (p.Length < 3) return names;
+                    var entry = entries.FirstOrDefault(e => e.name.StartsWith(p[2]));
+                    if (entry == null) return "ERROR no entry starts with " + p[2] + " in: " + names;
+                    entry.action();
+                    return "pressed " + entry.name + " ignored=" + Ignore.Has(thing.id);
+                }
+                // expect-ignored|thingId|0·1: whether exploring leaves this kind of item alone.
+                case "expect-ignored": {
+                    bool ignored = Ignore.Has(p[1]);
+                    return ignored == (p[2] == "1") ? "ok ignored=" + ignored : "ERROR ignored=" + ignored + " for " + p[1] + ", list: " + string.Join(",", Ignore.Entries().ToArray());
                 }
                 // site|dx|dz: the origin of the following steps, relative to the character.
                 case "site": site = Near(p[1], p[2]); return "site " + site;
@@ -215,12 +418,14 @@ namespace HamAuto {
                 }
                 case "area-confirm": return Area.Confirm();
                 case "area-cancel": Area.Cancel(); return "cancelled";
-                // drop|dx|dz|thingId|count: an item lying loose next to the character.
+                // drop|dx|dz|thingId|count|rare: an item lying loose next to the character. rare makes it a legendary one.
                 case "drop": {
                     var thing = ThingGen.Create(p[3]);
                     if (p.Length > 4) thing.SetNum(int.Parse(p[4]));
+                    if (p.Length > 5 && p[5] == "rare") { thing.rarity = Rarity.Legendary; thing.c_IDTState = 0; }
                     EClass._zone.AddCard(thing, Near(p[1], p[2]));
-                    return "dropped " + thing.id + " x" + thing.Num + " at " + thing.pos + " state=" + thing.placeState;
+                    return "dropped " + thing.id + " x" + thing.Num + " at " + thing.pos + " state=" + thing.placeState + " rarity=" + thing.rarity
+                        + " overload=" + Carry.WouldOverload(thing);
                 }
                 // chest|dx|dz|thingId|lock: a container next to the character with one item in it.
                 case "chest": {
@@ -239,20 +444,48 @@ namespace HamAuto {
                     // A test creature falls to one hit, whatever the character of the save is like.
                     foe.hp = 1;
                     // aggro: it is after the character from the start, as one that has noticed the party is.
-                    if (p.Length > 4 && p[4] == "aggro") foe.enemy = pc;
-                    return "hostile " + foe.Name + " at " + foe.pos + " hp=" + foe.hp + " aggro=" + (foe.enemy == pc);
+                    // strong, weak: its level is far above the character's, or 1.
+                    string kind = p.Length > 4 ? p[4] : "";
+                    if (kind == "aggro") foe.enemy = pc;
+                    if (kind == "strong") { foe.SetLv(pc.LV * 2 + 10); foe.hp = 1; }
+                    if (kind == "weak") { foe.SetLv(1); foe.hp = 1; }
+                    foes.Add(foe);
+                    return "hostile " + foe.Name + " at " + foe.pos + " hp=" + foe.hp + " lv=" + foe.LV + " (character " + pc.LV + ") aggro=" + (foe.enemy == pc);
+                }
+                // clear-hostiles: the creatures of the hostile step are gone.
+                case "clear-hostiles": {
+                    int gone = 0;
+                    foreach (var foe in foes) if (foe != null && !foe.isDestroyed) { foe.Destroy(); gone++; }
+                    foes.Clear();
+                    return "removed " + gone;
+                }
+                // bag|0·1: close or open the character's bag, whose buttons the item-menu step needs.
+                case "bag": {
+                    bool open = p.Length < 2 || p[1] != "0";
+                    if (EClass.ui.IsInventoryOpen != open) EClass.ui.ToggleInventory();
+                    return "bag open=" + EClass.ui.IsInventoryOpen;
                 }
                 // expect-fights|minimum: fights that repeat and area jobs have started since the game started.
                 case "expect-fights": return WorkJob.Fights >= int.Parse(p[1]) ? "ok " + WorkJob.Fights : "ERROR fights " + WorkJob.Fights + ", expected at least " + p[1];
-                // have|thingId: how many the character carries.
+                // have|thingId: how many the character carries. expect-have-max|thingId|maximum
                 case "have": return Have(p[1]).ToString();
+                case "expect-have-max": {
+                    int have = Have(p[1]);
+                    return have <= int.Parse(p[2]) ? "ok " + have : "ERROR has " + have + " of " + p[1] + ", expected at most " + p[2];
+                }
                 // expect-have|thingId|minimum
                 case "expect-have": {
                     int have = Have(p[1]);
                     return have >= int.Parse(p[2]) ? "ok " + have : "ERROR has " + have + " of " + p[1] + ", expected at least " + p[2];
                 }
                 // fog|radius: forget the map beyond this distance, so there is something to explore on a map without fog.
+                // fog|off: the whole map is seen again.
                 case "fog": {
+                    if (p[1] == "off") {
+                        ExploreJob.ForceFog = false;
+                        map.bounds.ForeachCell(cell => { cell.isSeen = true; });
+                        return "fog off";
+                    }
                     int radius = int.Parse(p[1]), outer = p.Length > 2 ? int.Parse(p[2]) : int.MaxValue, hidden = 0;
                     ExploreJob.ForceFog = true;
                     map.bounds.ForeachCell(cell => {
@@ -271,21 +504,26 @@ namespace HamAuto {
                 }
                 // away|0·1: let exploring treat the player's land as a place away from home, where containers, traps and shrines count.
                 case "away": ExploreJob.ForceAway = p[1] == "1"; return "away=" + ExploreJob.ForceAway;
-                // fit: full health, mana and stamina and no hunger, so a scenario does not depend on the state of the save.
+                // fit: full health, mana and stamina, no hunger and no sleepiness, so a scenario does not depend on the
+                // state of the save. A sleepy character is not sent to rest, because the game would let it fall asleep.
                 case "fit": {
                     pc.hp = pc.MaxHP;
                     pc.mana.value = pc.mana.max;
                     pc.stamina.value = pc.stamina.max;
                     pc.hunger.value = 30;
-                    return "hp=" + pc.hp + " mana=" + pc.mana.value + " stamina=" + pc.stamina.value + " hunger=" + pc.hunger.GetPhase();
+                    pc.sleepiness.value = 0;
+                    return "hp=" + pc.hp + " mana=" + pc.mana.value + " stamina=" + pc.stamina.value + " hunger=" + pc.hunger.GetPhase()
+                        + " sleepy=" + pc.sleepiness.GetPhase() + " can-sleep=" + pc.CanSleep();
                 }
                 // tidy: exploring leaves alone everything that lies on the map of the save now, loose or in a container,
-                // so a scenario only meets the items it drops itself.
+                // and does not stop at a locked container of the save, so a scenario only meets what it puts down itself.
                 case "tidy": {
                     int marked = 0;
                     foreach (var thing in map.things) {
                         if (thing.placeState == PlaceState.roaming) { thing.ignoreAutoPick = true; marked++; }
                         foreach (var inside in thing.things) { inside.ignoreAutoPick = true; marked++; }
+                        // A locked container of the save is not the one a scenario puts down.
+                        if (thing.c_lockLv > 0) { ExploreJob.MarkNoted(thing.uid); marked++; }
                     }
                     return "left alone " + marked;
                 }
@@ -405,6 +643,16 @@ namespace HamAuto {
                     return status.Contains(p[1]) ? "ok " + status.Replace("\n", " / ") : "ERROR expected " + p[1] + " in: " + status.Replace("\n", " / ");
                 }
                 case "status": return (Indicator.Current ?? "(hidden)").Replace("\n", " / ");
+                // said: the last line the character said in its speech bubble, how many it has said, and the lines before.
+                // expect-said|text: the last line must contain the text. expect-said|text|recent: one of the last six lines.
+                case "said": return Said() + "  recent: " + Speech.History;
+                case "expect-said": {
+                    bool recent = p.Length > 2 && p[2] == "recent";
+                    string said = recent ? Speech.History : Said();
+                    return said.Contains(p[1]) ? "ok " + said : "ERROR expected " + p[1] + " in: " + said;
+                }
+                // balloon|0 or balloon|1: the game's speech balloon setting, which picks the bubble colors. Changes the copied config only.
+                case "balloon": EClass.core.config.ui.balloonBG = p[1] == "1"; return "balloonBG=" + EClass.core.config.ui.balloonBG;
                 // summary, expect-summary|text: the line the last job left when it stopped, which the screen shows for a few seconds.
                 case "summary": return Auto.LastSummary ?? "(none)";
                 case "expect-summary": {
@@ -413,6 +661,11 @@ namespace HamAuto {
                 }
             }
             return "ERROR unknown step " + p[0];
+        }
+
+        static string Said() {
+            if (Speech.Last == null) return "(nothing)";
+            return Speech.Last.Replace("\n", " / ") + "  (" + Speech.Said + " said, " + (Time.unscaledTime - Speech.LastTime).ToString("0.0") + "s ago)";
         }
 
         static int Have(string id) {
@@ -436,8 +689,12 @@ namespace HamAuto {
             string tail = " ai=" + ai + " hp=" + pc.hp + " stamina=" + pc.stamina.value + " pos=" + pc.pos + " frame=" + Time.frameCount;
             var work = job as WorkJob;
             if (work != null) return "running " + (work.IsArea ? "area" : "repeat") + " done=" + work.Done + " misses=" + work.Misses + " target=" + work.Target + tail;
+            var fishing = job as FishJob;
+            if (fishing != null) return "running fishing step=" + fishing.Step + " quiet=" + fishing.Quiet + tail;
+            if (job is AnimalJob) return "running animals done=" + job.Done + tail;
+            if (job is WatchJob) return "running watch" + tail;
             var explore = job as ExploreJob;
-            if (explore != null) return "running explore picked=" + explore.Picked + " opened=" + explore.Opened + " done=" + explore.Done + tail;
+            if (explore != null) return "running explore picked=" + explore.Picked + " opened=" + explore.Opened + " done=" + explore.Done + " step=" + explore.Doing + tail;
             return "idle last=" + (Auto.LastStop ?? "none") + tail;
         }
     }

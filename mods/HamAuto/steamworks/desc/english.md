@@ -9,6 +9,8 @@ A friendly automation mod for Elin. It explores the map for you and takes over t
 - Walks to the places you have not seen yet until the whole map is explored
 - Picks up items, fights, opens chests, disarms traps, uses shrines, rests and eats along the way
 - Can gather and mine veins as it goes, or walk straight to the stairs
+- Stops once for a boss, a rare item or a shrine that needs your choice, so you decide
+- Right-click an item in your bag to tell it never to pick that kind up
 - Each of these has its own on/off switch
 
 ### Repeat
@@ -19,7 +21,13 @@ A friendly automation mod for Elin. It explores the map for you and takes over t
 
 - Mark an area with two clicks to mine, harvest, plow, dig, sow or place across all of it
 - Shows and counts the targets before anything starts
+- Takes the next stack from your bag when the seeds or tiles in hand run out
 - Leaves the walls and floors you built and the crops you planted alone
+
+### Fishing and animals
+
+- Keeps you fishing: eats when hungry, puts the catch away at home and casts again
+- Shear or brush one animal, and it goes round the rest
 
 ### Farming help
 
@@ -29,10 +37,12 @@ A friendly automation mod for Elin. It explores the map for you and takes over t
 
 ### Safe and easy to stop
 
-- One line under your character says what the mod is doing and why it stopped
+- Your character says what the mod is doing and why it stopped, in a colored speech bubble
 - Click the map, press a movement key or Esc, and it stops at once
-- Stops by itself when health or stamina runs low, or when you carry too much
+- Stops by itself when health or stamina runs low
+- When you carry too much, it puts things away at home and carries on. Elsewhere it stops
 - Fights back when an enemy attacks, then returns to work. It can stop instead if you prefer
+- Stops when an ally is in danger
 - Never carries on into a crime
 
 ---
