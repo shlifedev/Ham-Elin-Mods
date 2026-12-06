@@ -14,7 +14,7 @@ These rules apply to `mods/HamSmartAbilities/` and add to the repository instruc
 | `src/TreePanel.cs` | The sidebar tree of stations and categories |
 | `src/Stamina.cs` | Forecast of stamina and HP over a batch |
 | `src/Ui.cs` | Small uGUI builders that borrow the game's font and sprites |
-| `src/SmartText.cs` | Translation lookup; catalogs in `src/i18n/` |
+| `src/SmartText.cs` | The mod's name for the translation lookup (`HamText` in `shared/HamCore`); catalogs in `src/i18n/` |
 | `src/Automation.cs` | Test entry for the QA harness |
 
 ## Design decisions
@@ -32,7 +32,7 @@ The user approved these. Keep them unless the user asks for a change.
 
 ## Game integration
 
-- Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the mod start. Wrap callbacks from the game in `Plugin.Guard`.
+- Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the mod start. Wrap callbacks from the game in `Plugin.Guard`. Both forward to `shared/HamCore`, as `Plugin.Warn` and `Plugin.Note` do.
 - The mod's switches stand in the game's Esc menu under Ham > Smart Crafting (`Hooks.AfterCreateMenu`, with `shared/HamMenu`). A new setting the player should reach goes there, as the root `AGENTS.md` says.
 - The stamina forecast mirrors `StatsStamina.Mod` and `AI_UseCrafter`. Compare both after a game update.
 - The element id 961201 and the alias `ActSmartCraft` are stored in saves. Never change them.

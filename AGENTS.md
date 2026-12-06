@@ -32,15 +32,37 @@ mods/<Mod>/          One folder per mod, shipped as its own Workshop item
   CHANGELOG.md       Player-facing changes for this mod
   touchpoints.json   Harmony targets and reflected names for this mod
 shared/              Source folders compiled into the mods that list them in mod.json
+  HamCore/           What every mod needs: translation lookup, guarded Harmony patches, the log and the READY line
   HamMenu/           The Ham submenu of the game's Esc menu, where every mod puts its settings, and the hotkey dialog
 scripts/             Shared build, installation, packaging, QA and developer docs
 dist/                Generated Workshop content, one folder per mod (ignored by Git)
 work/                Local scratch files (ignored by Git)
 ```
 
-All mods live in this repository. Add a new mod as `mods/<Name>/` with the same layout; see "Add a mod" in `scripts/docs/release.md`. Give each mod its own BepInPlugin GUID, Harmony ID, assembly name, package ID, local data folder and translation key prefix. Share code between mods by compiling the same source files into each DLL through `shared/` and the `shared` list in `mod.json`, never by shipping a common DLL. The build, install, API check and packaging scripts take `-Mod <Name>` and default to `HamElinKit`. The QA harness under `scripts/qa/` drives Elin Kit and can load another mod beside it with `-ExtraMod <Name>`.
+All mods live in this repository. Add a new mod as `mods/<Name>/` with the same layout; see "Add a mod" in `scripts/docs/release.md`. Give each mod its own BepInPlugin GUID, Harmony ID, assembly name, package ID and local data folder. The C# namespace of a mod and the prefix of its embedded resources are its folder name, such as `HamAuto` and `HamElinKit`, and shared code is in `HamShared`; `mod.json` states both and the scripts refuse another value. Names that players have on disk do not follow from that rule and never change once a mod is released: the assembly, the package folder and ID, the BepInPlugin GUID, which names the config file, and the data folder. Elin Kit keeps `ElinDevTools` and `local.elin.devtools` there. Share code between mods by compiling the same source files into each DLL through `shared/` and the `shared` list in `mod.json`, never by shipping a common DLL. The build, install, API check and packaging scripts take `-Mod <Name>` and default to `HamElinKit`. The QA harness under `scripts/qa/` drives Elin Kit and can load another mod beside it with `-ExtraMod <Name>`.
 
 Every mod puts its settings and menu entries in one place: the game's Esc menu under **Ham > \<mod\>**, so the player finds them together and they can be merged later. The user asked for this. Use `shared/HamMenu`: `HamMenu.In` finds or makes the `Ham` submenu in a postfix on `UIContextMenuManager.Create`, `HamMenu.Child` makes the mod's own submenu, and `HamMenu.CloseAll` closes the whole menu before an entry opens a dialog or a window. Do not give a settings menu a key of its own. A hotkey that the player can change is a `KeyboardShortcut` config entry, read with `HamKeys.Down` and changed with `HamKeyDialog`, which takes a key alone or with Shift, Ctrl and Alt and has a button to clear the key and one to cancel. The shared classes are compiled into each DLL, so each mod has its own copy of their static state. `scripts/qa/scenarios/ham-menu.txt` checks the submenu with every mod loaded.
+
+## Shared code
+
+The mods share source, not a DLL. A mod that depends on another Workshop item breaks for every player who has only one of the two, and Elin loads each package with its own plugin loader, so a BepInEx dependency between packages does not resolve. A framework mod that the others require was considered and put off for that reason. Each folder under `shared/` is one unit that a mod takes whole by listing it in `mod.json`:
+
+| Folder | For | Classes |
+|---|---|---|
+| `HamCore` | Every mod | `HamText` (translation lookup), `HamHooks` (guarded Harmony patches), `HamLog` (the mod's log and `Guard`), `HamMod` (the READY line and the game build check) |
+| `HamMenu` | A mod with settings or a hotkey | `HamMenu`, `HamKeys`, `HamKeyDialog` |
+
+A new mod lists `HamCore` and uses it instead of writing these again: `HamText.T` for text, one call to `HamHooks.Patch` in its guarded hook helper, `HamLog.Guard` around callbacks from the game, and `HamMod.Ready()` at the end of `Awake`. The older mods keep their own names for these (`Tr.T`, `AutoText.T`, `SmartText.T`, `Plugin.Hook`, `Plugin.Guard`, `Plugin.HookFailures`) as one-line forwards, so their sources read as before. Elin Kit has its own text engine and its own Korean list of failed patches for the self test, and uses `HamText.Read`, `HamText.Code`, `HamHooks.TryPatch` and `HamMod.BuiltForRunningGame` underneath.
+
+Rules for code under `shared/`:
+
+- Move code there when a second mod needs the same thing and a third mod would take it unchanged. A feature, a window or a rule of one mod stays in that mod. The two `Ui.cs` files look alike and are not shared on purpose: each follows the window of its mod.
+- Use the namespace `HamShared`, `internal` types and names that start with `Ham`.
+- A shared source cannot name a mod's namespace or plugin class. It reads the mod's name, version, resource prefix and game build from `HamShared.HamBuild`, which `scripts/Build.ps1` generates for every mod next to `BuildInfo`.
+- No Korean string literals. The language check would ask every mod for a translation of them. The mod passes its text in, as it does for `HamKeyDialog.Show`.
+- Each DLL has its own copy of the static state, so shared code never assumes it is the only copy. `HamMenu` finds the submenu by its label for that reason, and `HamHooks.Failures` holds the failed patches of one mod.
+- A change under a shared folder, or to `scripts/Build.ps1`, publishes a new version of every mod that lists the folder with the next merge to `main`. Keep shared code small and stable, and add a folder of its own for something only some mods need, so the others are not rebuilt for it.
+- After a change there, run `pwsh scripts/CompatCheck.ps1`, which builds every mod, and the `ham-menu.txt` scenario.
 
 Keep rules that apply to one mod in that mod's `AGENTS.md` and rules that apply to every mod in this file. When you add a mod, add its row to the table above and give it an `AGENTS.md` and a `CLAUDE.md` that imports it.
 
@@ -94,7 +116,7 @@ The mods are multilingual. Korean is the source language for in-game text and me
 ## Game integration
 
 - Update the mod's `touchpoints.json` whenever you add or change a Harmony target or reflected name.
-- A mod must start even if a hook fails. Route every patch through the mod's guarded helper, named in its `AGENTS.md`, so failures are recorded. Avoid bare `harmony.Patch(AccessTools.Method(...))` calls.
+- A mod must start even if a hook fails. Route every patch through the mod's guarded helper, named in its `AGENTS.md`, so failures are recorded. The helpers patch through `HamHooks` in `shared/HamCore`; the one exception is Elin Kit's `SandboxGuard.Hook`, which installs its hooks all or none. Avoid bare `harmony.Patch(AccessTools.Method(...))` calls.
 - Decompiled game code in `%LOCALAPPDATA%\ElinDevTools\analysis-*` is for local reference. Keep it out of the repository.
 - Only `scripts/Install.ps1` writes to the game installation. Let it handle a DLL locked by a running game.
 

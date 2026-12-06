@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     internal enum Dock { Primary, Secondary, Bottom, Floating }
     internal sealed class PanelPosition {
         public Dock Dock;

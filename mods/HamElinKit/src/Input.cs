@@ -8,7 +8,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Input ownership. The editor takes everything while the pointer is over a dock, a popup or
     // a focused text field; over the game view it takes only the left and right mouse buttons
     // (unless the pass-through tool is active), so keyboard movement and camera control keep working.
@@ -86,13 +86,12 @@ namespace ElinDevTools {
         }
         readonly List<string> patchProblems=new List<string>();
         int patchCount;
+        // The kit keeps its own list of failed patches, in Korean, because the self test shows it.
         void PatchInput(Type type,string name,string prefix,string postfix) {
-            try {
-                var target=AccessTools.Method(type,name);
-                if(target==null){patchProblems.Add(type.Name+"."+name+" 메서드가 없습니다");return;}
-                harmony.Patch(target,prefix==null?null:new HarmonyMethod(typeof(Lab),prefix),postfix==null?null:new HarmonyMethod(typeof(Lab),postfix));
-                patchCount++;
-            } catch(Exception ex) { patchProblems.Add(type.Name+"."+name+" · "+ex.GetBaseException().Message); }
+            var error=HamShared.HamHooks.TryPatch(harmony,type,name,typeof(Lab),prefix,postfix);
+            if(error==null)patchCount++;
+            else if(error is MissingMethodException)patchProblems.Add(type.Name+"."+name+" 메서드가 없습니다");
+            else patchProblems.Add(type.Name+"."+name+" · "+error.GetBaseException().Message);
         }
         static bool AllowInput() => !Capturing;
         static bool AllowPointer() => !MouseOwned;

@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Base management window for the page world.home, with the world.civic content behind its own tab.
     // The header names the base the party is in and has steppers for its experience and the three
     // stockpiles; the tabs show an overview, the residents, and the policies with the research plans.

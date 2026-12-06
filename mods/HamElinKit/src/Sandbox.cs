@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     public sealed partial class Lab {
         enum SandboxOperation { None, Clone, Checkpoint, Reset, Initial, Unlock }
         SandboxOperation sandboxConfirm, sandboxQueued;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     internal sealed class KitLanguage {
         internal readonly string Code, NativeName;
         KitLanguage(string code,string nativeName){Code=code;NativeName=nativeName;}
@@ -16,18 +16,8 @@ namespace ElinDevTools {
             new KitLanguage("TR","Türkçe"),new KitLanguage("VN","Tiếng Việt")
         };
         internal static KitLanguage Find(string code)=>Array.Find(All,l=>l.Code==code);
-        internal static KitLanguage Resolve(string gameCode) {
-            string code=(gameCode??"").ToUpperInvariant();
-            switch(code) {
-                case "KO": code="KR";break;
-                case "JA": code="JP";break;
-                case "ZH": case "ZH-CN": code="CN";break;
-                case "ZH-TW": case "TW": code="ZHTW";break;
-                case "PT-BR": case "BR": code="PTBR";break;
-                case "VI": code="VN";break;
-            }
-            return Find(code)??All[0];
-        }
+        // The language for a language code of the game, or English when the kit has no catalog for it.
+        internal static KitLanguage Resolve(string gameCode)=>Find(HamShared.HamText.Code(gameCode))??All[0];
     }
     public sealed partial class Lab {
         const string FollowLanguage="게임 언어 따르기";
@@ -61,7 +51,7 @@ namespace ElinDevTools {
         void DrawFlag(KitLanguage language,Rect slot) {
             if(!Painting)return;
             if(!flagTextures.TryGetValue(language.Code,out var texture)) {
-                using(var stream=typeof(Lab).Assembly.GetManifestResourceStream("ElinKit.Flag."+language.Code+".png"))
+                using(var stream=typeof(Lab).Assembly.GetManifestResourceStream(HamShared.HamBuild.ResourcePrefix+".Flag."+language.Code+".png"))
                 using(var bytes=new MemoryStream()) {
                     stream.CopyTo(bytes);
                     texture=new Texture2D(2,2,TextureFormat.RGBA32,false){hideFlags=HideFlags.HideAndDontSave,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};

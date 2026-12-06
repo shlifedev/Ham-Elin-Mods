@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     sealed class MenuItem {
         public string Icon,Label,Hint;
         public System.Action Run;

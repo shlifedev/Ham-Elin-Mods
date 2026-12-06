@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx;
 using BepInEx.Configuration;
+using HamShared;
 using HarmonyLib;
 using UnityEngine;
 
@@ -13,7 +14,9 @@ namespace HamAuto {
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.auto";
         internal static Plugin Instance;
-        internal static readonly List<string> HookFailures = new List<string>();
+        // "Type.method" of every patch that failed. The helpers below are the mod's names for the
+        // shared ones in shared/HamCore.
+        internal static List<string> HookFailures { get { return HamHooks.Failures; } }
         internal ConfigEntry<RepeatTrigger> Trigger;
         internal ConfigEntry<KeyCode> HoldKey, StopKey, AreaKey;
         internal ConfigEntry<KeyboardShortcut> ExploreKey, ExploreModeKey, PickUpKey, StairsDownKey, StairsUpKey;
@@ -86,7 +89,7 @@ namespace HamAuto {
             Hook(typeof(AM_Adv), "SetPressedAction", typeof(Area), prefix: "BlockClick");
             Hook(typeof(TraitFertilizer), "OnSimulateHour", typeof(Farming), prefix: "Regrow");
             Hook(typeof(UIContextMenuManager), "Create", typeof(Settings), postfix: "SystemMenu");
-            Logger.LogInfo("READY  version=" + BuildInfo.ModVersion + "  built-for=" + BuildInfo.GameVersionText + "  failed-hooks=" + HookFailures.Count);
+            HamMod.Ready();
         }
 
         // Hooks on types whose static fields need a loaded world. Patching a method runs the static
@@ -96,38 +99,24 @@ namespace HamAuto {
             if (lateHooks) return;
             lateHooks = true;
             Hook(typeof(ObjInfo), "get_InspectName", typeof(Farming), postfix: "GrowthText");
-            Logger.LogInfo("LATE HOOKS  failed-hooks=" + HookFailures.Count);
+            Note("LATE HOOKS  failed-hooks=" + HookFailures.Count);
         }
 
-        internal static void Guard(string what, Action action) {
-            try { action(); }
-            catch (Exception e) { Warn(what + " failed: " + e); }
-        }
-
-        internal static void Warn(string text) { if (Instance) Instance.Logger.LogWarning(text); }
-        internal static void Note(string text) { if (Instance) Instance.Logger.LogInfo(text); }
-        internal static bool Hooked(string name) { return !HookFailures.Contains(name); }
+        internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
+        internal static void Warn(string text) { HamLog.Warn(text); }
+        internal static void Note(string text) { HamLog.Note(text); }
+        internal static bool Hooked(string name) { return HamHooks.Hooked(name); }
 
         // Patches one game method with static methods of `patches`. A failed patch is recorded and the
         // mod keeps running. Names used here are listed in touchpoints.json.
         internal void Hook(Type type, string method, Type patches, string prefix = null, string postfix = null, Type[] args = null) {
-            string name = type.Name + "." + method;
-            try {
-                var target = AccessTools.Method(type, method, args);
-                if (target == null) throw new MissingMethodException(name);
-                harmony.Patch(target,
-                    prefix == null ? null : new HarmonyMethod(patches, prefix),
-                    postfix == null ? null : new HarmonyMethod(patches, postfix));
-            } catch (Exception e) {
-                HookFailures.Add(name);
-                Logger.LogWarning("Hook failed: " + name + "  " + e.Message);
-            }
+            HamHooks.Patch(harmony, type, method, patches, prefix, postfix, args: args);
         }
 
         void Update() {
             if (faults >= 5) return;
             try {
-                HamShared.HamKeyDialog.Tick();
+                HamKeyDialog.Tick();
                 Auto.Tick();
                 Indicator.Tick();
             } catch (Exception e) {

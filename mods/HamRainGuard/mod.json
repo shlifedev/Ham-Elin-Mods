@@ -6,5 +6,5 @@
   "resourcePrefix": "HamRainGuard",
   "packageFolder": "HamRainGuard",
   "packageFiles": ["package.xml", "USAGE.md"],
-  "shared": []
+  "shared": ["HamCore"]
 }

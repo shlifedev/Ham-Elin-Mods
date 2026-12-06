@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     public sealed partial class Lab {
         sealed class FloorCell {
             internal int X,Z,Floor,Mat,Dir,Object;

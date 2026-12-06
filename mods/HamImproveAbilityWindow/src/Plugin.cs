@@ -17,7 +17,9 @@ namespace HamImproveAbilityWindow {
         // The label of the mod's submenu inside the one every Ham mod shares.
         internal const string OwnMenu = "Ability Window+";
         internal static Plugin Instance;
-        internal static readonly List<string> HookFailures = new List<string>();
+        // "Type.method" of every patch that failed. The helpers below are the mod's names for the
+        // shared ones in shared/HamCore.
+        internal static List<string> HookFailures { get { return HamHooks.Failures; } }
         internal ConfigEntry<KeyboardShortcut> ToggleKey;
         internal ConfigEntry<string> View, Tab;
         internal ConfigEntry<int> IconSize;
@@ -37,7 +39,7 @@ namespace HamImproveAbilityWindow {
             Subscribe("elin.source.imported", Origins.Forget);
             harmony = new Harmony(Id);
             Hook(typeof(UIContextMenuManager), "Create", postfix: nameof(SystemMenu));
-            Logger.LogInfo("READY  version=" + BuildInfo.ModVersion + "  built-for=" + BuildInfo.GameVersionText + "  key=" + ToggleKey.Value + "  failed-hooks=" + HookFailures.Count);
+            HamMod.Ready("key=" + ToggleKey.Value);
         }
 
         void Subscribe(string eventId, Action handler) {
@@ -48,17 +50,7 @@ namespace HamImproveAbilityWindow {
         // Patches one game method with a static method of this class. A failed patch is recorded and
         // the mod keeps running. Names used here are listed in touchpoints.json.
         void Hook(Type type, string method, string prefix = null, string postfix = null) {
-            string name = type.Name + "." + method;
-            try {
-                var target = AccessTools.Method(type, method);
-                if (target == null) throw new MissingMethodException(name);
-                harmony.Patch(target,
-                    prefix == null ? null : new HarmonyMethod(typeof(Plugin), prefix),
-                    postfix == null ? null : new HarmonyMethod(typeof(Plugin), postfix));
-            } catch (Exception e) {
-                HookFailures.Add(name);
-                Logger.LogWarning("Hook failed: " + name + "  " + e.Message);
-            }
+            HamHooks.Patch(harmony, type, method, typeof(Plugin), prefix, postfix);
         }
 
         // Harmony postfix on UIContextMenuManager.Create: the menu the game opens with Esc gets
@@ -88,12 +80,8 @@ namespace HamImproveAbilityWindow {
             } catch (Exception e) { Warn("toggle failed: " + e); }
         }
 
-        internal static void Guard(string what, Action action) {
-            try { action(); }
-            catch (Exception e) { Warn(what + " failed: " + e); }
-        }
-
-        internal static void Warn(string text) { if (Instance) Instance.Logger.LogWarning(text); }
-        internal static void Note(string text) { if (Instance) Instance.Logger.LogInfo(text); }
+        internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
+        internal static void Warn(string text) { HamLog.Warn(text); }
+        internal static void Note(string text) { HamLog.Note(text); }
     }
 }

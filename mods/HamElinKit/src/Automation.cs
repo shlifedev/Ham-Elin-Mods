@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // One-line scripting surface used by the screenshot harness (scripts/qa/UiShots.ps1). Each verb drives
     // the same methods as the matching click, so a captured screen reflects the real code path.
     public sealed partial class Lab {

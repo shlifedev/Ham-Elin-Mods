@@ -18,8 +18,9 @@ These rules apply to `mods/HamAuto/` and add to the repository instructions in t
 | `src/Keys.cs` | Hotkeys, read and chosen through `shared/HamMenu/HamKeys.cs` |
 | `src/Settings.cs` | The settings menu, a submenu of the game's Esc menu |
 | `shared/HamMenu/` | The `Ham` submenu of the Esc menu, shared with Elin Kit |
+| `shared/HamCore/` | Translation lookup, guarded patches, the log and the READY line, shared with every mod. `Plugin.Hook`, `Plugin.Hooked`, `Plugin.Guard`, `Plugin.Warn` and `Plugin.Note` forward to it |
 | `src/Indicator.cs` | The cue beside the pointer and the line on the game's progress gauge |
-| `src/AutoText.cs` | Translation lookup; catalogs in `src/i18n/` |
+| `src/AutoText.cs` | The mod's name for the translation lookup (`HamText`); catalogs in `src/i18n/` |
 | `src/Automation.cs` | Test entry for the QA harness |
 
 ## Design decisions

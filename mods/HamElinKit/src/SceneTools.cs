@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Tools that act on the map while the editor is open, and the commands behind them.
     public sealed partial class Lab {
         enum Tool { Play, Select, Place, Paint, Erase, Terrain }

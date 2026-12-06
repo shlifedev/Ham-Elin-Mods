@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     sealed class Asset {
         public string Kind,Id,Name,Sub,Cat,Path,Search;
         public int Lv,Value,Order;

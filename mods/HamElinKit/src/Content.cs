@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools
+namespace HamElinKit
 {
     public sealed partial class Lab
     {

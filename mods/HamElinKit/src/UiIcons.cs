@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Picture for a data row or a live object: a game sprite, a colour swatch or a font glyph.
     struct Thumb {
         public Sprite Sprite;

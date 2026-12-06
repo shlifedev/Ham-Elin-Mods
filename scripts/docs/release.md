@@ -7,12 +7,12 @@ Every mod in `mods/<Mod>/` is built, packaged and published on its own. The scri
 | `name` | Display name in change notes and logs | `Elin Kit` |
 | `version` | `<major>.<minor>` series; releases add the patch number | `2.1` |
 | `assembly` | DLL file name | `ElinDevTools` |
-| `namespace` | Namespace of the generated `BuildInfo` class | `ElinDevTools` |
-| `resourcePrefix` | Prefix of embedded translation and flag resources | `ElinKit` |
+| `namespace` | C# namespace of the mod's sources and of the generated `BuildInfo` class. Always the folder name | `HamElinKit` |
+| `resourcePrefix` | Prefix of embedded translation and flag resources, which `HamText` reads the catalogs by. Always the folder name | `HamElinKit` |
 | `packageFolder` | Folder name under the game's `Package/` and in `dist/` | `ElinDevTools` |
 | `packageFiles` | Files from `mods/<Mod>/package/` shipped to the Workshop | `package.xml`, `preview.jpg`, `USAGE.md`, `flag-icons-LICENSE.txt` |
 | `workshopItemId` | Numeric Steam Workshop item ID; public, not a secret | `3850632655` |
-| `shared` | Folders under `shared/` compiled into this mod | none |
+| `shared` | Folders under `shared/` compiled into this mod; see "Shared code" in the root `AGENTS.md` | `HamMenu`, `HamCore` |
 
 ## Install locally
 
@@ -58,7 +58,7 @@ To publish without a change, for example after a game update, use **Actions → 
 
 ### Add a mod
 
-1. Create `mods/<Name>/` with `mod.json`, `src/`, `package/` and `CHANGELOG.md` headed `## <major>.<minor>`, matching `version` in `mod.json`. Give it its own BepInPlugin GUID, Harmony ID, `assembly`, package `<id>`, local data folder and translation key prefix. Use `BuildInfo.ModVersion` as the BepInPlugin version. Add `touchpoints.json` for its Harmony targets, an `AGENTS.md` with the rules of that mod, a `CLAUDE.md` that imports it, and a row in the mod table of the root `AGENTS.md`. `mods/HamSmartAbilities/` is a small example.
+1. Create `mods/<Name>/` with `mod.json`, `src/`, `package/` and `CHANGELOG.md` headed `## <major>.<minor>`, matching `version` in `mod.json`. Give it its own BepInPlugin GUID, Harmony ID, `assembly`, package `<id>`, local data folder and translation key prefix. Use `BuildInfo.ModVersion` as the BepInPlugin version and the `name` of `mod.json` as the BepInPlugin name, so the lines of `HamLog` stand under the same name in the log. List `HamCore` in `shared`, and `HamMenu` when the mod has settings or a hotkey, and use their classes as "Shared code" in the root `AGENTS.md` says. Add `touchpoints.json` for its Harmony targets, an `AGENTS.md` with the rules of that mod, a `CLAUDE.md` that imports it, and a row in the mod table of the root `AGENTS.md`. `mods/HamSmartAbilities/` is a small example.
 2. Create the Workshop item once with Elin's **Publish** menu, as in the setup below, and record its numeric ID as `workshopItemId`. Until then the workflow skips the mod with a warning.
 3. Once the Workshop item exists, add a row to the mod table in `README.md` with its Workshop link and player guide.
 4. Give the mod its `steamworks/` folder with the thumbnail sources, the descriptions and the gallery pictures, as [Workshop listing](workshop-listing.md#a-new-mod) says.
@@ -124,7 +124,7 @@ A mod version is `<major>.<minor>.<patch>`.
 
 Elin reads `<version>` in `mods/<Mod>/package/package.xml` as the target game version, not the mod version. Use `0.23.362` for EA 23.362 Patch 1. The isolated player skipped a package marked `0.1.0` as intended for an older game. Update this field when the supported game version changes.
 
-`Build.ps1` generates `scripts/out/<Mod>/BuildInfo.g.cs` with the mod version, game version string, `Elin.dll` MVID and build time. The Settings & mods page displays the game version and diagnostics.
+`Build.ps1` generates `scripts/out/<Mod>/BuildInfo.g.cs` with the mod name, resource prefix, mod version, game version string, `Elin.dll` MVID and build time. The file holds them twice: as `HamShared.HamBuild`, which the sources under `shared/` read, and as `BuildInfo` in the mod's own namespace. Elin Kit's Settings & mods page displays the game version and diagnostics. The other mods log `READY  version=…  built-for=…  failed-hooks=…` through `HamMod.Ready`, and a second line `GAME BUILD …` when the running game is not the build they were compiled against.
 
 ## Before release
 

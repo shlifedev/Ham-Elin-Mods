@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace ElinDevTools
+namespace HamElinKit
 {
     public sealed partial class Lab
     {

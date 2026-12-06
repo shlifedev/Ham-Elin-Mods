@@ -1,6 +1,6 @@
 // Elin 0.23.362.1 resource paths. Indexed from GameObject prefab components and SoundData/BGMData script references.
 // Listing paths avoids loading audio clips and textures when the user opens a catalog.
-namespace ElinDevTools
+namespace HamElinKit
 {
     public sealed partial class Lab
     {

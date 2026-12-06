@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx;
+using HamShared;
 using HarmonyLib;
 using UnityEngine;
 
@@ -12,7 +13,9 @@ namespace HamSmartAbilities {
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.smartabilities";
         internal static Plugin Instance;
-        internal static readonly List<string> HookFailures = new List<string>();
+        // "Type.method" of every patch that failed. The helpers below are the mod's names for the
+        // shared ones in shared/HamCore.
+        internal static List<string> HookFailures { get { return HamHooks.Failures; } }
         internal static string DataDir => Path.Combine(CorePath.RootData, "HamSmartAbilities");
         internal BepInEx.Configuration.ConfigEntry<bool> CraftableFirst, ConfirmLethal, StopBeforeExhaustion;
         internal BepInEx.Configuration.ConfigEntry<string> Favorites;
@@ -30,7 +33,7 @@ namespace HamSmartAbilities {
             Subscribe("elin.source.lang_set", SmartAbility.ApplyNames);
             Guard("ability", SmartAbility.Register);
             Hooks.Install(this);
-            Logger.LogInfo("READY  version=" + BuildInfo.ModVersion + "  built-for=" + BuildInfo.GameVersionText + "  failed-hooks=" + HookFailures.Count);
+            HamMod.Ready();
         }
 
         void Subscribe(string eventId, Action handler) {
@@ -38,27 +41,14 @@ namespace HamSmartAbilities {
             Guard("subscribe " + eventId, () => BaseModManager.SubscribeEvent(eventId, guarded));
         }
 
-        internal static void Guard(string what, Action action) {
-            try { action(); }
-            catch (Exception e) { Warn(what + " failed: " + e); }
-        }
+        internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
+        internal static void Warn(string text) { HamLog.Warn(text); }
+        internal static void Note(string text) { HamLog.Note(text); }
 
-        internal static void Warn(string text) { if (Instance) Instance.Logger.LogWarning(text); }
-        internal static void Note(string text) { if (Instance) Instance.Logger.LogInfo(text); }
-
-        // Patches one game method. Names used here are listed in touchpoints.json.
+        // Patches one game method with static methods of Hooks. Names used here are listed in
+        // touchpoints.json.
         internal void Hook(Type type, string method, string prefix = null, string postfix = null, Type[] args = null, bool getter = false) {
-            string name = type.Name + "." + method;
-            try {
-                var target = getter ? AccessTools.PropertyGetter(type, method) : AccessTools.Method(type, method, args);
-                if (target == null) throw new MissingMethodException(name);
-                harmony.Patch(target,
-                    prefix == null ? null : new HarmonyMethod(typeof(Hooks), prefix),
-                    postfix == null ? null : new HarmonyMethod(typeof(Hooks), postfix));
-            } catch (Exception e) {
-                HookFailures.Add(name);
-                Logger.LogWarning("Hook failed: " + name + "  " + e.Message);
-            }
+            HamHooks.Patch(harmony, type, method, typeof(Hooks), prefix, postfix, args: args, getter: getter);
         }
 
         void Update() {

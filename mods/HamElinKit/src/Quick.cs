@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Click-first panels shown above the forms on pages where picking beats typing.
     public sealed partial class Lab {
         string zoneFilter="";

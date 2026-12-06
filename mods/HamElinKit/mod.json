@@ -2,10 +2,10 @@
   "name": "Elin Kit",
   "version": "2.1",
   "assembly": "ElinDevTools",
-  "namespace": "ElinDevTools",
-  "resourcePrefix": "ElinKit",
+  "namespace": "HamElinKit",
+  "resourcePrefix": "HamElinKit",
   "packageFolder": "ElinDevTools",
   "packageFiles": ["package.xml", "preview.jpg", "USAGE.md", "flag-icons-LICENSE.txt"],
   "workshopItemId": "3850632655",
-  "shared": ["HamMenu"]
+  "shared": ["HamMenu", "HamCore"]
 }

@@ -23,6 +23,11 @@ function Get-ModConfig([string]$Mod = 'HamElinKit') {
     foreach ($key in 'name', 'version', 'assembly', 'namespace', 'resourcePrefix', 'packageFolder') {
         if ([string]::IsNullOrWhiteSpace($config.$key)) { throw "mods/$Mod/mod.json is missing '$key'." }
     }
+    # One naming rule for every mod: its C# namespace and the prefix of its embedded resources are the
+    # name of its folder. The assembly and the package folder can differ, because players have them.
+    foreach ($key in 'namespace', 'resourcePrefix') {
+        if ($config.$key -cne $Mod) { throw "mods/$Mod/mod.json: '$key' must be the folder name, $Mod." }
+    }
     if ($config.version -notmatch '^[0-9]+\.[0-9]+$') {
         throw "mods/$Mod/mod.json version must be <major>.<minor>, such as 2.1. Releases assign the patch number."
     }

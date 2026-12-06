@@ -1,6 +1,6 @@
 # Architecture
 
-The mod is a single BepInEx plugin, the partial class `ElinDevTools.Lab`. Files group responsibilities but share state on one instance. Unity IMGUI draws the editor in `OnGUI`.
+The mod is a single BepInEx plugin, the partial class `HamElinKit.Lab`. The namespace is the folder name, as in every mod; the assembly and the package folder are still `ElinDevTools`, the mod's first name, because players have them installed. Files group responsibilities but share state on one instance. Unity IMGUI draws the editor in `OnGUI`.
 
 ## Registration
 

@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace ElinDevTools
+namespace HamElinKit
 {
     public sealed partial class Lab
     {

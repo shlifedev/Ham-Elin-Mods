@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Shops and economy window (page world.trade). A header with the zone's economy numbers, the
     // merchants of the current zone on the left and the selected merchant's stock on the right.
     // The game state is read here for display only; every change runs a registered world.trade.* command.

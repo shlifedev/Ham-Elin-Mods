@@ -92,7 +92,7 @@ public sealed class UiFixture : BaseUnityPlugin {
         if(busy||Time.frameCount<waitUntil||!EClass.core||!EClass.core.initialized)return;
         try {
             if(lab==null) {
-                var type=AccessTools.TypeByName("ElinDevTools.Lab");
+                var type=AccessTools.TypeByName("HamElinKit.Lab");
                 lab=type==null?null:AccessTools.Field(type,"Instance").GetValue(null);
                 if(lab==null)return;
                 automate=AccessTools.Method(type,"Automate");
@@ -121,12 +121,12 @@ public sealed class UiFixture : BaseUnityPlugin {
                 case "assert-kit-language": {
                     var prefs=AccessTools.Field(lab.GetType(),"prefs").GetValue(lab);
                     var setting=(string)AccessTools.Field(prefs.GetType(),"LanguageOverride").GetValue(prefs)??"auto";
-                    var code=(string)AccessTools.PropertyGetter(AccessTools.TypeByName("ElinDevTools.KitText"),"Code").Invoke(null,null);
+                    var code=(string)AccessTools.PropertyGetter(AccessTools.TypeByName("HamElinKit.KitText"),"Code").Invoke(null,null);
                     if(setting!=p[1] || code!=p[2] || Lang.langCode!=p[3])throw new Exception("Selected "+setting+", kit "+code+", game "+Lang.langCode);
                     break;
                 }
                 case "assert-language-packs": {
-                    var type=AccessTools.TypeByName("ElinDevTools.KitText");
+                    var type=AccessTools.TypeByName("HamElinKit.KitText");
                     var choose=AccessTools.Method(type,"SelectLanguage");var display=AccessTools.Method(type,"Display");
                     foreach(string example in new[]{"DE:Werkzeuge","ES:Herramientas","FR:Outils","PTBR:Ferramentas","RU:Инструменты","TR:Araçlar","VN:Công cụ","ZHTW:工具","custom-lang:Tools"}){
                         var parts=example.Split(':');choose.Invoke(null,new object[]{parts[0]});
@@ -136,7 +136,7 @@ public sealed class UiFixture : BaseUnityPlugin {
                     Report("Community catalogs and English fallback loaded");break;
                 }
                 case "assert-text": {
-                    var type=AccessTools.TypeByName("ElinDevTools.KitText");
+                    var type=AccessTools.TypeByName("HamElinKit.KitText");
                     string value=(string)AccessTools.Method(type,"Display").Invoke(null,new object[]{p[1]});
                     if(value!=p[2])throw new Exception("UI text: "+p[1]+" -> "+value+" (expected "+p[2]+")");
                     Report("LANG "+Lang.langCode+"  "+p[1]+" -> "+value);break;

@@ -5,7 +5,7 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     internal static class SandboxGuard {
         internal const string Prefix = "elinlab_";
         internal static string Records => Path.Combine(CorePath.RootData, "ElinDevTools", "sandboxes");

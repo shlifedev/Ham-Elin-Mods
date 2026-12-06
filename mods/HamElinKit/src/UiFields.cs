@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Inspector-style property rows: label on the left, a typed control on the right.
     public sealed partial class Lab {
         string editName,editText;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Theme, textures, styles and drawing primitives. Every metric goes through S() so the
     // interface stays pixel-sharp at any scale instead of stretching the GUI matrix.
     public sealed partial class Lab {

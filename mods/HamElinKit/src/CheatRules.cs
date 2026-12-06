@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Rule switches the game itself reads from CoreDebug (EClass.debug). They live on the core
     // object, not in the save, so they would stay on after loading another save. The kit remembers
     // which ones it turned on and turns them off again whenever the game object changes.

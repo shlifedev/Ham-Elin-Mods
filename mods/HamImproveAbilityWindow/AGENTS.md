@@ -14,7 +14,7 @@ These rules apply to `mods/HamImproveAbilityWindow/` and add to the repository i
 | `src/Origins.cs` | Which mod an element row comes from, with the mod's initials and color |
 | `src/Belt.cs` | The hot bar at the bottom of the screen and the game's inventory slots: which slot takes an ability, and putting one there |
 | `src/Ui.cs` | uGUI builders, the palette, and the parts borrowed from the game's prefabs |
-| `src/Tr.cs` | Translation lookup; catalogs in `src/i18n/` |
+| `src/Tr.cs` | The mod's name for the translation lookup (`HamText` in `shared/HamCore`); catalogs in `src/i18n/` |
 | `src/Automation.cs` | Test entry for the QA harness |
 
 ## Design decisions
@@ -41,7 +41,7 @@ The user approved these. Keep them unless the user asks for a change.
 
 ## Game integration
 
-- The mod has one Harmony patch and no reflection: a postfix on `UIContextMenuManager.Create` puts Ham > Ability Window+ in the game's Esc menu, with an entry that opens the window and one that changes its key (`Plugin.SystemMenu`, with `shared/HamMenu`). Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the mod start, and list the target in `touchpoints.json`.
+- The mod has one Harmony patch and no reflection: a postfix on `UIContextMenuManager.Create` puts Ham > Ability Window+ in the game's Esc menu, with an entry that opens the window and one that changes its key (`Plugin.SystemMenu`, with `shared/HamMenu`). Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the mod start, and list the target in `touchpoints.json`. `Plugin.Hook`, `Plugin.Guard`, `Plugin.Warn` and `Plugin.Note` forward to `shared/HamCore`.
 - The toggle key is read with `HamKeys.Down`, not BepInEx's `IsDown`: it answers while exactly its modifiers are held and does not mind other keys, such as a movement key.
 - Wrap callbacks from the game and from UI events in `Plugin.Guard`.
 - The window is a runtime `ELayer` added with `EClass.ui.AddLayer(layer)`. As a layer it pauses the game, keeps keys and clicks from the map, and closes with Esc. The game reports a right-click on mouse down and closes the top window when the player's `rightClickClose` option is on, so `AbilityWindow.OnRightClick` handles the right-click itself: on an ability it uses the ability, elsewhere it calls the base.

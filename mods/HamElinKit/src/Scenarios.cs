@@ -6,7 +6,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     internal sealed class Step {
         public string Command, Expect="";
         public string[] Values;

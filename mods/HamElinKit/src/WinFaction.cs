@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Purpose-built windows for two small world pages: "Factions and guilds" (world.faction) shows every
     // faction in one table with relation and guild contribution controls for the selected row, and
     // "Faith" (world.faith) shows one card per god with the player's faith in a header. Every change goes

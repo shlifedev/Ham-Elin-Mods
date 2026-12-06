@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Inspectors for browser assets, live characters and items, and map tiles. Every edit goes
     // through a registered command so the write gate and scenario recording still apply.
     public sealed partial class Lab {

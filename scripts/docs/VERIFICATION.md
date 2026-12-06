@@ -1,5 +1,18 @@
 # Verification history
 
+## Shared HamCore and the HamElinKit namespace (2026-12-06)
+
+The translation lookup, the guarded patch helper, the log helpers and the READY line of four mods moved to `shared/HamCore`, and Elin Kit's namespace and resource prefix became `HamElinKit`. Nothing a player sees changed. Checked on EA 23.362 Patch 1 with the installed game running on the same PC, which made some runs unreliable; see "Cleanup and known behavior" in [qa.md](qa.md).
+
+- All five mods built without warnings. `CompatCheck.ps1` passed: 3,139 compiled references and 53 named targets for Elin Kit, 859 and 4 for Ham Auto Explore & Work, 876 and 1 for Ham Ability Window+, 956 and 5 for Ham Smart Crafting, 147 and 1 for Ham Rain Guard.
+- Every mod logged `READY … failed-hooks=0` under its own name in the isolated player, with all five loaded together.
+- Passed without step errors on the final build: `update-smoke.txt` (self test without problems, 9 input hooks), `languages.txt` (English, Japanese, Chinese and Korean, and the other packs), `language-menu.txt` (12 flags, read as `HamElinKit.Flag.*`), `smart-crafting.txt` (5 hooks, one of them a property getter, and English labels through `HamText`), `ham-auto-area.txt`, `ham-auto-explore.txt` and `ham-menu.txt`.
+- A build made with `-TestMvid`: Elin Kit showed its warning and the self test reported the mismatch, and Ham Rain Guard logged the new `GAME BUILD` line.
+- `ham-auto.txt` passed four runs in a row after two runs that each lost one act at a different step (`Failed at …: TaskHarvest`, then `Failed at …: TaskMine`). A build of the commit before passed five of five. The changed code is not on the path of a job, so this is read as the unreliable runs above, and it is worth one more run with the game closed.
+- The `key|vk` steps were taken in some runs and not in others, on both builds. `ham-menu.txt`, run in turn three times each: the build of the commit before failed once, the final build twice, with the same eight errors after the first key. `languages.txt` failed once at a key step and passed on the next run.
+- `ham-auto-keys.txt` passed once early in the session. Its last run reported four errors: key steps again, and the installed game's explore key had become Z in the meantime, which the copied config brought along.
+- Not passed, and the same on the build of the commit before: `Verify.ps1` stopped at `지역에 진입한 뒤 사용할 수 있습니다`, because the only save stood on the world map, and `ability-window.txt` reported two errors, because the installed game had last shown the Ability tab. Run both again from a save inside a zone and with `Tab = all`. Up to that point `Verify.ps1` cloned the save and ran its commands through the renamed `HamElinKit.Lab`.
+
 ## Workshop package folder (2026-12-05)
 
 On EA 23.362 Patch 1, Elin skipped package version `0.1.0`. After changing the target version to `0.23.362`, the isolated player loaded Elin Kit 2.0.0.

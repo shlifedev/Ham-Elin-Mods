@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     public sealed partial class Lab {
         const string FlatFieldId = "local.elin.devtools.flat";
         Vector2 cheatScroll;

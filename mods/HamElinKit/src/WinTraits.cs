@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Feats and conditions window (content.states). Shows one character, the selected one or the
     // player, with tabs for feats, attributes, skills and active conditions. Each tab is a searchable
     // list with a stepper, checkbox or slider per row; "show all" adds every entry that can be added.

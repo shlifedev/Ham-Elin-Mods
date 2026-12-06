@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using HarmonyLib;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     internal static class SandboxSnapshot {
         // Map.Save catches individual IO.WriteLZ4 failures internally. Verify all
         // expected layers in a fresh directory before replacing any staged map.
