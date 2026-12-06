@@ -38,7 +38,8 @@ namespace HamElinKit {
         DialogState dialog;
         const int PopupId=0x4C4142,DialogId=0x4C4143;
 
-        void ClosePopup(){popup=null;}
+        // A picker gives its search box the keyboard when it opens, so closing one hands the keyboard back.
+        void ClosePopup(){if(popup!=null){popup=null;DropFocus();}}
         Rect PlacePopup(Rect anchor,float w,float h) {
             w=Mathf.Min(w,Screen.width-8);h=Mathf.Min(h,Screen.height-8);
             float x=Mathf.Clamp(anchor.x,4,Screen.width-w-4);

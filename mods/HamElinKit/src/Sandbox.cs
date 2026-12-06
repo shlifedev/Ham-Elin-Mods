@@ -223,7 +223,7 @@ namespace HamElinKit {
                 var index = IO.LoadFile<GameIndex>(Path.Combine(stage, "index.txt"));
                 index.id = id;
                 index.cloud = index.isBackup = index.madeBackup = false;
-                index.factionName = "[실험] " + index.Title;
+                index.factionName = CloneTitle(index.Title);
                 IO.SaveFile(Path.Combine(stage, "index.txt"), index);
                 File.WriteAllText(Path.Combine(stage, SandboxFiles.Marker), token);
                 WriteSnapshot(record, stage);
@@ -237,6 +237,23 @@ namespace HamElinKit {
                 Note("로컬 실험 복제본을 열었습니다. 대상과 명령을 다시 선택하세요.");
             } finally {
                 if (!published) SandboxFiles.DeleteOwned(SandboxGuard.Records, id);
+            }
+        }
+
+        // The mark that tells a clone from its original in the game's own load list, in the game's language.
+        static string CloneTitle(string title) => KitText.Display("[실험] ") + title;
+
+        // Postfix of GameIO.WriteGame. Every save writes a new index.txt whose title is the name of
+        // the home, so the mark from CreateSandbox was gone after the clone's first save and the
+        // load list showed the clone and its original alike. Only the index of the open clone is
+        // rewritten; a copy written elsewhere (feedback report, snapshot stage) is left alone.
+        static void MarkCloneIndex(string root, GameIndex __result) {
+            try {
+                if (__result == null || !SandboxGuard.Active(EClass.game) || !SandboxFiles.Same(root, SandboxGuard.Slot(Game.id))) return;
+                __result.factionName = CloneTitle(__result.Title);
+                IO.SaveFile(root + "index.txt", __result);
+            } catch (Exception e) {
+                if (Instance) Instance.Logger.LogWarning("Clone title was not written: " + e.GetBaseException().Message);
             }
         }
 

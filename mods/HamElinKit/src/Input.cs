@@ -41,6 +41,10 @@ namespace HamElinKit {
             PatchInput(typeof(EInput),"Update",null,nameof(ConsumeInput));
             PatchInput(typeof(UIContextMenuManager),"Create",null,nameof(AddSystemMenuEntry));
             PatchInput(typeof(ContentConfigInput),"OnInstantiate",null,nameof(AddInputSetting));
+            // Not input: the rule switches of the cheats tab must be off before another save loads.
+            PatchInput(typeof(Game),"Kill",nameof(ResetRulesOnKill),null);
+            // Not input either, and kept out of the all-or-none save hooks: it only labels the clone.
+            PatchInput(typeof(GameIO),"WriteGame",null,nameof(MarkCloneIndex));
             foreach(string problem in patchProblems)Logger.LogWarning("입력 연결 실패  "+problem);
         }
         // Elin Kit stands in the submenu the Ham mods share in the Esc menu: Ham > Elin Kit.
@@ -178,13 +182,49 @@ namespace HamElinKit {
         void ReleaseInput() {
             if(inputHeld) { Input.imeCompositionMode=savedIme; inputHeld=false; }
         }
+        // IMGUI has one keyboard focus for every mod in the process, and the other Ham mods read
+        // GUIUtility.keyboardControl to tell that the player is typing (HamKeys.Down in shared/HamMenu).
+        // A focus the editor leaves behind would block their hotkeys, so it is handed back whenever a
+        // text field is done or gone. A write made outside OnGUI is not certain to last until the next
+        // GUI event, so OnGUI repeats the release at the start of its next pass, hidden or not.
+        bool dropFocus;
+        // keyboardControl of the editor's own text field while one has the keyboard (FieldDrawn).
+        int ownedFocus;
+        void DropFocus() { GUIUtility.keyboardControl=0; guiKeyboard=0; ownedFocus=0; dropFocus=true; }
+        // What the GUI event of this OnGUI pass was when the pass began. A control that takes the
+        // event marks it as used, so it cannot be read afterwards: a text field uses up Enter, a
+        // button the mouse press.
+        bool passEnter,passPress;
+        void ReadPassEvent() {
+            var e=Event.current;
+            passPress=e.rawType==EventType.MouseDown;
+            // Enter that closes an IME composition belongs to the composition.
+            passEnter=e.rawType==EventType.KeyDown&&(e.keyCode==KeyCode.Return||e.keyCode==KeyCode.KeypadEnter)&&string.IsNullOrEmpty(Input.compositionString);
+        }
+        // Call right after one of the editor's text fields was drawn under the control name `name`.
+        // Enter ends typing there, as Esc does in CancelOne; in a picker Enter chooses the entry instead.
+        void FieldDrawn(string name) {
+            if(UnityEngine.GUI.GetNameOfFocusedControl()!=name)return;
+            ownedFocus=GUIUtility.keyboardControl;
+            if(passEnter&&!inWindow)GUIUtility.keyboardControl=0;
+        }
+        // End of the editor's OnGUI pass. A mouse press that did not land in the focused text field
+        // ends typing: a button, a tab or a window's close box does not take the keyboard in IMGUI,
+        // so the field, or its id after the field is gone, would keep it. A press inside the field
+        // makes it the hot control. Only a focus that one of the editor's own fields reported is
+        // released; another mod's field is left alone.
+        void ReleaseFocusOnPress() {
+            if(!passPress||PopupOpen)return;
+            int kb=GUIUtility.keyboardControl;
+            if(kb!=0&&kb==ownedFocus&&GUIUtility.hotControl!=kb){GUIUtility.keyboardControl=0;ownedFocus=0;}
+        }
         // Esc unwinds editor state one step at a time and only reaches the game when nothing was left to cancel.
         bool CancelOne(bool typing) {
             if(dialog!=null) dialog=null;
             else if(popup!=null) ClosePopup();
             else if(dockDrag!=null) CancelDockDrag();
             else if(dragAsset!=null) dragAsset=null;
-            else if(typing) GUIUtility.keyboardControl=0;
+            else if(typing) DropFocus();
             else if(CloseFocusedWindow()) {}
             else if(tool==Tool.Place || tool==Tool.Paint || tool==Tool.Erase || tool==Tool.Terrain) tool=Tool.Select;
             else return false;

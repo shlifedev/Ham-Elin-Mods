@@ -65,6 +65,8 @@ namespace HamElinKit {
 
         void OnGUI() {
             if(!EClass.core||!EClass.core.initialized)return;
+            // Before the hidden-editor exits below: a release asked for outside OnGUI (DropFocus).
+            if(dropFocus){dropFocus=false;GUIUtility.keyboardControl=0;}
             if(!visible) {
                 if(!menuAccessible)return;
                 var top=EClass.ui.GetTopLayer();
@@ -74,6 +76,7 @@ namespace HamElinKit {
             if(!skin||skinScale!=want){ui=want;BuildSkin();}
             var oldSkin=UnityEngine.GUI.skin;int depth=UnityEngine.GUI.depth;
             UnityEngine.GUI.skin=skin;UnityEngine.GUI.depth=-10000;
+            drawingPanel=null;
             try {
                 if(!visible) {
                     var r=new Rect(Screen.width-S(132),S(10),S(122),S(24));
@@ -81,6 +84,7 @@ namespace HamElinKit {
                     if(IconTextButton(r,IcWrench,"Elin Kit  "+KeyLabel(),null,st))SetVisible(true);
                     return;
                 }
+                ReadPassEvent();
                 PopupGuard();
                 ComputeLayout();
                 HandleTabDrag();
@@ -90,15 +94,36 @@ namespace HamElinKit {
                 DrawPopups();
                 DrawDragGhost();
                 DrawTip();
+                ReleaseFocusOnPress();
                 if(Event.current.type==EventType.Repaint){guiHot=GUIUtility.hotControl;guiKeyboard=GUIUtility.keyboardControl;}
             } catch(ExitGUIException) { throw; }
             catch(Exception ex) {
                 // Layout groups are unbalanced after an exception; drop this pass and report once.
                 if(lastGuiError!=ex.Message){lastGuiError=ex.Message;Logger.LogError(ex);}
+                CloseFailingWindow();
                 GUIUtility.ExitGUI();
             } finally { UnityEngine.GUI.skin=oldSkin;UnityEngine.GUI.depth=depth; }
         }
         string lastGuiError;
+        // The panel whose body was being drawn (DrawFrame) when a pass threw.
+        Panel drawingPanel,failingPanel;
+        int failCount;
+        float failAt;
+        // A dropped pass also drops everything drawn after the failing panel, so a tool window that
+        // throws on every pass would take the editor with it, and it is saved in prefs.OpenWindows,
+        // so it would be back after a restart. Such a window is closed after a few failures in a row.
+        void CloseFailingWindow() {
+            var p=drawingPanel;drawingPanel=null;
+            if(p==null||!p.Window)return;
+            float now=Time.realtimeSinceStartup;
+            if(p!=failingPanel||now-failAt>2f){failingPanel=p;failCount=0;}
+            failAt=now;
+            if(++failCount<5)return;
+            failingPanel=null;
+            if(!prefs.OpenWindows.Remove(p.Id))return;
+            MarkPrefs();
+            Log(KitText.Display("오류가 반복되어 창을 닫았습니다.")+"  "+KitText.Display(p.Title)+"  ·  "+lastGuiError,2);
+        }
         string KeyLabel()=>menuKey==KeyCode.BackQuote?"`":menuKey==KeyCode.None?"":menuKey.ToString();
         static string Short(string s,int length) {
             s=(s??"").Replace('\n',' ').Replace('\r',' ');return s.Length<=length?s:s.Substring(0,length-1)+"…";

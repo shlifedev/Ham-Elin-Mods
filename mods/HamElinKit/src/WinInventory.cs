@@ -413,7 +413,8 @@ namespace HamElinKit {
             var keep=pickedPoint;var card=pickedCard;
             SetTarget(EClass.pc.pos,null);
             inventoryActed=true;
-            if(!Do("ct.inv.move",key,"ground",count)){pickedPoint=keep;pickedCard=card;}
+            Do("ct.inv.move",key,"ground",count);
+            pickedPoint=keep;pickedCard=card;
             inventoryDirty=true;inventoryCountFor=null;
         }
         void InventoryContainerMenu(Thing t,string count) {

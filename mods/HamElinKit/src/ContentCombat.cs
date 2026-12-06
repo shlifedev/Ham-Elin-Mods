@@ -76,7 +76,21 @@ namespace HamElinKit
                 if (!p.IsInBounds) throw CtError("지도 안의 좌표를 선택하세요.");
                 var act = c.elements.GetElement(r.id)?.act ?? ACT.Create(r);
                 var mana = c.mana.value; string hp = t == null ? "" : CtHealth(t);
-                var ok = act.CanPerform(c, t, p) && c.UseAbility(act, t, p);
+                var ok = act.CanPerform(c, t, p);
+                // Short of MP, the game asks the player first (or, with the warning switched off, casts
+                // at once) and ends the turn outside this command, while UseAbility returns false.
+                if (ok && c.IsPC && !EClass.debug.godMode && !c.HasCooldown(act.id))
+                {
+                    var cost = act.GetCost(c);
+                    if (cost.type == Act.CostType.MP && cost.cost > 0)
+                    {
+                        // The same reduction as Chara.UseAbility for a single target.
+                        int need = cost.cost, saving = c.Evalue(483);
+                        if (saving > 0) need = need * 100 / (100 + (int)UnityEngine.Mathf.Sqrt(saving * 10) * 3);
+                        if (c.mana.value < need) throw CtError("MP가 부족합니다. 필요 " + need + " · 현재 " + c.mana.value);
+                    }
+                }
+                ok = ok && c.UseAbility(act, t, p);
                 return r.GetName() + (ok ? " · 발동 처리" : " · 발동 거절") + " · MP " + mana + " → " + c.mana.value +
                     (t == null ? " · 좌표 " + CtPosition(p) : " · 대상 HP " + hp + " → " + CtHealth(t)) + " · 대기 " + c.GetCooldown(r.id) + "턴";
             }, CtActorArg("시전자", "pc"), CtActArg(), new Arg("대상", "target", "pc / target / point / 인물 UID", "ct.castTargets"));

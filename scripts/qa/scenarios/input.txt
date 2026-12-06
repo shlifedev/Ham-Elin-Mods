@@ -21,3 +21,17 @@ dismiss
 tab|bottom|2
 wait|10
 shot|82-console
+# A picker gives its search box the keyboard. Esc closes the picker and hands the keyboard back, and
+# so does closing the editor: the hotkeys of the other Ham mods stay off while a text field has it.
+picker|ct.things|
+wait|10
+state
+escape
+wait|5
+assert-state|popup=-
+assert-state|kb=0 hot=
+picker|ct.things|
+wait|10
+close
+wait|5
+assert-state|kb=0 hot=

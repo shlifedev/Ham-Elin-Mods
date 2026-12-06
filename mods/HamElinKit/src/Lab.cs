@@ -154,6 +154,8 @@ namespace HamElinKit {
             Application.logMessageReceived-=OnLog;
             if(Instance==this) {
                 if(prefsDirty)SavePreferences();
+                // No OnGUI pass follows, so this write is the only chance to hand the keyboard back.
+                if(visible&&ownedFocus!=0&&GUIUtility.keyboardControl==ownedFocus)GUIUtility.keyboardControl=0;
                 RestorePreview(); ReleaseInput(); harmony?.UnpatchSelf(); DestroySkin(); Instance=null;
             }
         }
@@ -161,7 +163,7 @@ namespace HamElinKit {
             visible=value; swallowThrough=Time.frameCount+1;
             popup=null; dragAsset=null; CancelDockDrag();
             if(value) { RefreshMenuKey(); hierarchyAt=0; }
-            else { RestorePreview(); ReleaseInput(); tool=Tool.Select; GUIUtility.keyboardControl=0; }
+            else { RestorePreview(); ReleaseInput(); tool=Tool.Select; DropFocus(); }
         }
         // Opens a page: wide pages live in the bottom dock, the rest in the inspector.
         void Go(string id) {

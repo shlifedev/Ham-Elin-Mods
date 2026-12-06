@@ -57,13 +57,23 @@ namespace HamElinKit {
             if(s)return new Thumb{Sprite=s,Tint=Color.white};
             return Icon(row.category=="feat"?IcStarOn:row.category=="skill"?IcWrench:row.category=="attribute"?IcPulse:IcTag);
         }
+        struct CardPic { public Card Card; public Thumb Thumb; public float At; }
+        readonly Dictionary<int,CardPic> cardThumbs=new Dictionary<int,CardPic>();
+        // Tables ask for this per row on every GUI event. For a character with a picture of its own
+        // (sprite_override) Card.GetSprite reads the file's date and builds a new Sprite on each call,
+        // so the picture is kept for a moment, as ThumbFor does for live sources.
         Thumb CardThumb(Card c) {
             if(c==null||c.isDestroyed)return default(Thumb);
+            float now=Time.realtimeSinceStartup;
+            if(cardThumbs.TryGetValue(c.uid,out var hit)&&hit.Card==c&&now-hit.At<0.75f)return hit.Thumb;
+            if(cardThumbs.Count>4000)cardThumbs.Clear();
+            var t=Icon(c.isChara?IcPerson:IcBox);
             try {
                 var sprite=c.GetSprite();
-                if(sprite&&sprite.texture)return new Thumb{Sprite=sprite,Tint=c.isChara?Color.white:TintOf(c.colorInt)};
+                if(sprite&&sprite.texture)t=new Thumb{Sprite=sprite,Tint=c.isChara?Color.white:TintOf(c.colorInt)};
             } catch(Exception) { }
-            return Icon(c.isChara?IcPerson:IcBox);
+            cardThumbs[c.uid]=new CardPic{Card=c,Thumb=t,At=now};
+            return t;
         }
         Card LiveCard(string key) {
             if(!WorldReady||string.IsNullOrEmpty(key))return null;
