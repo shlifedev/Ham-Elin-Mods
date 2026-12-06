@@ -40,6 +40,9 @@ namespace HamImproveAbilityWindow {
             holder.transform.SetParent(transform, false);
             dragSource = holder.AddComponent<ButtonAbility>();
             dragSource.source = entry.Row;
+            // The window does not open while the game's list has an ability picked up. Should one be
+            // held all the same, the game drops it its own way, which also takes its mark off the list.
+            if (LayerAbility.hotElement) LayerAbility.ClearHotElement();
             LayerAbility.hotElement = dragSource;
             LayerInventory.SetDirtyAll();
             EClass.ui.hud.SetDragImage(icon ? icon : headIcon);

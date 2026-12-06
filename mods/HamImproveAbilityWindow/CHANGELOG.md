@@ -4,6 +4,15 @@ Player-facing changes to Ham Ability Window+, newest first, in one section per `
 
 ## 1.0
 
+### Fixes
+- After **Enter** or **Esc** in the search box, the keys of the window work again at once: the arrow keys, **Enter**, **1** to **9**, **F**, **K** and **Esc**. Before, they did nothing until you clicked somewhere.
+- **Esc** in the search box keeps what you typed. Press **Esc** again to close the window.
+- **Up** and **Down** in the Icons view no longer skip the short row at the end of a group.
+- The keys of the window answer only when pressed alone, so **Alt+Enter** no longer uses the selected ability.
+- The gold key numbers on the cards follow the hot bar when you turn its page.
+- The window no longer opens while you hold an ability picked up from the game's ability list. A click in the window used to drop it with a beep.
+- An ability whose description cannot be written no longer leaves the list empty.
+
 ### Settings
 - The game's Esc menu has **Ham > Ability Window+**: open the window from there, or change its key. The key can be a combination such as **Shift+K**.
 

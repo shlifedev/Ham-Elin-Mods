@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace HamImproveAbilityWindow {
@@ -141,6 +142,40 @@ namespace HamImproveAbilityWindow {
                     if (field) field.text = arg; else window.SetQuery(arg);
                     return State(window);
                 }
+                case "search-focus": {
+                    // What a click on the search box does. The box takes the keys at the end of the
+                    // frame, so wait a few frames before search|text and search-key.
+                    var field = window.SearchField;
+                    var system = EventSystem.current;
+                    if (!field || !system) return "ERROR no search box";
+                    system.SetSelectedGameObject(field.gameObject);
+                    return State(window);
+                }
+                case "search-key": {
+                    // search-key|Return or search-key|Escape: ends the typing the way Unity's input field
+                    // does on that key. Fails when the box keeps the keyboard, which would leave the
+                    // window's keys dead.
+                    var field = window.SearchField;
+                    if (!field || !field.isFocused) return "ERROR the search box is not taking keys; use search-focus and wait";
+                    if (!Enum.TryParse(arg, out KeyCode key)) return "ERROR unknown key " + arg;
+                    field.ProcessEvent(new UnityEngine.Event { type = UnityEngine.EventType.KeyDown, keyCode = key });
+                    field.DeactivateInputField();
+                    string state = State(window);
+                    return (state.Contains("search=off") ? "" : "ERROR the search box kept the keyboard: ") + state;
+                }
+                case "walk": {
+                    // Presses Down from the first ability until the selection stops, and fails unless
+                    // it stopped once on every row of abilities.
+                    if (window.Shown.Count == 0) return "ERROR nothing listed";
+                    window.Select(window.Shown[0].Alias);
+                    int stops = 1;
+                    for (string at = window.Selected; ; at = window.Selected) {
+                        window.Press(KeyCode.DownArrow);
+                        if (window.Selected == at) break;
+                        stops++;
+                    }
+                    return (stops == window.RowCount ? "" : "ERROR ") + "rows=" + window.RowCount + " stops=" + stops + " | " + State(window);
+                }
                 case "select": {
                     if (window.Shown.All(e => e.Alias != arg)) return "ERROR " + arg + " is not listed: " + string.Join(",", window.Shown.Select(e => e.Alias));
                     window.Select(arg);
@@ -239,8 +274,14 @@ namespace HamImproveAbilityWindow {
 
         static string State(AbilityWindow window) {
             var entry = window.Find(window.Selected);
+            // The search box: typing (it takes the keys), held (it does not, but is still the selected
+            // object of the event system, which keeps the game from reading keys) or off.
+            var field = window.SearchField;
+            var system = EventSystem.current;
+            string box = !field ? "-" : field.isFocused ? "typing" : system && system.currentSelectedGameObject == field.gameObject ? "held" : "off";
             return "tab=" + window.Tab + " view=" + (window.RowsView ? "list" : "grid") + " icon=" + window.IconSize + " drag=" + (window.DragAlias ?? "-") + " shown=" + window.Shown.Count + "/" + window.Entries.Count
                 + " selected=" + (window.Selected ?? "-") + (entry != null ? " (" + entry.Name + ", " + (entry.Origin.Vanilla ? "Elin" : entry.Origin.Title) + ")" : "")
+                + " search=" + box + " query=[" + window.Query + "]"
                 + " tabs=" + string.Join(",", window.TabIds()) + " status=" + window.StatusText;
         }
 

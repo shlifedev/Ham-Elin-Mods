@@ -67,7 +67,7 @@ namespace HamImproveAbilityWindow {
                 });
                 menu.AddButton(Tr.T("단축키") + ": " + HamKeys.Name(Instance.ToggleKey.Value), () => {
                     HamMenu.CloseAll(menu);
-                    HamKeyDialog.Show(Tr.T("'{0}'에 쓸 키를 누른다", open) + "\n" + Tr.T("Shift, Ctrl, Alt와 함께 눌러도 된다"),
+                    HamKeyDialog.Show(Tr.T("'{0}'에 쓸 키를 누른다", open) + "\n" + Tr.T("Shift, Ctrl, Alt와 함께 눌러도 된다") + "\n" + Tr.T("Enter는 쓸 수 없다"),
                         Tr.T("키 지우기"), false, picked => Instance.ToggleKey.Value = picked);
                 });
             });
