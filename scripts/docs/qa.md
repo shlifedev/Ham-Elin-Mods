@@ -15,6 +15,8 @@ By default the harness copies the most recently written ordinary slot. Use `-Sou
 
 Results live in `%LOCALAPPDATA%\ElinDevTools\qa-*` or `ui-*`. By default the harness keeps logs and PNGs and removes the large player and save copies. Pass `-Keep` to retain them.
 
+`UiShots.ps1 -Speed 2` (1 to 3) sets the game's own speed after the save is loaded, so jobs, walks and waits of a scenario pass in less time. The user asked for QA runs at double speed. Windows and menus do not depend on it.
+
 ## UI scenario syntax
 
 Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates fields and `#` introduces a comment. Files can mix harness steps from `scripts/qa/UiFixture.cs` and mod verbs from `mods/HamElinKit/src/Automation.cs`.
@@ -231,8 +233,10 @@ Ham Auto steps, each written as `call|HamAuto.Automation|Run|<step>`:
 | `fog\|radius\|outer`, `fog\|off`, `unseen`, `away\|0·1`, `hurt\|percent` | Forget the map in a ring around the character and let exploring treat the map as one with fog, or show the whole map again; log the open tiles not seen; let exploring treat the player's land as away from home, where containers and the stops for notable things count; set health to a share of its maximum. |
 | `explore`, `explore-mode`, `pickup`, `stairs\|up` | Press the explore key, the mode key, the pickup key or a stairs key. |
 | `keys`, `expect-keys\|text`, `growth\|dx\|dz`, `hooks` | Log the key guide or fail unless it contains the text, log the growth text of a tile, or fail when a Harmony hook did not apply. |
-| `system-menu` | Open the game's Esc menu and unfold Ham > Auto Explore & Work in it. Fails when the entry is missing. |
-| `menu-pop\|label`, `menu-click\|text` | After `system-menu`: unfold the submenu with this label, such as another Ham mod's, or press the entry whose label starts with the text, in any submenu. |
+| `system-menu` | Open the game's Esc menu, unfold Ham in it and log its entries and the children of the submenu in their order. Fails unless exactly one entry is the entry of the settings window, whichever mods are loaded. |
+| `menu-pop\|label`, `menu-click\|text` | After `system-menu`: unfold the submenu with this label, or press the entry whose label starts with the text, in any submenu. `menu-click\|Ham 설정` opens the settings window as the player does. The click fails when a pointer over the middle of the entry would hit something else, such as the background of the menu. |
+| `options\|<step>` | Drive the settings window the Ham mods share (`HamOptions.Automate` in `shared/HamOptions`); the table below lists the steps. Every mod that lists `HamOptions` can forward to it. |
+| `expect-config\|Section.Key\|value` | Fail unless the config entry holds the value as the config file writes it: `false`, `45`, `Always`, `L + LeftShift`. |
 | `expect-ui\|text` | Fail unless the line about the interface contains the text: `menu=open` or `closed`, `top=<type of the top window>` and `key-dialog=open` or `closed` for Ham Auto's own key dialog. |
 | `held\|LeftShift,LeftControl`, `held\|off`, `tap\|LeftShift` | Take modifier keys as held, or press and release a key in Ham Auto's key dialog. A test window gets letter keys from the `key` step and does not get the state of Shift, Ctrl and Alt. |
 | `stop`, `disarm` | Request a stop as a click or Esc does, or release the simulated hold key. |
@@ -245,7 +249,23 @@ Ham Auto steps, each written as `call|HamAuto.Automation|Run|<step>`:
 | `ui-dump` | Log where the game draws its act hints at the pointer and its progress gauge, with fonts and sizes. The cues of the mod are laid out from these, so compare after a game update. |
 | `summary`, `expect-summary\|text` | Log the line the last job left when it stopped, or fail unless it contains the text. The character says that line in its speech bubble. |
 
-Run the scenarios with `-ExtraMod HamAuto -OnlyRepoMods`.
+Steps of the settings window, written as `call|HamAuto.Automation|Run|options|<step>`:
+
+| Step | Effect |
+|---|---|
+| `open`, `open\|modId/pageId`, `close` | Open the window on the page it showed last or on a page such as `ham.auto/explore`, or close it. Opening fails while another window or a menu is up. |
+| `state`, `expect\|text` | Log the window's state, or fail unless that line contains the text: `open=True page=ham.auto/explore title=[…] rows=<count> reset=True tree=ham.auto[general,explore,…] ham.smart(folded)[craft,training,]`. |
+| `rows`, `expect-row\|label\|value` | Log the rows of the page with their values, or fail unless the row shows the value: `on` or `off`, a number, the chosen option, the key. |
+| `select\|modId/pageId`, `fold\|modId` | Choose a page in the tree, or fold and unfold a mod. |
+| `press\|label` | Click a row: a check row switches, and a key or button row runs its button. |
+| `slide\|label\|value` | Set a slider as a drag that ends there does, or take the option of a choice by its number, from 0. |
+| `reset-ask`, `reset` | Press the button under the window, which asks first, or put the page back to its defaults without the question. |
+| `hit` | Fail with the buttons, check rows and sliders in view that a pointer over their middle would not get to, because something lies over them. `press` and `slide` call what a click would call and cannot tell; run `hit` on every page a scenario looks at, a few frames after it is drawn. |
+| `parts` | Log which parts were borrowed from the game's settings window (`config=True frame=True …`). A part that reads `False` is drawn by its plain fallback; check this after a game update. |
+
+A label is the row's text in the game's language or its beginning. When two rows of a page share a label, put the kind before it: `press|key:어빌리티 창 열기` or `press|button:어빌리티 창 열기` (`toggle`, `slider`, `choice`, `key`, `button`, `note`).
+
+Run the scenarios with `-ExtraMod HamAuto -OnlyRepoMods`. `-Speed 2` runs the game at its double speed and shortens a run; leave it out for a scenario that fails only then.
 
 | Scenario | Coverage |
 |---|---|
@@ -253,9 +273,10 @@ Run the scenarios with `-ExtraMod HamAuto -OnlyRepoMods`.
 | `ham-auto-area.txt` | The hooks and the key guide, a mining area with a protected row, the same area with protection off, an area without targets, plowing a rectangle, sowing until the seeds run out, the next stack of seeds, fertilizer only where something grows without it, seeds on soil and on water in an area without a field, the dump of a heavy bag before a mining area, harvesting an area by hand, the growth text and the settings menu |
 | `ham-auto-explore.txt` | Pickup off and on, a container, exploring a ring of fog, a fight, the stop for an enemy with fighting off, resting at low health, the stop at very low health, the one stop for a strong enemy, a weak enemy left alone, the stop for a wounded ally, the one stop at a legendary item and at a lock beyond the character's skill, the ignore entry of the item menu, the dump of a heavy bag at home, the stairs key without stairs and the mode key |
 | `ham-auto-labor.txt` | Fishing watched without a word, eating when hungry and casting again, the stop at the stamina line with the fishing job and with the plain watch, fishing that ends by itself, shearing round three animals and brushing round the player's own |
-| `ham-auto-keys.txt` | The settings in the Esc menu, the key dialog with its two buttons, a combination with Shift, Cancel keeping the key, a held key taking a modifier, and a plain key |
+| `ham-auto-keys.txt` | The **Keys** page of the settings window, the key dialog with its two buttons, a combination with Shift, Cancel keeping the key, a held key taking a modifier, and a plain key |
 | `ham-auto-speech.txt` | The speech bubbles with their colors: the mode key, the pickup key, the mode key pressed three times leaving one bubble, an explore job starting and ending, a repeat starting and its fight, the stop at low stamina, the stairs key without stairs, and the colors without the balloon |
-| `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods`. The switches of Ham Smart Crafting, the ability window opened from the menu and its key changed in the key dialog, and Elin Kit opened from the menu. In some runs the test window gets none of the key messages of the `key` step, and every step after a key dialog fails; run it again |
+| `ham-options.txt` | The settings window with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods`. The entry in the Esc menu, the tree, switches, sliders, the reset question, a choice, the keys and the key dialog, the pages of the other mods, a folded mod, a button that opens another window, the window opening again on the page it showed last, and Elin Kit's page with its shortcut chosen in the game's key dialog and the button that opens the kit. The `hit` step runs on every page |
+| `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods`. One entry for the settings window however many mods ask for it, the key of the ability window changed on its page, the ability window opened from the menu, and Elin Kit opened from the menu. In some runs the test window gets none of the key messages of the `key` step, and every step after a key dialog fails; run it again |
 
 ## Run only the mods of this repository
 
@@ -280,6 +301,7 @@ It runs on a copy of the save, with only the mods of this repository unless `-Al
 ## Limits and screenshot review
 
 - Synthetic mouse messages reach IMGUI but do not move `Input.mousePosition`. Verify physical hover, tile hit testing, map drop targets, clicks through to game windows, and the transition between docks and the viewport in a live game. `act` supplies a tile directly.
+- A step that calls the handler of a button passes even when no pointer can get to the button. The entry of the settings window once lay under the background of its menu: it showed, every step passed, and it did not answer the mouse. For uGUI, ask the event system what a pointer would hit (`EventSystem.RaycastAll`), as the `menu-click` and `options|hit` steps of Ham Auto do, and add such a check when a step stands for a click.
 - Korean IME composition in search fields, other PCs and mod sets, and systems missing the icon font require separate checks.
 - Unity skips rendering and `OnGUI` in a hidden window. `UiShots.ps1` places its window off-screen without focus. `Verify.ps1` runs hidden and its captures can be black.
 - The isolated player loads other installed mods unless `-OnlyRepoMods` is given. Check the source of red error banners, including unrelated patch failures and rejected user-folder copies. Inspect glyphs, thumbnails, clipping, overlap, selection and hover colors, and popup placement.

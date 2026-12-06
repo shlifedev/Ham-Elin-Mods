@@ -48,7 +48,7 @@
 ---
 
 **默认按键**：探索按 L，重复是按住左 Shift 开始作业，区域是按住左 Alt 点击。全部都可以更改 \
-**设置**：所有功能和按键都在 Esc 菜单的 Ham → Auto Explore & Work 中 \
+**设置**：Esc 菜单的 Ham → 第一项会打开设置窗口，所有功能和按键都在 Auto Explore & Work 下 \
 **兼容性**：由于功能重叠，可能与以下模组不兼容：AutoExplore、AutoAct、Auto Continue Mining、AutoSow \
 **语言**：简体中文、繁体中文、英语、日语、韩语等共12种语言（跟随游戏语言） \
 **测试版本**：Elin EA 23.362 Patch 1

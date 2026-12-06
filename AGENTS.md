@@ -8,7 +8,7 @@ This repository holds HolyHamster's mods for Elin, one folder per mod. These ins
 | Ham Smart Crafting | `mods/HamSmartAbilities/` | The Smart Craft ability: one crafting window for every station on the map, with stamina warnings. The Smart Training ability: one training window for every trainer the character has a contract with. | `mods/HamSmartAbilities/AGENTS.md` |
 | Ham Ability Window+ | `mods/HamImproveAbilityWindow/` | A window (K) to look up, use and assign the character's abilities, which names the mod behind each mod ability. | `mods/HamImproveAbilityWindow/AGENTS.md` |
 | Ham Rain Guard | `mods/HamRainGuard/` | Personal fix, not published: keeps rain splash particles below Unity's limit so the game does not crash when it rains. | `mods/HamRainGuard/AGENTS.md` |
-| Ham Auto Explore & Work | `mods/HamAuto/` | Automation in one mod: exploring, repeating an act on the same kind of target, area work that protects what the player built, and farming help, with a status line, stop rules and one settings menu. | `mods/HamAuto/AGENTS.md` |
+| Ham Auto Explore & Work | `mods/HamAuto/` | Automation in one mod: exploring, repeating an act on the same kind of target, area work that protects what the player built, and farming help, with a status line, stop rules and its pages in the shared settings window. | `mods/HamAuto/AGENTS.md` |
 
 | Document | Contents |
 |---|---|
@@ -33,7 +33,8 @@ mods/<Mod>/          One folder per mod, shipped as its own Workshop item
   touchpoints.json   Harmony targets and reflected names for this mod
 shared/              Source folders compiled into the mods that list them in mod.json
   HamCore/           What every mod needs: translation lookup, guarded Harmony patches, the log and the READY line
-  HamMenu/           The Ham submenu of the game's Esc menu, where every mod puts its settings, and the hotkey dialog
+  HamMenu/           The Ham submenu of the game's Esc menu and the hotkey dialog
+  HamOptions/        The settings window every mod shares: a tree of the mods on the left, the options of a page in the middle
 scripts/             Shared build, installation, packaging, QA and developer docs
 dist/                Generated Workshop content, one folder per mod (ignored by Git)
 work/                Local scratch files (ignored by Git)
@@ -41,7 +42,9 @@ work/                Local scratch files (ignored by Git)
 
 All mods live in this repository. Add a new mod as `mods/<Name>/` with the same layout; see "Add a mod" in `scripts/docs/release.md`. Give each mod its own BepInPlugin GUID, Harmony ID, assembly name, package ID and local data folder. The C# namespace of a mod and the prefix of its embedded resources are its folder name, such as `HamAuto` and `HamElinKit`, and shared code is in `HamShared`; `mod.json` states both and the scripts refuse another value. Names that players have on disk do not follow from that rule and never change once a mod is released: the assembly, the package folder and ID, the BepInPlugin GUID, which names the config file, and the data folder. Elin Kit keeps `ElinDevTools` and `local.elin.devtools` there. Share code between mods by compiling the same source files into each DLL through `shared/` and the `shared` list in `mod.json`, never by shipping a common DLL. The build, install, API check and packaging scripts take `-Mod <Name>` and default to `HamElinKit`. The QA harness under `scripts/qa/` drives Elin Kit and can load another mod beside it with `-ExtraMod <Name>`.
 
-Every mod puts its settings and menu entries in one place: the game's Esc menu under **Ham > \<mod\>**, so the player finds them together and they can be merged later. The user asked for this. Use `shared/HamMenu`: `HamMenu.In` finds or makes the `Ham` submenu in a postfix on `UIContextMenuManager.Create`, `HamMenu.Child` makes the mod's own submenu, and `HamMenu.CloseAll` closes the whole menu before an entry opens a dialog or a window. Do not give a settings menu a key of its own. A hotkey that the player can change is a `KeyboardShortcut` config entry, read with `HamKeys.Down` and changed with `HamKeyDialog`, which takes a key alone or with Shift, Ctrl and Alt and has a button to clear the key and one to cancel. The shared classes are compiled into each DLL, so each mod has its own copy of their static state. `scripts/qa/scenarios/ham-menu.txt` checks the submenu with every mod loaded.
+Every mod puts its settings in one place: the settings window the Ham mods share (`shared/HamOptions`), which looks like the game's own settings window and has the mods as a tree on the left and the options of the selected page in the middle. The user asked for this window, and for the settings of every mod to move there from the submenus of the Esc menu. The window opens from the first entry of **Ham** in the game's Esc menu. A mod describes its pages once at start with `HamOptions.Mod(id, title).Page(id, title)` and the row methods of `HamOptionsPage` (`Header`, `Toggle`, `Slider`, `Choice`, `Key`, `Button`, `Note`, `List`, `Hint`, `When`), and calls `HamOptions.Door` in its postfix on `UIContextMenuManager.Create`; the first mod to reach the menu adds the entry. A mod with many options splits them into pages by subject, and a framed group on a page is one section of its config file. Do not give the settings a key of their own, and do not add a settings submenu to the Esc menu again.
+
+An entry that does something, such as opening Elin Kit or the ability window, stands in the **Ham** submenu itself. Use `shared/HamMenu`: `HamMenu.In` finds or makes the submenu, and `HamMenu.CloseAll` closes the whole menu before an entry opens a dialog or a window. A hotkey that the player can change is a `KeyboardShortcut` config entry, read with `HamKeys.Down` and changed from a `Key` row with `HamKeyDialog`, which takes a key alone or with Shift, Ctrl and Alt and has a button to clear the key and one to cancel. The shared classes are compiled into each DLL, so each mod has its own copy of their static state. `scripts/qa/scenarios/ham-menu.txt` checks the submenu with every mod loaded, and `ham-options.txt` the window. A menu of the game keeps children of its own in front of its entries, such as its background, and children are drawn and hit in their order: never move an entry with `SetAsFirstSibling`, which puts it under the background where no pointer reaches it. `HamOptions.Door` places its entry before the first other entry instead.
 
 ## Shared code
 
@@ -50,7 +53,8 @@ The mods share source, not a DLL. A mod that depends on another Workshop item br
 | Folder | For | Classes |
 |---|---|---|
 | `HamCore` | Every mod | `HamText` (translation lookup), `HamHooks` (guarded Harmony patches), `HamLog` (the mod's log and `Guard`), `HamMod` (the READY line and the game build check) |
-| `HamMenu` | A mod with settings or a hotkey | `HamMenu`, `HamKeys`, `HamKeyDialog` |
+| `HamMenu` | A mod with an entry in the Esc menu or a hotkey | `HamMenu`, `HamKeys`, `HamKeyDialog` |
+| `HamOptions` | A mod with settings. It needs `HamMenu` and `HamCore` | `HamOptions` (the contract and the entry in the Esc menu), `HamOptionsMod` and `HamOptionsPage` (how a mod describes its pages), `HamOptionsWindow` (the window), `HamOptionsUi` (its builders and the parts borrowed from the game) |
 
 A new mod lists `HamCore` and uses it instead of writing these again: `HamText.T` for text, one call to `HamHooks.Patch` in its guarded hook helper, `HamLog.Guard` around callbacks from the game, and `HamMod.Ready()` at the end of `Awake`. The older mods keep their own names for these (`Tr.T`, `AutoText.T`, `SmartText.T`, `Plugin.Hook`, `Plugin.Guard`, `Plugin.HookFailures`) as one-line forwards, so their sources read as before. Elin Kit has its own text engine and its own Korean list of failed patches for the self test, and uses `HamText.Read`, `HamText.Code`, `HamHooks.TryPatch` and `HamMod.BuiltForRunningGame` underneath.
 
@@ -61,8 +65,10 @@ Rules for code under `shared/`:
 - A shared source cannot name a mod's namespace or plugin class. It reads the mod's name, version, resource prefix and game build from `HamShared.HamBuild`, which `scripts/Build.ps1` generates for every mod next to `BuildInfo`.
 - No Korean string literals. The language check would ask every mod for a translation of them. The mod passes its text in, as it does for `HamKeyDialog.Show`.
 - Each DLL has its own copy of the static state, so shared code never assumes it is the only copy. `HamMenu` finds the submenu by its label for that reason, and `HamHooks.Failures` holds the failed patches of one mod.
+- The copies of `HamOptions` cannot hand each other their own types, so they meet in one table in the AppDomain (`"ham.options"`) made of runtime types only: dictionaries, lists, strings, numbers and delegates. That table is a contract between released mods: a player can have a new version of one mod beside an old version of another. Never rename or remove a key or change the type behind it. A new feature is a new key or a new `kind` of row, a window ignores a key it does not know and leaves out a row of a kind it does not know, and the copy with the highest `HamOptions.Version` draws the window for every mod, so raise `Version` whenever the window learns something. The header of `shared/HamOptions/HamOptions.cs` lists the keys.
+- The settings window borrows its parts from the prefab of the game's settings window (`LayerConfig`): the parchment, the caption, the close button, a check row, a slider, a button, the frame of a group and the button under the window. These names are not covered by `touchpoints.json`. Each has a plain fallback in `HamOptionsUi`, and the `options|parts` test step lists which were found; check it after a game update.
 - A change under a shared folder, or to `scripts/Build.ps1`, publishes a new version of every mod that lists the folder with the next merge to `main`. Keep shared code small and stable, and add a folder of its own for something only some mods need, so the others are not rebuilt for it.
-- After a change there, run `pwsh scripts/CompatCheck.ps1`, which builds every mod, and the `ham-menu.txt` scenario.
+- After a change there, run `pwsh scripts/CompatCheck.ps1`, which builds every mod, and the `ham-menu.txt` and `ham-options.txt` scenarios.
 
 Keep rules that apply to one mod in that mod's `AGENTS.md` and rules that apply to every mod in this file. When you add a mod, add its row to the table above and give it an `AGENTS.md` and a `CLAUDE.md` that imports it.
 
@@ -91,6 +97,7 @@ pwsh scripts/qa/Verify.ps1          # Elin Kit command and save isolation tests;
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/update-smoke.txt -Keep
 pwsh scripts/qa/UiShots.ps1 -Script <file> -ExtraMod <Name>   # Load another built mod in the isolated player
 pwsh scripts/qa/UiShots.ps1 -Script <file> -ExtraMod <Name> -OnlyRepoMods   # The same with every Workshop mod switched off
+pwsh scripts/qa/UiShots.ps1 -Script <file> -ExtraMod <Name> -Speed 2        # The same at the game's double speed, for a quick check
 pwsh scripts/qa/Play.ps1            # Open the isolated player in a window with every built mod of the repository, to try a build by hand
 pwsh scripts/Build.ps1 -Install     # Build and install in the game's Package/ElinDevTools
 pwsh scripts/Pack.ps1               # Build dist/ElinDevTools/ and a ZIP in scripts/out/

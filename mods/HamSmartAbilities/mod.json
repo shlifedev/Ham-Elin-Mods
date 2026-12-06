@@ -7,5 +7,5 @@
   "packageFolder": "HamSmartAbilities",
   "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
   "workshopItemId": "3851607576",
-  "shared": ["HamMenu", "HamCore"]
+  "shared": ["HamMenu", "HamCore", "HamOptions"]
 }

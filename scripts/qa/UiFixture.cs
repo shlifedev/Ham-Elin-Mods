@@ -12,6 +12,8 @@ using UnityEngine;
 [BepInPlugin("local.elin.devtools.uishots","Elin Kit UI shots","1.0.0")]
 public sealed class UiFixture : BaseUnityPlugin {
     static string root;
+    // The game's own speed level for the run: 1 normal, 2 double, 3 five times (ActionMode.GameSpeeds). Set by UiShots.ps1 -Speed.
+    static int speed=1;
     string[] script;
     int line,waitUntil;
     bool busy,loading;
@@ -65,6 +67,7 @@ public sealed class UiFixture : BaseUnityPlugin {
             h.Patch(AccessTools.PropertyGetter(typeof(CorePath),suffix),prefix:new HarmonyMethod(typeof(UiFixture),nameof(Redirect)));
         foreach(string name in new[]{"GetAchievement","ResetAchievement","ResetAllAchievement"})
             h.Patch(AccessTools.Method(typeof(Steam),name),prefix:new HarmonyMethod(typeof(UiFixture),nameof(Skip)));
+        int.TryParse(Environment.GetEnvironmentVariable("ELIN_LAB_SPEED"),out speed);
         Application.runInBackground=true;
         script=File.ReadAllLines(Path.Combine(root,"script.txt")).Where(l=>l.Trim().Length>0&&!l.StartsWith("#")).ToArray();
         Report("START "+script.Length+" steps  save="+CorePath.RootSave);
@@ -101,7 +104,7 @@ public sealed class UiFixture : BaseUnityPlugin {
             }
             if(loading) {
                 if(!EClass.core.IsGameStarted||EClass.game.isLoading||EClass.game.activeZone?.map==null)return;
-                loading=false;waitUntil=Time.frameCount+90;Report("WORLD "+EClass._zone.Name);return;
+                loading=false;waitUntil=Time.frameCount+90;if(speed>1)EClass.game.gameSpeedIndex=Mathf.Min(speed,ActionMode.GameSpeeds.Length-1);Report("WORLD "+EClass._zone.Name+(speed>1?"  speed x"+ActionMode.GameSpeeds[EClass.game.gameSpeedIndex]:""));return;
             }
             if(EClass.core.IsGameStarted && DismissMissingModWarning()){Report("Missing-mod warning dismissed (continue playing)");waitUntil=Time.frameCount+10;return;}
             if(line>=script.Length){End("PASS");return;}

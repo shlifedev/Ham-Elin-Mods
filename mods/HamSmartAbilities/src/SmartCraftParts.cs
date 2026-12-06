@@ -440,21 +440,24 @@ namespace HamSmartAbilities {
             plugin.Hook(typeof(DramaCustomSequence), "Build", postfix: nameof(AfterBuildTalks));
         }
 
-        // The label of the mod's submenu inside the one every Ham mod shares (shared/HamMenu).
-        internal const string OwnMenu = "Smart Crafting", TrainMenu = "Smart Training";
+        // The mod's name in the tree of the settings window every Ham mod shares (shared/HamOptions), and its id there.
+        internal const string OwnMenu = "Smart Crafting", OptionsId = "ham.smart";
 
-        // The menu the game opens with Esc gets Ham > Smart Crafting and Ham > Smart Training, with the mod's switches.
+        // The mod's pages in the settings window: one for each ability, with its switches.
+        internal static void RegisterOptions(Plugin plugin) {
+            var mod = HamShared.HamOptions.Mod(OptionsId, () => OwnMenu);
+            mod.Page("craft", () => SmartText.T("똑똑한 제작"))
+                .Toggle(() => SmartText.T("만들 수 있는 것 먼저"), plugin.CraftableFirst)
+                .Toggle(() => SmartText.T("과로사할 수 있는 제작은 먼저 묻기"), plugin.ConfirmLethal)
+                .Toggle(() => SmartText.T("스태미나가 바닥나기 전에 가공 멈추기"), plugin.StopBeforeExhaustion);
+            mod.Page("training", () => SmartText.T("똑똑한 훈련"))
+                .Toggle(() => SmartText.T("트레이너와 계약해야 사용한다"), plugin.RequireContract);
+        }
+
+        // The menu the game opens with Esc gets the entry that opens the settings window, under Ham.
         static void AfterCreateMenu(string menuName, UIContextMenu __result) {
             if (menuName != HamShared.HamMenu.SystemMenu || !__result || !Plugin.Instance) return;
-            Plugin.Guard("system menu", () => {
-                var plugin = Plugin.Instance;
-                var menu = HamShared.HamMenu.Child(HamShared.HamMenu.In(__result), OwnMenu);
-                menu.AddToggle(SmartText.T("만들 수 있는 것 먼저"), plugin.CraftableFirst.Value, on => plugin.CraftableFirst.Value = on);
-                menu.AddToggle(SmartText.T("과로사할 수 있는 제작은 먼저 묻기"), plugin.ConfirmLethal.Value, on => plugin.ConfirmLethal.Value = on);
-                menu.AddToggle(SmartText.T("스태미나가 바닥나기 전에 가공 멈추기"), plugin.StopBeforeExhaustion.Value, on => plugin.StopBeforeExhaustion.Value = on);
-                var training = HamShared.HamMenu.Child(HamShared.HamMenu.In(__result), TrainMenu);
-                training.AddToggle(SmartText.T("트레이너와 계약해야 사용한다"), plugin.RequireContract.Value, on => plugin.RequireContract.Value = on);
-            });
+            Plugin.Guard("system menu", () => HamShared.HamOptions.Door(__result));
         }
 
         // A trainer's conversation gets the choice that makes the contract.

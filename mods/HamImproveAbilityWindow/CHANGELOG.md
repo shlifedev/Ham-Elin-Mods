@@ -4,6 +4,9 @@ Player-facing changes to Ham Ability Window+, newest first, in one section per `
 
 ## 1.0
 
+### Settings
+- The key is changed in the settings window of the Ham mods, which looks like the game's settings. Press **Esc**, open **Ham** and choose its first entry, then **Ability Window+** on the left. **Open the ability window** stands in **Ham** itself now, and the submenu **Ham > Ability Window+** is gone.
+
 ### Fixes
 - After **Enter** or **Esc** in the search box, the keys of the window work again at once: the arrow keys, **Enter**, **1** to **9**, **F**, **K** and **Esc**. Before, they did nothing until you clicked somewhere.
 - **Esc** in the search box keeps what you typed. Press **Esc** again to close the window.

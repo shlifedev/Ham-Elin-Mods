@@ -15,13 +15,13 @@ The mod always shows what it is about to do and what it is doing, in the places 
 | **.** (period) | Walk to the stairs up |
 | **Left Shift** + mine or harvest | Repeat on the same kind of target |
 | **Left Alt** + left-click | Mark an area |
-| **Esc** and then **Ham > Auto Explore & Work** | Open the settings menu |
+| **Esc**, then **Ham** and its first entry | Open the settings window |
 
-Every key above can be changed in the settings menu under **Keys**. Pick an entry and press the new key. The keys that start something take a combination too: hold Shift, Ctrl or Alt and press a key, such as **Shift+L**. The dialog has a button that clears the key and one that cancels; Esc cancels as well. A key answers only while exactly its modifiers are held, so **L** does nothing while Shift is down. The keys do nothing while you type or while a window is open.
+Every key above can be changed on the **Keys** page of the settings window. Click the button beside a key and press the new key. The keys that start something take a combination too: hold Shift, Ctrl or Alt and press a key, such as **Shift+L**. The dialog has a button that clears the key and one that cancels; Esc cancels as well. A key answers only while exactly its modifiers are held, so **L** does nothing while Shift is down. The keys do nothing while you type or while a window is open.
 
 ## Explore
 
-Press **L**. The character walks to the nearest place it has not seen and continues until the map is explored. On the way it does the following, each of which has a switch in the settings menu:
+Press **L**. The character walks to the nearest place it has not seen and continues until the map is explored. On the way it does the following, each of which has a switch in the settings window:
 
 - **Picks up items.** The game's own pickup filter applies, and items you dropped yourself are left alone. On your own land this collects what lies loose, which is a quick way to tidy up. An item that would make the character overweight stays on the floor.
 - **Fights** hostile creatures in sight with the game's auto combat, then goes on. With fighting off, exploring stops when an enemy comes into view. When the game's own tactics end a fight, for example at half health, exploring stops too.
@@ -37,7 +37,7 @@ Exploring stops when nothing is left, when health falls below 25%, when the char
 
 ### Things it stops for
 
-Some things are yours to decide. Away from home, exploring walks up to them, stops once and says what it found. Press **L** again to go on; it does not stop for the same thing twice. Each has a switch under **Stop once when found** in the settings menu:
+Some things are yours to decide. Away from home, exploring walks up to them, stops once and says what it found. Press **L** again to go on; it does not stop for the same thing twice. Each has a switch under **Stop once when found** in the settings window:
 
 - **A strong enemy**: a boss, a unique or legendary creature, or one far above your level. Starting again fights it.
 - **A rare item** (legendary or better) that exploring does not pick up, because pickup is off, your filter keeps it out or it is too heavy.
@@ -46,7 +46,7 @@ Some things are yours to decide. Away from home, exploring walks up to them, sto
 
 ### Items it never picks up
 
-Right-click an item in your bag and choose **Do not pick up while exploring**. Exploring then leaves every item of that kind on the floor. The same entry takes it off the list again, and **Never picked up** in the settings menu shows the list. The entry in the item menu can be switched off.
+Right-click an item in your bag and choose **Do not pick up while exploring**. Exploring then leaves every item of that kind on the floor. The same entry takes it off the list again, and **Never picked up** in the settings window shows the list. The entry in the item menu can be switched off.
 
 Maps above ground are already known to the character, so there is nothing to uncover there. Exploring still picks up items and does the rest.
 
@@ -58,9 +58,9 @@ Maps above ground are already known to the character, so there is nothing to unc
 2. Hold **Left Shift** and point at a wall or a plant. Beside the pointer the cue **Repeat · N targets** appears, and every target the repeat would take is marked on the map. If something you expected is not marked, the repeat does not take it.
 3. Start mining or harvesting as usual.
 
-When the action ends, the character walks to the nearest target of the same kind and continues. "The same kind" means the same wall made of the same material, or a plant of the same family: any grown tree after a grown tree, any flower after a flower. Young and grown plants are not mixed. A repeat that picks ripe crops takes only ripe ones. A repeat that fells trees also takes a tree that bears fruit: the fruit is picked first. Switch **Include similar targets** off in the settings menu to stay with one species, so that an oak continues only with oaks.
+When the action ends, the character walks to the nearest target of the same kind and continues. "The same kind" means the same wall made of the same material, or a plant of the same family: any grown tree after a grown tree, any flower after a flower. Young and grown plants are not mixed. A repeat that picks ripe crops takes only ripe ones. A repeat that fells trees also takes a tree that bears fruit: the fruit is picked first. Switch **Include similar targets** off in the settings window to stay with one species, so that an oak continues only with oaks.
 
-The job reaches 30 tiles from the first target. **Repeat range** in the settings menu changes this, up to 100. Targets in places the character has not seen yet count too; switch **Include targets in places not seen yet** off to leave those.
+The job reaches 30 tiles from the first target. **Repeat range** in the settings window changes this, up to 100. Targets in places the character has not seen yet count too; switch **Include targets in places not seen yet** off to leave those.
 
 A target that fails, for example because a creature stands in the way, is set aside and tried once more before the job ends.
 
@@ -84,7 +84,7 @@ What happens depends on what you hold:
 
 Nothing happens before the second click, so you can see the shape first.
 
-When the seeds, tiles or fertilizer in hand run out, the character takes the next stack of the same kind from the bag and goes on: the same item of the same material, and for seeds the same plant, the best seeds first. A stack you marked as important stays in the bag. **Take the next stack when the one in hand runs out** in the settings menu switches this off.
+When the seeds, tiles or fertilizer in hand run out, the character takes the next stack of the same kind from the bag and goes on: the same item of the same material, and for seeds the same plant, the best seeds first. A stack you marked as important stays in the bag. **Take the next stack when the one in hand runs out** in the settings window switches this off.
 
 Watering needs no area: the game's own watering can already waters every field of the map from one click.
 
@@ -139,9 +139,21 @@ Esc that stops a job does not open the game's menu.
 
 ## Settings
 
-Press **Esc** and open **Ham > Auto Explore & Work**. The menu has every switch, the health and stamina limits and the keys. A **Key guide** at the top lists the current keys. **Ham** is a submenu that Ham mods share, so other Ham mods appear beside it.
+Press **Esc**, open **Ham** and choose its first entry, the settings of the Ham mods. A window opens that looks like the game's own settings. The Ham mods you have stand on the left, each with its pages, and **Auto Explore & Work** has seven:
 
-The same settings are in `BepInEx/config/ham.elin.auto.cfg`. One of them takes more there than in the menu:
+| Page | What is on it |
+|---|---|
+| **General** | The cues and speech bubbles, and a **Key guide** that lists the current keys |
+| **Explore** | What exploring does on the way, the pickup rules, when to rest and stop, what to stop for once, and the list of what is never picked up |
+| **Repeat and area** | How a repeat starts, how far it reaches and how large an area may be |
+| **Safety and protection** | Protection of what you built, the rules for enemies and damage, weight and stamina |
+| **Farming** | Growth text, examining a crop and fruit trees |
+| **Fishing and animals** | Fishing, shearing and brushing |
+| **Keys** | Every key of the mod |
+
+A change applies at once. A row that needs another switch is faded while that switch is off. The button under the window puts the page you are looking at back to its defaults, after a question. Esc, the cross in the corner or a right-click closes the window, as with the game's own windows. **Ham** is a submenu that Ham mods share, and the window is the same for all of them.
+
+The same settings are in `BepInEx/config/ham.elin.auto.cfg`. One of them takes more there than in the window:
 
 | Setting | Meaning |
 |---|---|

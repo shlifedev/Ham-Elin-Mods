@@ -126,7 +126,7 @@ The user set this style for the listings. It applies to every language.
 - **Friendly and simple.** Write to the player, in short sentences. Korean uses 해요체 (`~해요`, `~할 수 있어요`), not the terse `~한다` of in-game text and not `~합니다`. Japanese uses です・ます. Chinese and English use plain, warm sentences with "you".
 - **Open with what the mod is**, in words a player of any RPG knows: "Adds a large ability window like the one you know from other RPGs", not a list of internals.
 - **Features as lists.** A mod with many features has a `## Features` section with a `### ` group per area and a few bullets in each. A small mod has one list under one heading.
-- **No key tables.** Name the default key or the way to open the mod, and where to change it: the Esc menu under Ham → the mod's name. Do not list every operation.
+- **No key tables.** Name the default key or the way to open the mod, and where to change it: the settings window of the Ham mods, which the first entry of Ham in the Esc menu opens, under the mod's name. Do not list every operation.
 - **A short footer** after a rule, one bold label per line: how to open it or the default keys, settings, compatibility, languages, the tested game version, and for a mod that stores nothing in saves, that it can be removed at any time.
 - **Other mods.** When a mod does the work of other Workshop mods, name them and say that they may not be compatible because the behavior overlaps. Do not tell the player to turn them off.
 - **Game terms** follow the game's own localization and the mod's catalogs in `src/i18n/`: the names of abilities, windows and buttons must be the ones the player sees in that language.

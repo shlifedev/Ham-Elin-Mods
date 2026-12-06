@@ -129,7 +129,7 @@ call|HamAuto.Automation|Run|area-confirm
 wait|900
 call|HamAuto.Automation|Run|expect-plants|4|0
 call|HamAuto.Automation|Run|status
-# The settings menu, in the game's Esc menu under Ham > Auto Explore & Work.
+# The entry of the settings window, in the game's Esc menu under Ham.
 call|HamAuto.Automation|Run|system-menu
 wait|30
 shot|06-settings

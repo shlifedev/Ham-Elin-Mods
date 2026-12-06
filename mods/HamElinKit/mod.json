@@ -7,5 +7,5 @@
   "packageFolder": "ElinDevTools",
   "packageFiles": ["package.xml", "preview.jpg", "USAGE.md", "flag-icons-LICENSE.txt"],
   "workshopItemId": "3850632655",
-  "shared": ["HamMenu", "HamCore"]
+  "shared": ["HamMenu", "HamCore", "HamOptions"]
 }

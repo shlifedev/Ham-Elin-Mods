@@ -89,7 +89,7 @@ While you type in the search box, the keys go into the box. Press **Enter** or *
 
 ## Settings
 
-Press **Esc** and open **Ham > Ability Window+**. **Open the ability window** opens it without the key, and **Key** changes the key: press the new key, alone or with Shift, Ctrl or Alt held. The dialog has a button that clears the key and one that cancels. **Ham** is a submenu that Ham mods share.
+Press **Esc** and open **Ham**, a submenu that Ham mods share. **Open the ability window** opens the window without the key. The first entry of **Ham** opens the settings window of the Ham mods, which looks like the game's own settings: choose **Ability Window+** on the left, click the button beside **Open the ability window** under **Key** and press the new key, alone or with Shift, Ctrl or Alt held. The dialog has a button that clears the key and one that cancels. The button under the window puts the key back to **K**.
 
 The same key and the rest are in `BepInEx/config/ham.elin.improveabilitywindow.cfg`:
 
@@ -100,7 +100,7 @@ The same key and the rest are in `BepInEx/config/ham.elin.improveabilitywindow.c
 | `Tab` | The tab the window opens with. The tabs in the window change it. |
 | `IconSize` | The icon size of the cards, 36 to 96. The slider in the window changes it. |
 
-If another mod already uses **K**, change the key under **Ham > Ability Window+** or the key of the other mod. The key answers only while exactly its modifiers are held, so **K** does nothing while Shift is down.
+If another mod already uses **K**, change the key in the settings window or the key of the other mod. The key answers only while exactly its modifiers are held, so **K** does nothing while Shift is down.
 
 ## Removing the mod
 

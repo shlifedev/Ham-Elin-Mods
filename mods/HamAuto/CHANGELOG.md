@@ -4,6 +4,12 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 
 ## 0.1
 
+### Settings
+- The settings have a window of their own that looks like the game's settings. Press **Esc**, open **Ham** and choose its first entry. The Ham mods you have stand on the left with their pages, and the switches, limits and keys of a page are in the middle.
+- A row that needs another switch is faded while that switch is off, and a button under the window puts a page back to its defaults.
+- Every key can be changed on the **Keys** page. The keys that start something take a combination such as **Shift+L**, and the key dialog has buttons to clear the key and to cancel.
+- The settings submenu in the Esc menu is gone. Everything that was in it is in the window.
+
 ### Fishing and animals
 - Fishing you start is looked after: the character eats when hungry, puts things away at home when the catch gets too heavy, fights an attacker, and casts again at the same water. Fishing ends at the stamina limit.
 - The stamina limit also ends watering, cleaning and playing music.
@@ -11,7 +17,7 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 
 ### Explore
 - Exploring stops once for things you will want to decide yourself: a boss or an enemy far above your level, a legendary item it does not pick up, and a shrine that asks for a choice. A lock the character cannot open can stop it too. Each has a switch. Press **L** again to go on.
-- The menu of an item in your bag has **Do not pick up while exploring**. The settings menu shows the list and takes entries off.
+- The menu of an item in your bag has **Do not pick up while exploring**. The settings window shows the list and takes entries off.
 - An item that would make the character overweight stays on the floor.
 - A tired character goes on exploring but no longer gathers or mines.
 - Containers you put down yourself are left alone, an item on stairs is picked up without taking the stairs, and your tent counts as home.
@@ -56,5 +62,3 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 - Jobs stop on their own when stamina or health runs low or when the character is overweight.
 - When an enemy that is after you comes into view during repeating or area work, the character fights it and then goes back to the work. A switch makes the work stop instead.
 - Walls and floors you built and plants you sowed are left alone, and a job never continues into a crime.
-- One settings menu has every switch, limit and key. It is in the game's Esc menu under **Ham > Auto Explore & Work**, the submenu that Ham mods share.
-- Every key can be changed there. The keys that start something take a combination such as **Shift+L**, and the key dialog has buttons to clear the key and to cancel.

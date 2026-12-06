@@ -12,7 +12,7 @@ Adds a large ability window like the one you know from other RPGs. See every spe
 
 ---
 
-**Key**: K by default. You can change it in the Esc menu under Ham → Ability Window+ \
+**Key**: K by default. To change it, open Esc menu → Ham → the first entry (the settings window) and pick Ability Window+ \
 **Languages**: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language) \
 **Removing it**: nothing is stored in your saves, so you can take it out at any time \
 **Tested with**: Elin EA 23.362 Patch 1

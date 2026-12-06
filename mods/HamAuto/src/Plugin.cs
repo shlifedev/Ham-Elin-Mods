@@ -116,6 +116,7 @@ namespace HamAuto {
             Hook(typeof(AM_Adv), "SetPressedAction", typeof(Area), prefix: "BlockClick");
             Hook(typeof(TraitFertilizer), "OnSimulateHour", typeof(Farming), prefix: "Regrow");
             Hook(typeof(UIContextMenuManager), "Create", typeof(Settings), postfix: "SystemMenu");
+            Guard("settings pages", Settings.Register);
             HamMod.Ready();
         }
 

@@ -1,7 +1,7 @@
 {
   "about": "Named game members used by Harmony patches and reflection. Update this manifest when a target changes. scripts/ApiCheck.ps1 verifies member names, named patch parameters (params), and single-overload lookups (unique).",
   "entries": [
-    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Input.cs AddSystemMenuEntry", "why": "Add Elin Kit to the Ham submenu of the Esc menu" },
+    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Input.cs AddSystemMenuEntry", "why": "Add Elin Kit and the entry of the shared settings window to the Ham submenu of the Esc menu" },
     { "assembly": "Elin", "type": "ContentConfigInput", "member": "OnInstantiate", "kind": "method", "unique": true, "usedIn": "src/Input.cs AddInputSetting", "why": "Add a menu shortcut row in input settings" },
     { "assembly": "Elin", "type": "ActionMode", "member": "UpdateInput", "kind": "method", "unique": true, "usedIn": "src/Input.cs InitInput → AllowActionInput", "why": "Block game actions over the dock" },
     { "assembly": "Elin", "type": "ActionMode", "member": "OnUpdateInput", "kind": "method", "usedIn": "src/Input.cs AllowActionInput (AM_Adv)", "why": "Advance pending AI turns while the editor captures input" },

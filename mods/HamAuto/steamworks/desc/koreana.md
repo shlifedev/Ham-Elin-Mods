@@ -48,7 +48,7 @@
 ---
 
 **기본 키**: 탐험은 L, 반복은 왼쪽 Shift를 누른 채 작업 시작, 영역은 왼쪽 Alt를 누른 채 클릭이에요. 모두 바꿀 수 있어요 \
-**설정**: Esc 메뉴의 Ham → Auto Explore & Work에 모든 기능과 키 설정이 모여 있어요 \
+**설정**: Esc 메뉴의 Ham → 맨 위 'Ham 설정'을 누르면 설정 창이 열려요. Auto Explore & Work 아래에 모든 기능과 키 설정이 모여 있어요 \
 **호환성**: 다음 모드들과는 동작이 겹쳐서 호환되지 않을 수 있어요: AutoExplore, AutoAct, Auto Continue Mining, AutoSow \
 **언어**: 한국어, 영어, 일본어, 중국어 등 12개 언어 (게임 언어를 따라가요) \
 **테스트 버전**: Elin EA 23.362 Patch 1

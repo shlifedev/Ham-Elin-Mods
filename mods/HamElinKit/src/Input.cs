@@ -26,7 +26,7 @@ namespace HamElinKit {
         internal static bool Capturing => Instance && (Instance.capFull || Time.frameCount <= Instance.swallowThrough);
         internal static bool MouseOwned => Instance && (Instance.capFull || Instance.capMouse || Time.frameCount <= Instance.swallowThrough);
         void InitInput() {
-            preferredKey=Config.Bind("Input","Toggle",KeyCode.F9,"Set in Elin's Settings > Input > Elin Kit. None disables the shortcut.");
+            preferredKey=Config.Bind("Input","Toggle",KeyCode.F9,"Set in the settings window of the Ham mods (Esc menu, Ham) or in Elin's Settings > Input > Elin Kit. None disables the shortcut.");
             explicitKey=Config.Bind("Input","FixedToggle",false,"Keep a shortcut chosen in game. A conflicting key can be changed from the Esc menu.");
             ReadExternalKeys();
             harmony=new Harmony("local.elin.devtools");
@@ -46,11 +46,35 @@ namespace HamElinKit {
             // Not input either, and kept out of the all-or-none save hooks: it only labels the clone.
             PatchInput(typeof(GameIO),"WriteGame",null,nameof(MarkCloneIndex));
             foreach(string problem in patchProblems)Logger.LogWarning("입력 연결 실패  "+problem);
+            HamShared.HamLog.Guard("settings page",RegisterOptions);
         }
-        // Elin Kit stands in the submenu the Ham mods share in the Esc menu: Ham > Elin Kit.
+        // The id of Elin Kit in the settings window the Ham mods share.
+        const string OptionsId="ham.elinkit";
+        // Elin Kit's page in that window (shared/HamOptions): a button that opens the kit, and its
+        // shortcut. The row asks for the key with the dialog the game's own input settings use, so
+        // a key that is taken is refused here as it is there, and both places show the same key.
+        void RegisterOptions() {
+            Func<string> open=()=>KitText.Display("Elin Kit 열기");
+            HamShared.HamOptions.Mod(OptionsId,()=>"Elin Kit").Page("general",()=>"Elin Kit")
+                .Button(open,()=>{
+                    // The kit opens on the next frame, when the settings window is gone.
+                    HamShared.HamOptions.Close();
+                    EClass.core.actionsNextFrame.Add(()=>{if(Instance)Instance.SetVisible(true);});
+                })
+                .Header(()=>KitText.Display("단축키"))
+                .Key(open,()=>HamShared.HamKeys.Name(menuKey),()=>PickBinding(),()=>{
+                    preferredKey.Value=(KeyCode)preferredKey.DefaultValue;explicitKey.Value=false;RefreshMenuKey();
+                })
+                .Hint(()=>KitText.Display("게임과 다른 모드가 이미 쓰는 키는 고를 수 없습니다."));
+        }
+        // Elin Kit stands in the submenu the Ham mods share in the Esc menu: Ham > Elin Kit, after
+        // the entry of the settings window.
         static void AddSystemMenuEntry(string menuName,UIContextMenu __result) {
             if(menuName!=HamShared.HamMenu.SystemMenu || !__result || !Instance)return;
-            try { HamShared.HamMenu.In(__result).AddButton("Elin Kit",()=>Instance.SetVisible(true)); }
+            try {
+                HamShared.HamOptions.Door(__result);
+                HamShared.HamMenu.In(__result).AddButton("Elin Kit",()=>Instance.SetVisible(true));
+            }
             catch(Exception ex) { Instance.Logger.LogWarning("System menu entry failed: "+ex.GetBaseException().Message); }
         }
         static void AddInputSetting(ContentConfigInput __instance) {

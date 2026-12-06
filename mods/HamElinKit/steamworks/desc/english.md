@@ -47,6 +47,6 @@ An editor and cheat tool that opens right inside Elin. Pick items and monsters f
 
 ---
 
-**How to open**: Esc menu → Ham → Elin Kit. You can set a shortcut in Settings → Input → Elin Kit \
+**How to open**: Esc menu → Ham → Elin Kit. You can set a shortcut in the settings window (Esc menu → Ham → the first entry) under Elin Kit \
 **Languages**: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language) \
 **Tested with**: Elin EA 23.362 Patch 1

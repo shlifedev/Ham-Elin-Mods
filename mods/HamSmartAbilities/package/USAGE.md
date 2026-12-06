@@ -90,7 +90,7 @@ Guild trainers teach guild members only, as in the game. Join the guild first, t
 
 ## Settings
 
-Press **Esc** and open **Ham > Smart Crafting** for the three switches of Smart Craft, all on by default, or **Ham > Smart Training** for the contract switch. **Ham** is a submenu that Ham mods share. The same switches and the list of favorites are in `BepInEx/config/ham.elin.smartabilities.cfg`.
+Press **Esc**, open **Ham** and choose its first entry. The settings window of the Ham mods opens, which looks like the game's own settings. **Smart Crafting** on the left has two pages: **Smart Craft** with its three switches, all on by default, and **Smart Training** with the contract switch. A change applies at once, and the button under the window puts a page back to its defaults. **Ham** is a submenu that Ham mods share. The same switches and the list of favorites are in `BepInEx/config/ham.elin.smartabilities.cfg`.
 
 | Setting | Effect |
 |---|---|
@@ -98,7 +98,7 @@ Press **Esc** and open **Ham > Smart Crafting** for the three switches of Smart 
 | `ConfirmLethalCraft` | Ask before a batch that could kill the character. |
 | `StopProcessingBeforeExhaustion` | Do not start or repeat processing that could bring stamina below zero. |
 | `Favorites` | The starred sidebar rows. The stars in the window edit it. |
-| `RequireTrainerContract` | **Require a contract with the trainer** under **Ham > Smart Training**. On by default. Switch it off and every trainer teaches at once, without a visit and without the fee. Guild trainers still teach members only. |
+| `RequireTrainerContract` | **Require a contract with the trainer** on the **Smart Training** page. On by default. Switch it off and every trainer teaches at once, without a visit and without the fee. Guild trainers still teach members only. |
 
 ## Removing the mod
 

@@ -121,7 +121,7 @@ wait|120
 call|HamAuto.Automation|Run|summary
 call|HamAuto.Automation|Run|expect|last=적이 나타났다
 call|HamAuto.Automation|Run|config|Safety.FightBack|true
-# The settings are in the game's Esc menu, under Ham > Auto Explore & Work, beside Elin Kit.
+# The settings are in the window every Ham mod shares. Its entry is in the game's Esc menu under Ham, beside Elin Kit.
 call|HamAuto.Automation|Run|hooks
 call|HamAuto.Automation|Run|system-menu
 wait|30

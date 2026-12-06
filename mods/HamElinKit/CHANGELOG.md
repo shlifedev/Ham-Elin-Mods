@@ -4,6 +4,9 @@ Player-facing changes to Elin Kit, newest first, in one section per `<major>.<mi
 
 ## 2.1
 
+### Settings
+- The shortcut can be changed in the settings window of the Ham mods: press **Esc**, open **Ham** and choose its first entry, then **Elin Kit** on the left. The page also has a button that opens the kit. The setting in **Settings → Input** is still there.
+
 ### Esc menu
 - Elin Kit moved into **Ham**, a submenu of the Esc menu that Ham mods share: **Esc → Ham → Elin Kit**.
 

@@ -40,6 +40,7 @@ namespace HamSmartAbilities {
             Guard("ability", SmartAbility.Register);
             Guard("training ability", TrainAbility.Register);
             Hooks.Install(this);
+            Guard("settings pages", () => Hooks.RegisterOptions(this));
             HamMod.Ready();
         }
 

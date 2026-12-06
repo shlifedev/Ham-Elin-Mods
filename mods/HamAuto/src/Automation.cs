@@ -50,6 +50,10 @@ namespace HamAuto {
             var pc = EClass.pc;
             var map = EClass._map;
             switch (p[0]) {
+                // options|step: the test entry of the settings window every Ham mod shares (HamOptionsWindow.Automate):
+                // open[|path], close, state, rows, parts, select|path, fold|modId, press|label, slide|label|value, reset,
+                // reset-ask, expect|text and expect-row|label|value.
+                case "options": return HamShared.HamOptions.Automate(p.Length < 2 ? "state" : step.Substring(step.IndexOf('|') + 1));
                 // ui-dump: where the game draws its own hints, for laying out the mod's cues beside them.
                 case "ui-dump": {
                     var text = new System.Text.StringBuilder();
@@ -538,22 +542,28 @@ namespace HamAuto {
                 case "explore-mode": Explore.CycleMode(); return "gather=" + Plugin.Instance.ExploreGather.Value + " mine=" + Plugin.Instance.ExploreMine.Value;
                 case "pickup": Explore.TogglePickUp(); return "pickup=" + Plugin.Instance.ExplorePickUp.Value;
                 case "stairs": Explore.WalkToStairs(p.Length < 2 || p[1] != "up"); return State();
-                // system-menu: open the game's Esc menu and unfold Ham > Auto Explore & Work in it, or fail when the entry is missing.
+                // system-menu: open the game's Esc menu and unfold Ham in it, or fail when the entry of the settings window is missing.
                 case "system-menu": {
                     HotItemContext.Show("system", new Vector3(Screen.width * .5f, Screen.height * .5f, 0f));
                     var menu = EClass.ui.contextMenu.currentMenu;
                     if (!menu) return "ERROR the system menu did not open";
-                    UIContextMenuPopper ham = null, own = null;
-                    foreach (var popper in menu.GetComponentsInChildren<UIContextMenuPopper>(true)) {
+                    UIContextMenuPopper ham = null;
+                    foreach (var popper in menu.GetComponentsInChildren<UIContextMenuPopper>(true))
                         if (popper.id == HamShared.HamMenu.Label && ReferenceEquals(popper.parent, menu)) ham = popper;
-                        else if (popper.id == Settings.OwnMenu) own = popper;
-                    }
-                    if (!ham || !own) return "ERROR no " + HamShared.HamMenu.Label + " > " + Settings.OwnMenu + " in the system menu";
+                    if (!ham) return "ERROR no " + HamShared.HamMenu.Label + " in the system menu";
                     ham.Pop();
-                    own.Pop();
-                    return "system menu with " + HamShared.HamMenu.Label + " > " + Settings.OwnMenu + ", entries=" + own.menu.GetComponentsInChildren<UIContextMenuItem>(true).Length;
+                    var labels = new System.Collections.Generic.List<string>();
+                    foreach (var item in ham.menu.GetComponentsInChildren<UIContextMenuItem>(true))
+                        if (item.textName && item.textName.text != "") labels.Add(item.textName.text);
+                    string door = HamShared.HamOptions.Caption();
+                    if (labels.Count(label => label == door) != 1) return "ERROR " + HamShared.HamMenu.Label + " has no single entry " + door + ": " + string.Join(", ", labels.ToArray());
+                    // The children of the submenu in their order, which is also the order they are drawn and hit in.
+                    var order = new System.Collections.Generic.List<string>();
+                    foreach (Transform child in ham.menu.transform)
+                        order.Add(child.name + (child.gameObject.activeSelf ? "" : "(off)") + (child.tag == "Untagged" ? "" : "[" + child.tag + "]"));
+                    return "system menu with " + HamShared.HamMenu.Label + " > " + string.Join(", ", labels.ToArray()) + " / children: " + string.Join(", ", order.ToArray());
                 }
-                // menu-click|text: after system-menu, press the entry under Ham > Auto Explore & Work whose label starts with the text.
+                // menu-click|text: after system-menu, press the entry under Ham whose label starts with the text.
                 case "menu-click": {
                     var root = EClass.ui.contextMenu.currentMenu;
                     if (!root) return "ERROR no menu is open";
@@ -565,6 +575,9 @@ namespace HamAuto {
                         foreach (var item in menu.GetComponentsInChildren<UIContextMenuItem>(true)) {
                             if (!item.textName || !item.button || !item.textName.text.StartsWith(p[1])) continue;
                             string label = item.textName.text;
+                            // The step stands for a click of the player, so a pointer has to reach the entry.
+                            string over = Covered(item.transform as RectTransform);
+                            if (over != null) return "ERROR a pointer does not reach " + label + ": it hits " + over;
                             item.button.onClick.Invoke();
                             return "clicked " + label + " / " + UiState();
                         }
@@ -631,6 +644,17 @@ namespace HamAuto {
                     }
                     return "ERROR unknown setting " + p[1];
                 }
+                // expect-config|Section.Key|value: the setting must have this value, written as the config file writes it.
+                case "expect-config": {
+                    var plugin = Plugin.Instance;
+                    foreach (var definition in plugin.Config.Keys) {
+                        if (definition.Key != p[1] && definition.Section + "." + definition.Key != p[1]) continue;
+                        string value = plugin.Config[definition].GetSerializedValue();
+                        string name = definition.Section + "." + definition.Key;
+                        return value == p[2] ? "ok " + name + "=" + value : "ERROR " + name + "=" + value + ", expected " + p[2];
+                    }
+                    return "ERROR unknown setting " + p[1];
+                }
                 case "state": return State();
                 // expect|text: the state line must contain the text.
                 case "expect": {
@@ -675,6 +699,28 @@ namespace HamAuto {
         }
 
         // Whether a context menu is open, the window on top, and whether the key dialog is waiting.
+        // What a pointer over the middle of this rectangle hits instead of it, or null when it hits
+        // the rectangle. The harness cannot move the real pointer, so the event system is asked
+        // directly, as it is for a hover and a click.
+        static string Covered(RectTransform rect) {
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            if (!rect || !events) return "no event system";
+            var canvas = rect.GetComponentInParent<Canvas>();
+            if (canvas) canvas = canvas.rootCanvas;
+            Camera camera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            Vector2 point = RectTransformUtility.WorldToScreenPoint(camera, (corners[0] + corners[2]) * .5f);
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            events.RaycastAll(new UnityEngine.EventSystems.PointerEventData(events) { position = point }, hits);
+            if (hits.Count == 0) return "nothing at " + point;
+            var hit = hits[0].gameObject.transform;
+            if (hit.IsChildOf(rect)) return null;
+            string path = hit.name;
+            for (var at = hit.parent; at && path.Length < 160; at = at.parent) path = at.name + "/" + path;
+            return path + " (sibling " + hit.GetSiblingIndex() + ", tag " + hit.tag + ")";
+        }
+
         static string UiState() {
             var menu = EClass.ui.contextMenu.currentMenu;
             var top = EClass.ui.GetTopLayer();

@@ -67,7 +67,7 @@ Selecting an entity or tile updates `TargetPoint` and `TargetCard`. `SceneTick` 
 
 ## Input ownership
 
-Esc calls `HotItemContext.Show("system", …)` from `AM_BaseGameMode`. When `UIContextMenuManager.Create` returns the system menu, the mod adds Elin Kit to its `Ham` submenu. Every Ham mod puts its entry there through `shared/HamMenu`, which finds the submenu by its label and makes it when no other mod has. After `ContentConfigInput.OnInstantiate` builds the default binding list, the mod adds its row under Menu. This row and the mod's settings use the same `Dialog.Keymap` dialog and BepInEx preferences.
+Esc calls `HotItemContext.Show("system", …)` from `AM_BaseGameMode`. When `UIContextMenuManager.Create` returns the system menu, the mod adds Elin Kit to its `Ham` submenu. Every Ham mod puts its entry there through `shared/HamMenu`, which finds the submenu by its label and makes it when no other mod has. The same hook calls `HamOptions.Door` for the entry of the settings window the Ham mods share, where the kit has a page with a button that opens it and a row for its shortcut (`RegisterOptions` in `Input.cs`, with `shared/HamOptions`). After `ContentConfigInput.OnInstantiate` builds the default binding list, the mod adds its row under Menu. That row, the row in the settings window and the mod's own settings use the same `Dialog.Keymap` dialog (`PickBinding`) and BepInEx preferences, so a key that is taken is refused in all three.
 
 `TickInput` in `Input.cs` decides ownership each frame.
 
