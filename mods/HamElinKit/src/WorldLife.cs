@@ -247,7 +247,10 @@ namespace HamElinKit
                 int cost = CalcMoney.InvestShop(EClass.pc, c);
                 if (cost < 0 || EClass.pc.GetCurrency() < cost) throw new InvalidOperationException("소지금 부족 · 필요 " + cost);
                 EClass.pc.ModCurrency(-cost); c.c_invest++; EClass._zone.ModInfluence(1);
-                EClass.pc.ModExp(292, 50 + c.c_invest * 20); Guild.Merchant.AddContribution(5 + c.c_invest);
+                // Through the element container, not Card.ModExp: the game changed that method's
+                // amount from int to float in EA 23.364, and a DLL built for one does not find
+                // the other. Card.ModExp only forwards to this call, which is the same in both.
+                EClass.pc.elements.ModExp(292, 50 + c.c_invest * 20); Guild.Merchant.AddContribution(5 + c.c_invest);
                 return c.Name + " · 지출 " + cost + " · 투자 " + c.c_invest + " · 레벨 " + c.trait.ShopLv;
             }, shopArg);
             Cmd(WTrade, "world.trade.region", "지역 경제 검사", "지역의 영향력과 발전도입니다.", false, a =>
