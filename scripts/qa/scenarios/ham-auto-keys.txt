@@ -1,55 +1,55 @@
 # Ham Auto: the keys page of the settings window and the key dialog.
-# Run with: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-keys.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
+# Run with: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-keys.txt -ExtraMod HamAutoExploreWork -OnlyRepoMods -Keep
 load
 wait|25
-call|HamAuto.Automation|Run|scripted
-call|HamAuto.Automation|Run|hooks
-call|HamAuto.Automation|Run|expect-keys|Esc > Ham  Ham 설정
+call|HamAutoExploreWork.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|expect-keys|Esc > Ham  Ham 설정
 # The Esc menu holds Ham, with the entry of the settings window and Elin Kit in it.
-call|HamAuto.Automation|Run|system-menu
+call|HamAutoExploreWork.Automation|Run|system-menu
 wait|30
 shot|01-ham-menu
-call|HamAuto.Automation|Run|menu-click|Ham 설정
+call|HamAutoExploreWork.Automation|Run|menu-click|Ham 설정
 wait|30
-call|HamAuto.Automation|Run|expect-ui|menu=closed top=HamOptionsWindow
-call|HamAuto.Automation|Run|options|select|ham.auto/keys
+call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=HamOptionsWindow
+call|HamAutoExploreWork.Automation|Run|options|select|ham.auto/keys
 # A key row opens the key dialog with its two buttons over the window.
-call|HamAuto.Automation|Run|options|press|탐험 시작
+call|HamAutoExploreWork.Automation|Run|options|press|탐험 시작
 wait|30
-call|HamAuto.Automation|Run|expect-ui|menu=closed top=Dialog key-dialog=open
+call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=Dialog key-dialog=open
 shot|02-key-dialog
 # A key pressed with Shift held becomes a combination: Shift+J. The row shows it at once.
-call|HamAuto.Automation|Run|held|LeftShift
+call|HamAutoExploreWork.Automation|Run|held|LeftShift
 key|74
 wait|20
-call|HamAuto.Automation|Run|held|off
-call|HamAuto.Automation|Run|expect-ui|top=HamOptionsWindow key-dialog=closed
-call|HamAuto.Automation|Run|expect-keys|Shift+J  탐험 시작
-call|HamAuto.Automation|Run|options|expect-row|탐험 시작|Shift+J
+call|HamAutoExploreWork.Automation|Run|held|off
+call|HamAutoExploreWork.Automation|Run|expect-ui|top=HamOptionsWindow key-dialog=closed
+call|HamAutoExploreWork.Automation|Run|expect-keys|Shift+J  탐험 시작
+call|HamAutoExploreWork.Automation|Run|options|expect-row|탐험 시작|Shift+J
 shot|03-key-changed
 # Cancel keeps the key: close the dialog as its Cancel button does.
-call|HamAuto.Automation|Run|options|press|탐험 시작
+call|HamAutoExploreWork.Automation|Run|options|press|탐험 시작
 wait|30
 close-layer
 wait|20
-call|HamAuto.Automation|Run|expect-ui|top=HamOptionsWindow key-dialog=closed
-call|HamAuto.Automation|Run|expect-keys|Shift+J  탐험 시작
+call|HamAutoExploreWork.Automation|Run|expect-ui|top=HamOptionsWindow key-dialog=closed
+call|HamAutoExploreWork.Automation|Run|expect-keys|Shift+J  탐험 시작
 # A key that is held takes one key, and a modifier at once: Left Shift for the repeat.
-call|HamAuto.Automation|Run|config|Repeat.HoldKey|None
-call|HamAuto.Automation|Run|options|press|같은 대상 반복
+call|HamAutoExploreWork.Automation|Run|config|Repeat.HoldKey|None
+call|HamAutoExploreWork.Automation|Run|options|press|같은 대상 반복
 wait|30
-call|HamAuto.Automation|Run|tap|LeftShift
+call|HamAutoExploreWork.Automation|Run|tap|LeftShift
 wait|20
-call|HamAuto.Automation|Run|expect-ui|key-dialog=closed
-call|HamAuto.Automation|Run|expect-keys|Shift +
+call|HamAutoExploreWork.Automation|Run|expect-ui|key-dialog=closed
+call|HamAutoExploreWork.Automation|Run|expect-keys|Shift +
 # A plain key again.
-call|HamAuto.Automation|Run|options|press|탐험 시작
+call|HamAutoExploreWork.Automation|Run|options|press|탐험 시작
 wait|30
 key|76
 wait|20
-call|HamAuto.Automation|Run|expect-keys|L  탐험 시작
-call|HamAuto.Automation|Run|keys
+call|HamAutoExploreWork.Automation|Run|expect-keys|L  탐험 시작
+call|HamAutoExploreWork.Automation|Run|keys
 # The window closes as a window of the game does.
 close-layer
 wait|20
-call|HamAuto.Automation|Run|expect-ui|top=UI
+call|HamAutoExploreWork.Automation|Run|expect-ui|top=UI

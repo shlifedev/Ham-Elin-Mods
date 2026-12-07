@@ -34,8 +34,14 @@ function Get-ModConfig([string]$Mod = 'HamElinKit') {
     if ($config.workshopItemId -and $config.workshopItemId -notmatch '^[1-9][0-9]*$') { throw "mods/$Mod/mod.json has an invalid workshopItemId." }
     $files = @($config.packageFiles | Where-Object { $_ })
     if ($files.Count -eq 0) { throw "mods/$Mod/mod.json must list packageFiles." }
+    # The names the folder had at earlier releases. Their release tags and CHANGELOG are this mod's.
+    $former = @($config.formerNames | Where-Object { $_ } | ForEach-Object { [string]$_ })
+    foreach ($old in $former) {
+        if ($old -notmatch '^[A-Za-z][A-Za-z0-9]*$' -or $old -eq $Mod) { throw "mods/$Mod/mod.json has an invalid entry in formerNames: $old" }
+    }
     [pscustomobject]@{
         Mod            = $Mod
+        Former         = $former
         Root           = $root
         Name           = [string]$config.name
         Series         = [string]$config.version
@@ -65,14 +71,19 @@ function Invoke-RepoGit {
 }
 
 # Published releases are tagged <Mod>/v<major>.<minor>.<patch> on the published commit, oldest first.
+# A mod whose folder was renamed keeps its releases: the tags made under the names in "formerNames" of
+# its mod.json count too, so its patch numbers go on and its next release is compared with the last one.
 function Get-ReleaseTags([string]$Mod) {
-    $pattern = '^' + [regex]::Escape($Mod) + '/v([0-9]+)\.([0-9]+)\.([0-9]+)$'
-    $tags = Invoke-RepoGit tag --list "$Mod/v*"
-    @($tags | Where-Object { $_ } | ForEach-Object {
-        if ($_ -match $pattern) {
-            [pscustomobject]@{ Tag = $_; Version = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])" }
+    $found = foreach ($name in @($Mod) + @((Get-ModConfig $Mod).Former)) {
+        $pattern = '^' + [regex]::Escape($name) + '/v([0-9]+)\.([0-9]+)\.([0-9]+)$'
+        $tags = Invoke-RepoGit tag --list "$name/v*"
+        $tags | Where-Object { $_ } | ForEach-Object {
+            if ($_ -match $pattern) {
+                [pscustomobject]@{ Tag = $_; Version = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])" }
+            }
         }
-    } | Sort-Object Version)
+    }
+    @($found | Sort-Object Version)
 }
 
 function Get-LastRelease([string]$Mod) { Get-ReleaseTags $Mod | Select-Object -Last 1 }
@@ -156,6 +167,10 @@ function Get-ReleaseNotes([string]$Mod = 'HamElinKit', [string]$Version, [string
     $known = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     if ($Since) {
         $old = Invoke-RepoGit show "${Since}:mods/$Mod/CHANGELOG.md"
+        # A release from before the folder was renamed has the CHANGELOG under the earlier name.
+        foreach ($name in $config.Former) {
+            if ($null -eq $old) { $old = Invoke-RepoGit show "${Since}:mods/$name/CHANGELOG.md" }
+        }
         # Releases from before the mods/ layout kept the only mod's CHANGELOG at the repository root.
         if ($null -eq $old) { $old = Invoke-RepoGit show "${Since}:CHANGELOG.md" }
         foreach ($line in @($old)) { if ($line) { [void]$known.Add($line.Trim()) } }

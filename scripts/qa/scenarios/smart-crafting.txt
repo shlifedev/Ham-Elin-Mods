@@ -1,4 +1,4 @@
-# Ham Smart Crafting. Run with: UiShots.ps1 -Script scripts/qa/scenarios/smart-crafting.txt -ExtraMod HamSmartAbilities
+# Ham Smart Crafting. Run with: UiShots.ps1 -Script scripts/qa/scenarios/smart-crafting.txt -ExtraMod HamSmartCrafting
 # Needs a save with an owned base. The fixture places a workbench, a sawmill and a walled-in loom next to the player.
 load
 wait|120
@@ -12,126 +12,126 @@ enclose|8|0
 give|log|30
 give|grass|30
 wait|10
-call|HamSmartAbilities.Automation|Run|hooks
-call|HamSmartAbilities.Automation|Run|ability
+call|HamSmartCrafting.Automation|Run|hooks
+call|HamSmartCrafting.Automation|Run|ability
 # Fails when the ability still shows the Quick Craft icon. Saves both icons to HamSmartAbilities/ability-icon.png.
-call|HamSmartAbilities.Automation|Run|icon
+call|HamSmartCrafting.Automation|Run|icon
 # The ability on the hot bar is saved under the game's own Quick Craft, so the save works
 # without the mod, and it is the mod's again after the save and after a load.
-call|HamSmartAbilities.Automation|Run|slots-put
-call|HamSmartAbilities.Automation|Run|slots-check
-call|HamSmartAbilities.Automation|Run|slots-check|loaded
+call|HamSmartCrafting.Automation|Run|slots-put
+call|HamSmartCrafting.Automation|Run|slots-check
+call|HamSmartCrafting.Automation|Run|slots-check|loaded
 # The ability opens the window with every station of the map.
-call|HamSmartAbilities.Automation|Run|use-ability
+call|HamSmartCrafting.Automation|Run|use-ability
 wait|40
-call|HamSmartAbilities.Automation|Run|tree
+call|HamSmartCrafting.Automation|Run|tree
 shot|01-all-recipes
 # Favorites: starred rows repeat at the top in the order they were starred.
-call|HamSmartAbilities.Automation|Run|favorites|
-call|HamSmartAbilities.Automation|Run|star|pr:sawmill
-call|HamSmartAbilities.Automation|Run|star|st:workbench
-call|HamSmartAbilities.Automation|Run|star|cat:door
-call|HamSmartAbilities.Automation|Run|expect-favorites|pr:sawmill,st:workbench,cat:door
+call|HamSmartCrafting.Automation|Run|favorites|
+call|HamSmartCrafting.Automation|Run|star|pr:sawmill
+call|HamSmartCrafting.Automation|Run|star|st:workbench
+call|HamSmartCrafting.Automation|Run|star|cat:door
+call|HamSmartCrafting.Automation|Run|expect-favorites|pr:sawmill,st:workbench,cat:door
 wait|20
 shot|01b-favorites
-call|HamSmartAbilities.Automation|Run|star|cat:door
-call|HamSmartAbilities.Automation|Run|expect-favorites|pr:sawmill,st:workbench
+call|HamSmartCrafting.Automation|Run|star|cat:door
+call|HamSmartCrafting.Automation|Run|expect-favorites|pr:sawmill,st:workbench
 # One station, craftable recipes first.
-call|HamSmartAbilities.Automation|Run|node|st:workbench
-call|HamSmartAbilities.Automation|Run|expect|factory=workbench
+call|HamSmartCrafting.Automation|Run|node|st:workbench
+call|HamSmartCrafting.Automation|Run|expect|factory=workbench
 wait|20
 shot|02-workbench
-call|HamSmartAbilities.Automation|Run|order
+call|HamSmartCrafting.Automation|Run|order
 wait|20
 shot|03-game-order
-call|HamSmartAbilities.Automation|Run|order
+call|HamSmartCrafting.Automation|Run|order
 # Stamina warning, safe quantity and a craft at a station three tiles away.
-call|HamSmartAbilities.Automation|Run|select|door_grass
-call|HamSmartAbilities.Automation|Run|expect|recipe=door_grass
+call|HamSmartCrafting.Automation|Run|select|door_grass
+call|HamSmartCrafting.Automation|Run|expect|recipe=door_grass
 set-pc|stamina|3
-call|HamSmartAbilities.Automation|Run|count|4
-call|HamSmartAbilities.Automation|Run|expect|HP
+call|HamSmartCrafting.Automation|Run|count|4
+call|HamSmartCrafting.Automation|Run|expect|HP
 wait|20
 shot|04-stamina-warning
-call|HamSmartAbilities.Automation|Run|safe
-call|HamSmartAbilities.Automation|Run|expect|num=1/
-call|HamSmartAbilities.Automation|Run|expect|warn=[]
-call|HamSmartAbilities.Automation|Run|craft
+call|HamSmartCrafting.Automation|Run|safe
+call|HamSmartCrafting.Automation|Run|expect|num=1/
+call|HamSmartCrafting.Automation|Run|expect|warn=[]
+call|HamSmartCrafting.Automation|Run|craft
 wait|400
-call|HamSmartAbilities.Automation|Run|expect-have|door_grass|1
-call|HamSmartAbilities.Automation|Run|expect|recipe=door_grass
+call|HamSmartCrafting.Automation|Run|expect-have|door_grass|1
+call|HamSmartCrafting.Automation|Run|expect|recipe=door_grass
 shot|05-after-craft
 # A search that finds nothing empties the list. The next opening shows everything again, on the last recipe.
-call|HamSmartAbilities.Automation|Run|search|zzzz
-call|HamSmartAbilities.Automation|Run|expect|rows=0
+call|HamSmartCrafting.Automation|Run|search|zzzz
+call|HamSmartCrafting.Automation|Run|expect|rows=0
 close-layer
-call|HamSmartAbilities.Automation|Run|open
+call|HamSmartCrafting.Automation|Run|open
 wait|20
-call|HamSmartAbilities.Automation|Run|expect|recipe=door_grass
-call|HamSmartAbilities.Automation|Run|node|st:workbench
-call|HamSmartAbilities.Automation|Run|select|door_grass
+call|HamSmartCrafting.Automation|Run|expect|recipe=door_grass
+call|HamSmartCrafting.Automation|Run|node|st:workbench
+call|HamSmartCrafting.Automation|Run|select|door_grass
 # A batch that could kill the character asks first.
 set-pc|stamina|1
-call|HamSmartAbilities.Automation|Run|count|5
-call|HamSmartAbilities.Automation|Run|craft
+call|HamSmartCrafting.Automation|Run|count|5
+call|HamSmartCrafting.Automation|Run|craft
 wait|30
 shot|06-lethal-confirm
 close-layer
 # A station behind walls stays listed and refuses to craft.
-call|HamSmartAbilities.Automation|Run|node|st:loom
-call|HamSmartAbilities.Automation|Run|expect|factory=loom
+call|HamSmartCrafting.Automation|Run|node|st:loom
+call|HamSmartCrafting.Automation|Run|expect|factory=loom
 wait|20
 shot|07-no-path
 # The check before a craft looks at the station of the picked recipe. An empty list keeps the
 # loom's recipe, and a click on another station does not let it be crafted.
-call|HamSmartAbilities.Automation|Run|search|zzzz
-call|HamSmartAbilities.Automation|Run|node|st:workbench
-call|HamSmartAbilities.Automation|Run|expect|factory=loom
-call|HamSmartAbilities.Automation|Run|craft
+call|HamSmartCrafting.Automation|Run|search|zzzz
+call|HamSmartCrafting.Automation|Run|node|st:workbench
+call|HamSmartCrafting.Automation|Run|expect|factory=loom
+call|HamSmartCrafting.Automation|Run|craft
 wait|60
-call|HamSmartAbilities.Automation|Run|expect-idle
-call|HamSmartAbilities.Automation|Run|search|
+call|HamSmartCrafting.Automation|Run|expect-idle
+call|HamSmartCrafting.Automation|Run|search|
 # Missing ingredient: jump to its recipe and back.
-call|HamSmartAbilities.Automation|Run|node|all
-call|HamSmartAbilities.Automation|Run|select|torch_held
-call|HamSmartAbilities.Automation|Run|jumps
-call|HamSmartAbilities.Automation|Run|jump|1
-call|HamSmartAbilities.Automation|Run|expect|back=1
+call|HamSmartCrafting.Automation|Run|node|all
+call|HamSmartCrafting.Automation|Run|select|torch_held
+call|HamSmartCrafting.Automation|Run|jumps
+call|HamSmartCrafting.Automation|Run|jump|1
+call|HamSmartCrafting.Automation|Run|expect|back=1
 wait|20
 shot|08-jumped
-call|HamSmartAbilities.Automation|Run|back
-call|HamSmartAbilities.Automation|Run|expect|recipe=torch_held
+call|HamSmartCrafting.Automation|Run|back
+call|HamSmartCrafting.Automation|Run|expect|recipe=torch_held
 # Search by ingredient name.
-call|HamSmartAbilities.Automation|Run|search|횃불
+call|HamSmartCrafting.Automation|Run|search|횃불
 wait|20
 shot|09-search
-call|HamSmartAbilities.Automation|Run|search|
+call|HamSmartCrafting.Automation|Run|search|
 # Processing window beside the sidebar; repeated processing stops at zero stamina.
 set-pc|stamina|3
-call|HamSmartAbilities.Automation|Run|node|pr:sawmill
+call|HamSmartCrafting.Automation|Run|node|pr:sawmill
 wait|30
-call|HamSmartAbilities.Automation|Run|process|log
+call|HamSmartCrafting.Automation|Run|process|log
 wait|1200
-call|HamSmartAbilities.Automation|Run|expect-have|plank|2
-call|HamSmartAbilities.Automation|Run|expect-have|log|20
-call|HamSmartAbilities.Automation|Run|expect-stamina|0
+call|HamSmartCrafting.Automation|Run|expect-have|plank|2
+call|HamSmartCrafting.Automation|Run|expect-have|log|20
+call|HamSmartCrafting.Automation|Run|expect-stamina|0
 shot|10-processing-stopped
 # At zero stamina the first round does not start either.
 set-pc|stamina|0
-call|HamSmartAbilities.Automation|Run|node|pr:sawmill
+call|HamSmartCrafting.Automation|Run|node|pr:sawmill
 wait|30
-call|HamSmartAbilities.Automation|Run|process|log
+call|HamSmartCrafting.Automation|Run|process|log
 wait|60
-call|HamSmartAbilities.Automation|Run|expect-idle
-call|HamSmartAbilities.Automation|Run|expect-have|log|20
+call|HamSmartCrafting.Automation|Run|expect-idle
+call|HamSmartCrafting.Automation|Run|expect-have|log|20
 # English labels.
 language|EN
 wait|60
 set-pc|stamina|20
-call|HamSmartAbilities.Automation|Run|open
+call|HamSmartCrafting.Automation|Run|open
 wait|30
-call|HamSmartAbilities.Automation|Run|node|st:workbench
-call|HamSmartAbilities.Automation|Run|select|door_grass
-call|HamSmartAbilities.Automation|Run|expect|Facility: Workbench
+call|HamSmartCrafting.Automation|Run|node|st:workbench
+call|HamSmartCrafting.Automation|Run|select|door_grass
+call|HamSmartCrafting.Automation|Run|expect|Facility: Workbench
 wait|30
 shot|11-english

@@ -13,6 +13,7 @@ Every mod in `mods/<Mod>/` is built, packaged and published on its own. The scri
 | `packageFiles` | Files from `mods/<Mod>/package/` shipped to the Workshop | `package.xml`, `preview.jpg`, `USAGE.md`, `flag-icons-LICENSE.txt` |
 | `workshopItemId` | Numeric Steam Workshop item ID; public, not a secret | `3850632655` |
 | `shared` | Folders under `shared/` compiled into this mod; see "Shared code" in the root `AGENTS.md` | `HamMenu`, `HamCore` |
+| `formerNames` | Optional. The names the folder had at earlier releases; see [Rename a mod's folder](#rename-a-mods-folder) | none |
 
 ## Install locally
 
@@ -58,10 +59,21 @@ To publish without a change, for example after a game update, use **Actions → 
 
 ### Add a mod
 
-1. Create `mods/<Name>/` with `mod.json`, `src/`, `package/` and `CHANGELOG.md` headed `## <major>.<minor>`, matching `version` in `mod.json`. Give it its own BepInPlugin GUID, Harmony ID, `assembly`, package `<id>`, local data folder and translation key prefix. Use `BuildInfo.ModVersion` as the BepInPlugin version and the `name` of `mod.json` as the BepInPlugin name, so the lines of `HamLog` stand under the same name in the log. List `HamCore` in `shared`, and `HamMenu` when the mod has settings or a hotkey, and use their classes as "Shared code" in the root `AGENTS.md` says. Add `touchpoints.json` for its Harmony targets, an `AGENTS.md` with the rules of that mod, a `CLAUDE.md` that imports it, and a row in the mod table of the root `AGENTS.md`. `mods/HamSmartAbilities/` is a small example.
+1. Create `mods/<Name>/` with `mod.json`, `src/`, `package/` and `CHANGELOG.md` headed `## <major>.<minor>`, matching `version` in `mod.json`. Give it its own BepInPlugin GUID, Harmony ID, `assembly`, package `<id>`, local data folder and translation key prefix. Use `BuildInfo.ModVersion` as the BepInPlugin version and the `name` of `mod.json` as the BepInPlugin name, so the lines of `HamLog` stand under the same name in the log. List `HamCore` in `shared`, and `HamMenu` when the mod has settings or a hotkey, and use their classes as "Shared code" in the root `AGENTS.md` says. Add `touchpoints.json` for its Harmony targets, an `AGENTS.md` with the rules of that mod, a `CLAUDE.md` that imports it, and a row in the mod table of the root `AGENTS.md`. `mods/HamSmartCrafting/` is a small example.
 2. Create the Workshop item once with Elin's **Publish** menu, as in the setup below, and record its numeric ID as `workshopItemId`. Until then the workflow skips the mod with a warning.
 3. Once the Workshop item exists, add a row to the mod table in `README.md` with its Workshop link and player guide.
 4. Give the mod its `steamworks/` folder with the thumbnail sources, the descriptions and the gallery pictures, as [Workshop listing](workshop-listing.md#a-new-mod) says.
+
+### Rename a mod's folder
+
+A folder is named after the mod's title on the Workshop. The namespace and the resource prefix are the folder name, so they change with it. What players have on disk does not: `assembly`, `packageFolder`, the `<id>` in `package.xml`, the BepInPlugin GUID, the Harmony ID and the data folder stay as they were released. `mods/HamSmartCrafting/` builds `HamSmartAbilities.dll` for that reason, `mods/HamAbilityWindow/` builds `HamImproveAbilityWindow.dll` and `mods/HamAutoExploreWork/` builds `HamAuto.dll`.
+
+1. Check that nothing a player keeps holds the namespace: a type name written to a save or a config file would no longer be found. The three mods renamed on 2026-12-07 held none: an ability is registered by its alias, and a data folder is named with a quoted string.
+2. Run `git mv mods/<Old> mods/<New>`. Windows refuses to rename a folder while a window of the file explorer shows a folder inside it; close the window, or move the entries of the folder one by one. Set `namespace` and `resourcePrefix` in `mod.json` to the new name. Add the old name to `formerNames` there. Release tags are `<folder>/v<version>`, and with that entry the tags made under the old name still count: the patch numbers go on, the next release is compared with the last one, and its change note leaves out what was already published. Without it the mod would start again at patch 0 with its whole CHANGELOG as the note. Never give a new mod a name that stands in another mod's `formerNames`.
+3. Change the namespace in the sources, the type names in QA steps (`call|<New>.Automation|Run|...` in `scripts/qa/scenarios/` and in `steamworks/shots.txt`), the mod names given to scripts (`-Mod`, `-ExtraMod`) and the paths in the documentation. Quoted strings with the old name in the sources are names on players' disks and stay.
+4. Build every mod with `pwsh scripts/CompatCheck.ps1` and run the mod's scenario.
+
+The merge publishes the renamed mod as its next patch, because every file under its folder is new to Git at that path, and any other mod whose own files had to change, such as an `AGENTS.md` that names the folder in a command. The rows of the [Workshop stats](#workshop-stats) carry the folder name in `mod`, so they change name there; `item_id` stays.
 
 ### One-time setup
 

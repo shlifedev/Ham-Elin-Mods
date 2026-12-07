@@ -1,62 +1,62 @@
 # The Ham submenu of the Esc menu with every mod of the repository in it: one entry for the settings window the
 # mods share, the entry that opens Elin Kit and the one that opens the ability window.
-# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-menu.txt -ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods -Keep"
+# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-menu.txt -ExtraMod HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods -Keep"
 load
 wait|25
-call|HamAuto.Automation|Run|scripted
-call|HamAuto.Automation|Run|system-menu
+call|HamAutoExploreWork.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|system-menu
 wait|30
 shot|01-ham-menu
 # The first entry closes the whole menu and opens the settings window, with every mod in its tree.
-call|HamAuto.Automation|Run|menu-click|Ham 설정
+call|HamAutoExploreWork.Automation|Run|menu-click|Ham 설정
 wait|30
-call|HamAuto.Automation|Run|expect-ui|menu=closed top=HamOptionsWindow
-call|HamAuto.Automation|Run|options|expect|tree=ham.abilitywindow[general,] ham.auto[general,explore,repeat,safety,farming,animals,keys,] ham.elinkit[general,] ham.smart[general,] ham.smarttraining[general,]
+call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=HamOptionsWindow
+call|HamAutoExploreWork.Automation|Run|options|expect|tree=ham.abilitywindow[general,] ham.auto[general,explore,repeat,safety,farming,animals,keys,] ham.elinkit[general,] ham.smart[general,] ham.smarttraining[general,]
 shot|02-settings-window
 # The key of the ability window is a row of its page. The row opens the key dialog, and a key pressed there becomes the key.
-call|HamAuto.Automation|Run|options|select|ham.abilitywindow
-call|HamAuto.Automation|Run|options|press|key:어빌리티 창 열기
+call|HamAutoExploreWork.Automation|Run|options|select|ham.abilitywindow
+call|HamAutoExploreWork.Automation|Run|options|press|key:어빌리티 창 열기
 wait|30
-call|HamAuto.Automation|Run|expect-ui|menu=closed top=Dialog
+call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=Dialog
 shot|03-ability-key-dialog
 key|74
 wait|20
-call|HamAuto.Automation|Run|expect-ui|top=HamOptionsWindow
-call|HamAuto.Automation|Run|options|expect-row|key:어빌리티 창 열기|J
-call|HamAuto.Automation|Run|options|press|key:어빌리티 창 열기
+call|HamAutoExploreWork.Automation|Run|expect-ui|top=HamOptionsWindow
+call|HamAutoExploreWork.Automation|Run|options|expect-row|key:어빌리티 창 열기|J
+call|HamAutoExploreWork.Automation|Run|options|press|key:어빌리티 창 열기
 wait|30
-call|HamAuto.Automation|Run|expect-ui|menu=closed top=Dialog
+call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=Dialog
 key|75
 wait|20
-call|HamAuto.Automation|Run|options|expect-row|key:어빌리티 창 열기|K
+call|HamAutoExploreWork.Automation|Run|options|expect-row|key:어빌리티 창 열기|K
 close-layer
 wait|20
-call|HamAuto.Automation|Run|expect-ui|top=UI
+call|HamAutoExploreWork.Automation|Run|expect-ui|top=UI
 # The entry in the menu opens the ability window and closes the whole menu.
-call|HamAuto.Automation|Run|system-menu
+call|HamAutoExploreWork.Automation|Run|system-menu
 wait|20
-call|HamAuto.Automation|Run|menu-click|어빌리티 창 열기
+call|HamAutoExploreWork.Automation|Run|menu-click|어빌리티 창 열기
 wait|30
-call|HamAuto.Automation|Run|expect-ui|menu=closed top=AbilityWindow
+call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=AbilityWindow
 shot|04-ability-window-from-menu
 close-layer
 wait|20
 # The key dialog still takes a key after the window, with its search box, was open.
-call|HamAuto.Automation|Run|options|open|ham.abilitywindow
+call|HamAutoExploreWork.Automation|Run|options|open|ham.abilitywindow
 wait|20
-call|HamAuto.Automation|Run|options|press|key:어빌리티 창 열기
+call|HamAutoExploreWork.Automation|Run|options|press|key:어빌리티 창 열기
 wait|30
 key|74
 wait|20
-call|HamAuto.Automation|Run|options|expect-row|key:어빌리티 창 열기|J
-call|HamAuto.Automation|Run|options|press|key:어빌리티 창 열기
+call|HamAutoExploreWork.Automation|Run|options|expect-row|key:어빌리티 창 열기|J
+call|HamAutoExploreWork.Automation|Run|options|press|key:어빌리티 창 열기
 wait|30
 key|75
 wait|20
-call|HamAuto.Automation|Run|options|expect-row|key:어빌리티 창 열기|K
+call|HamAutoExploreWork.Automation|Run|options|expect-row|key:어빌리티 창 열기|K
 close-layer
 wait|20
-call|HamAuto.Automation|Run|expect-ui|top=UI
+call|HamAutoExploreWork.Automation|Run|expect-ui|top=UI
 # Elin Kit opens from the same submenu.
 system-menu
 wait|12

@@ -1,0 +1,12 @@
+{
+  "name": "Ham Smart Crafting",
+  "version": "1.0",
+  "assembly": "HamSmartAbilities",
+  "namespace": "HamSmartCrafting",
+  "resourcePrefix": "HamSmartCrafting",
+  "packageFolder": "HamSmartAbilities",
+  "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
+  "workshopItemId": "3851607576",
+  "formerNames": ["HamSmartAbilities"],
+  "shared": ["HamMenu", "HamCore", "HamOptions", "HamAbility"]
+}
