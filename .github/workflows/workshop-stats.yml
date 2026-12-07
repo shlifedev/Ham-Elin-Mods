@@ -2,7 +2,9 @@ name: Record Workshop stats
 
 # A Workshop item page shows only the current numbers. Every hour this records them for each mod with a
 # workshopItemId (unique visitors, subscribers, favorites and, with a Web API key, ratings) and appends them to
-# workshop-stats.csv on the workshop-stats-data branch, which the first run creates. See scripts/docs/release.md.
+# workshop-stats.csv on the workshop-stats-data branch, which the first run creates. It also copies the dashboard
+# scripts/stats/index.html there, which GitHub Pages serves. GitHub starts scheduled runs late or skips them, so
+# rows can be hours apart. See scripts/docs/release.md.
 on:
   schedule:
     - cron: '41 * * * *'
@@ -49,7 +51,10 @@ jobs:
 
       - name: Commit and push
         run: |
-          git -C $env:DATA_DIR add workshop-stats.csv
+          # The dashboard that GitHub Pages serves from the data branch reads the CSV beside it.
+          Copy-Item scripts/stats/index.html (Join-Path $env:DATA_DIR 'index.html') -Force
+          New-Item -ItemType File -Force (Join-Path $env:DATA_DIR '.nojekyll') | Out-Null
+          git -C $env:DATA_DIR add workshop-stats.csv index.html .nojekyll
           git -C $env:DATA_DIR -c user.name='github-actions[bot]' -c user.email='41898283+github-actions[bot]@users.noreply.github.com' `
               commit --quiet -m "Record Workshop stats $(Get-Date -AsUTC -Format 'yyyy-MM-dd HH:mm') UTC"
           if ($LASTEXITCODE) { throw 'Commit failed.' }
