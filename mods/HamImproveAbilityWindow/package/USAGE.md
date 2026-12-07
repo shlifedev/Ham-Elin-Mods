@@ -2,7 +2,7 @@
 
 Press **K** on the map to open a window in the middle of the screen with every spell and ability your character knows. Look one up, use it, or drag it onto the hot bar from there. Press **K** or **Esc** to close it.
 
-The window opens when no other window, dialog or build mode is in the way. The game's own ability list in the corner keeps working as before.
+The window opens when no other window, dialog or build mode is in the way. The game's own ability list in the corner keeps working as before. While you hold an ability picked up from that list, the window waits: place the ability or drop it with a right-click first.
 
 The mod supports English, Japanese, Simplified and Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish and Vietnamese, and follows the game language. Other language packs see English. The reference game version is EA 23.362 Patch 1.
 
@@ -11,7 +11,7 @@ The mod supports English, Japanese, Simplified and Traditional Chinese, Korean, 
 | Part | What it shows |
 |---|---|
 | Top line | The number of spells, abilities and mod abilities you know, and your current MP and SP. |
-| Search box | Type a name to filter. The title of a mod works too. |
+| Search box | Click it and type a name to filter. The title of a mod works too. **Enter** or **Esc** ends the typing and keeps the filter; the keys of the window then work on the list again. |
 | **Icons** / **List** | Two ways to show the abilities. The window remembers your choice. |
 | Size slider | In the Icons view, between the search box and the buttons. Drag it to make the icons smaller, for more cards on screen, or larger. The window remembers the size. |
 | Tabs | The game's categories with the number of abilities in each, your favorites (★), and **Mod** when you know abilities from mods. The window remembers the tab. |
@@ -26,7 +26,7 @@ What a card tells you at a glance:
 | Cost in blue or amber | MP or SP the ability costs. |
 | Cost in red | You have less MP or SP than it costs right now. |
 | Number at the bottom right of the icon | Casts left of a spell. It turns red and the icon darkens at zero. |
-| Gold square with a number | The ability is on that hot bar slot. |
+| Gold square with a number | The ability is on that slot of the hot bar page in view. Turn the page of the hot bar and the numbers follow. |
 | ★ | The ability is a favorite. |
 | Colored tag with two letters | The ability comes from a mod. The letters are the mod's initials. |
 
@@ -67,7 +67,7 @@ The window tells you which mod an ability comes from.
 - The detail panel and the **Source** column of the List view name the mod. Abilities of the game itself show **Elin**.
 - The **Mod** tab lists only abilities from mods, and the search box finds a mod by its title.
 
-An ability counts as a mod's when the mod added it. A game ability that a mod only changes still shows **Elin**.
+An ability counts as a mod's when the mod added it, or when the mod runs a game ability with code of its own. A game ability whose numbers or text a mod only changes still shows **Elin**.
 
 ## Keys
 
@@ -75,17 +75,21 @@ An ability counts as a mod's when the mod added it. A game ability that a mod on
 |---|---|
 | **K** | Open or close the window. |
 | **Esc** | Close the window. While you type in the search box, leave the box first; during a drag, give the drag up. |
-| Arrow keys | Move the selection. |
+| Arrow keys | Move the selection. **Up** and **Down** go to the row above or below. |
 | **Enter** | Use the selected ability. |
 | Drag | Carry an ability to a slot of the game: the hot bar, your inventory or a hot bar you added. |
 | **1**–**9**, **0** | Put the selected ability on that hot bar slot, or take it off. |
 | **F** | Add the selected ability to the favorites, or remove it. |
 | **Page Up** / **Page Down** | Previous or next tab. |
-| Right-click | On an ability: use it. During a drag: give it up. Elsewhere: close the window, if **right-click closes windows** is on in the game's options. |
+| Right-click | On an ability: use it. During a drag: give it up. Elsewhere: leave the search box if you are typing in it; otherwise close the window, if **right-click closes windows** is on in the game's options. |
+
+While you type in the search box, the keys go into the box. Press **Enter** or **Esc** to hand them back to the list.
+
+**Enter**, the arrow keys, the number keys, **F**, **Page Up** and **Page Down** answer when you press them alone. With **Shift**, **Ctrl** or **Alt** held they do nothing, so **Alt+Enter** does not use an ability.
 
 ## Settings
 
-Press **Esc** and open **Ham > Ability Window+**. **Open the ability window** opens it without the key, and **Key** changes the key: press the new key, alone or with Shift, Ctrl or Alt held. The dialog has a button that clears the key and one that cancels. **Ham** is a submenu that Ham mods share.
+Press **Esc** and open **Ham**, a submenu that Ham mods share. **Open the ability window** opens the window without the key. The first entry of **Ham** opens the settings window of the Ham mods, which looks like the game's own settings: choose **Ability Window+** on the left, click the button beside **Open the ability window** under **Key** and press the new key, alone or with Shift, Ctrl or Alt held. The dialog has a button that clears the key and one that cancels. The button under the window puts the key back to **K**.
 
 The same key and the rest are in `BepInEx/config/ham.elin.improveabilitywindow.cfg`:
 
@@ -96,7 +100,7 @@ The same key and the rest are in `BepInEx/config/ham.elin.improveabilitywindow.c
 | `Tab` | The tab the window opens with. The tabs in the window change it. |
 | `IconSize` | The icon size of the cards, 36 to 96. The slider in the window changes it. |
 
-If another mod already uses **K**, change the key under **Ham > Ability Window+** or the key of the other mod. The key answers only while exactly its modifiers are held, so **K** does nothing while Shift is down.
+If another mod already uses **K**, change the key in the settings window or the key of the other mod. The key answers only while exactly its modifiers are held, so **K** does nothing while Shift is down.
 
 ## Removing the mod
 

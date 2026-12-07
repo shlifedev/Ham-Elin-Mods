@@ -74,7 +74,7 @@ public sealed class LabFixture : BaseUnityPlugin {
             if(step==0){
                 if(!Directory.Exists(Path.Combine(CorePath.RootSave,"fixture")))throw new Exception("Fixture path invalid");
                 if(mode!="baseline"){
-                    type=AccessTools.TypeByName("ElinDevTools.Lab");
+                    type=AccessTools.TypeByName("HamElinKit.Lab");
                     lab=type==null?null:AccessTools.Field(type,"Instance").GetValue(null);
                     if(lab==null){if(Time.timeSinceLevelLoad>120)throw new Exception("Lab missing");return;}
                     Call("SetVisible",true);Report("TITLE PANEL "+Field("selectedPage"));StartCoroutine(Capture("title"));

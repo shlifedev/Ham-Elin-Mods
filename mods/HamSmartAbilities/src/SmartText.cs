@@ -1,49 +1,14 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Text;
-using Newtonsoft.Json;
+using HamShared;
 
 namespace HamSmartAbilities {
-    // Korean is the source language. Each catalog in src/i18n maps a Korean string to its translation
-    // and is embedded as HamSmartAbilities.<CODE>.json. Unknown languages fall back to English.
+    // The mod's text. Korean is the source language, and the catalogs in src/i18n hold the
+    // translations; shared/HamCore/HamText.cs reads them.
     internal static class SmartText {
-        static readonly Dictionary<string, Dictionary<string, string>> catalogs = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        // The text in the language of a catalog code, such as JP.
+        internal static string In(string code, string korean) { return HamText.In(code, korean); }
 
-        internal static string Code(string gameCode) {
-            string code = (gameCode ?? "").ToUpperInvariant();
-            switch (code) {
-                case "KO": return "KR";
-                case "JA": return "JP";
-                case "ZH": case "ZH-CN": return "CN";
-                case "ZH-TW": case "TW": return "ZHTW";
-                case "PT-BR": case "BR": return "PTBR";
-                case "VI": return "VN";
-            }
-            return code;
-        }
-
-        static Dictionary<string, string> Catalog(string code) {
-            if (code == "KR") return null;
-            if (catalogs.TryGetValue(code, out var table)) return table;
-            var assembly = typeof(SmartText).Assembly;
-            try {
-                using (var stream = assembly.GetManifestResourceStream("HamSmartAbilities." + code + ".json")) {
-                    if (stream != null)
-                        using (var reader = new StreamReader(stream, Encoding.UTF8))
-                            table = JsonConvert.DeserializeObject<Dictionary<string, string>>(reader.ReadToEnd());
-                }
-            } catch (Exception e) { Plugin.Warn("Catalog " + code + " failed: " + e.Message); }
-            if (table == null && code != "EN") table = Catalog("EN");
-            return catalogs[code] = table;
-        }
-
-        internal static string In(string code, string korean) {
-            var table = Catalog(code);
-            return table != null && table.TryGetValue(korean, out var text) && !string.IsNullOrEmpty(text) ? text : korean;
-        }
-
-        internal static string T(string korean) => In(Code(Lang.langCode), korean);
-        internal static string T(string korean, params object[] args) => string.Format(T(korean), args);
+        // The text in the language of the game.
+        internal static string T(string korean) { return HamText.T(korean); }
+        internal static string T(string korean, params object[] args) { return HamText.T(korean, args); }
     }
 }

@@ -1,0 +1,108 @@
+# Ham Smart Training.
+# Run with: UiShots.ps1 -Script scripts/qa/scenarios/smart-training.txt -ExtraMod HamSmartTraining
+# Needs a save with an owned base, where no trainer lives, and the town Mysilia, whose map has the weapon trainer.
+load
+wait|120
+zone|
+# Zone entry messages cover the left of the screen for a few seconds.
+wait|600
+call|HamSmartTraining.Automation|Run|hooks
+call|HamSmartTraining.Automation|Run|train-ability
+# Fails when the ability shows the Quick Craft icon. Saves the Quick Craft and Smart Training icons to HamSmartTraining/train-icon.png.
+call|HamSmartTraining.Automation|Run|train-icon
+# Fails when a town of the trainer table no longer has its trainer in the game's map file.
+call|HamSmartTraining.Automation|Run|train-maps
+call|HamSmartTraining.Automation|Run|train-require|on
+call|HamSmartTraining.Automation|Run|train-contract|weapon|off
+call|HamSmartTraining.Automation|Run|train-contract|combat|off
+call|HamSmartTraining.Automation|Run|train-give|plat|100
+call|HamSmartTraining.Automation|Run|train-kinds
+# The ability on the hot bar is saved under the game's own Quick Craft, so the save works
+# without the mod, and it is the mod's again after the save and after a load.
+call|HamSmartTraining.Automation|Run|slots-put
+call|HamSmartTraining.Automation|Run|slots-check
+call|HamSmartTraining.Automation|Run|slots-check|loaded
+# The ability opens the window. Without a contract a trainer shows its skills faded and names its town.
+call|HamSmartTraining.Automation|Run|train-use
+wait|40
+call|HamSmartTraining.Automation|Run|train-kind|combat
+call|HamSmartTraining.Automation|Run|train-expect|state=Far
+call|HamSmartTraining.Automation|Run|train-expect|button=none
+# 123 is the Shield skill. A row of a trainer without a contract takes no coins.
+call|HamSmartTraining.Automation|Run|train-click|123|free
+wait|20
+shot|01-far
+# A guild trainer teaches members only.
+call|HamSmartTraining.Automation|Run|train-kind|guild_fighter
+call|HamSmartTraining.Automation|Run|train-expect|state=GuildOnly
+wait|20
+shot|02-guild
+# With the contract rule switched off every trainer teaches at once, for platinum coins as in the game.
+call|HamSmartTraining.Automation|Run|train-require|off
+call|HamSmartTraining.Automation|Run|train-kind|combat
+call|HamSmartTraining.Automation|Run|train-expect|state=Open
+call|HamSmartTraining.Automation|Run|train-click|123|paid
+wait|20
+shot|03-open
+call|HamSmartTraining.Automation|Run|train-require|on
+close-layer
+# In Mysilia the weapon trainer is on the map: the window offers to walk there.
+zone|mysilia
+wait|400
+call|HamSmartTraining.Automation|Run|train-open
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+call|HamSmartTraining.Automation|Run|train-expect|state=Here
+call|HamSmartTraining.Automation|Run|train-expect|button=go
+wait|20
+shot|04-here
+call|HamSmartTraining.Automation|Run|train-go
+wait|30
+# The conversation with the trainer has the contract choice. Orens are short in this save: the trainer refuses.
+call|HamSmartTraining.Automation|Run|train-talk
+wait|60
+call|HamSmartTraining.Automation|Run|train-talk-expect|yes|pact
+shot|05-talk
+call|HamSmartTraining.Automation|Run|train-say|pact
+wait|40
+shot|06-offer
+call|HamSmartTraining.Automation|Run|train-say|money
+wait|40
+call|HamSmartTraining.Automation|Run|train-talk-state
+call|HamSmartTraining.Automation|Run|train-talk-end
+wait|30
+call|HamSmartTraining.Automation|Run|train-kinds
+# Platinum coins make the contract.
+call|HamSmartTraining.Automation|Run|train-talk
+wait|60
+call|HamSmartTraining.Automation|Run|train-say|pact
+wait|40
+call|HamSmartTraining.Automation|Run|train-say|plat
+wait|40
+call|HamSmartTraining.Automation|Run|train-talk-state
+shot|07-contract
+call|HamSmartTraining.Automation|Run|train-talk-end
+wait|30
+# The trainer now teaches from the window, and the conversation no longer offers the contract.
+call|HamSmartTraining.Automation|Run|train-open
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+call|HamSmartTraining.Automation|Run|train-expect|state=Open
+# 101 is the Long Sword skill.
+call|HamSmartTraining.Automation|Run|train-click|101|paid
+wait|20
+shot|08-contracted
+close-layer
+call|HamSmartTraining.Automation|Run|train-talk
+wait|60
+call|HamSmartTraining.Automation|Run|train-talk-expect|no|pact
+call|HamSmartTraining.Automation|Run|train-talk-end
+wait|20
+# English: longer names and notes must fit the sidebar and the note above the list.
+language|EN
+wait|20
+call|HamSmartTraining.Automation|Run|train-open
+call|HamSmartTraining.Automation|Run|train-kind|general
+call|HamSmartTraining.Automation|Run|train-expect|state=Far
+wait|20
+shot|09-english
+close-layer
+wait|10

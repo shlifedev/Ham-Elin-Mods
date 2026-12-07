@@ -42,10 +42,20 @@ namespace HamShared {
             return needed;
         }
 
-        // The key went down this frame with exactly the modifiers of the shortcut held.
+        // The key went down this frame with exactly the modifiers of the shortcut held, and the
+        // player is not typing.
         internal static bool Down(KeyboardShortcut shortcut) {
             if (shortcut.MainKey == KeyCode.None || !Input.GetKeyDown(shortcut.MainKey)) return false;
+            if (TestHeld == null && Typing()) return false;
             return (Held() & ~Family(shortcut.MainKey)) == Needed(shortcut);
+        }
+
+        // The player types in a text field the game knows nothing of: a field of an IMGUI window,
+        // such as Elin Kit's, holds the keyboard, or an input method is composing a character.
+        // The game's own fields are for each mod to check (EInput.isInputFieldActive). A window
+        // that hides while its field has the keyboard must give the keyboard up, or this stays true.
+        internal static bool Typing() {
+            return GUIUtility.keyboardControl != 0 || !string.IsNullOrEmpty(Input.compositionString);
         }
 
         // The key with the modifiers held right now, as the key dialog stores it.
@@ -85,7 +95,8 @@ namespace HamShared {
     // so this is a plain dialog of the game with our own reading of the keyboard: a key pressed
     // with Shift, Ctrl or Alt held becomes a combination, and a modifier pressed and released
     // alone becomes a key of its own. The dialog has a button that clears the key and the game's
-    // Cancel button; Cancel, Esc and a right-click keep the old key.
+    // Cancel button; Cancel, Esc and a right-click keep the old key. Esc and Enter cannot be
+    // chosen, and the text the mod passes in should say so.
     // The mod that shows it calls Tick every frame and leaves its hotkeys alone while Busy.
     internal static class HamKeyDialog {
         static Dialog dialog;
@@ -128,9 +139,12 @@ namespace HamShared {
             }
             if (settled || Time.frameCount <= openFrame + 1 || EClass.ui.GetTopLayer() != dialog) return;
             if (keyboard == null) {
+                // Esc cancels, and Enter presses the selected button of the dialog before this
+                // reads it, so neither can be chosen as a key.
                 var keys = new List<KeyCode>();
                 foreach (KeyCode key in Enum.GetValues(typeof(KeyCode)))
-                    if (key > KeyCode.None && key < KeyCode.Mouse0 && key != KeyCode.Escape && !keys.Contains(key)) keys.Add(key);
+                    if (key > KeyCode.None && key < KeyCode.Mouse0 && key != KeyCode.Escape && key != KeyCode.Return && key != KeyCode.KeypadEnter
+                        && !keys.Contains(key)) keys.Add(key);
                 keyboard = keys.ToArray();
             }
             foreach (var key in keyboard)

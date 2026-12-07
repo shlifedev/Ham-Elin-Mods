@@ -6,7 +6,7 @@ using BepInEx;
 using HarmonyLib;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     public enum ArgKind { Auto, Text, Int, Float, Bool, Choice }
     public sealed class Arg {
         public readonly string Label, Default, Hint, Source;
@@ -115,10 +115,9 @@ namespace ElinDevTools {
         string buildWarning;
         void CheckGameBuild() {
             try {
-                string running=typeof(EClass).Assembly.ManifestModule.ModuleVersionId.ToString();
-                if(string.Equals(running,BuildInfo.GameMvid,StringComparison.OrdinalIgnoreCase))return;
+                if(HamShared.HamMod.BuiltForRunningGame)return;
                 buildWarning="이 도구는 엘린 "+BuildInfo.GameVersionText+" 기준으로 빌드됐습니다. 지금 게임은 다른 빌드라서 일부 기능이 동작하지 않을 수 있습니다. ‘데이터·진단 → 설정·모드 → 자가 진단’을 실행해 확인하세요.";
-                Logger.LogWarning(buildWarning+"  built="+BuildInfo.GameMvid+"  running="+running);
+                Logger.LogWarning(buildWarning+"  built="+BuildInfo.GameMvid+"  running="+HamShared.HamMod.RunningGameMvid);
                 Log(buildWarning,1);
             } catch(Exception ex) { Logger.LogWarning("게임 빌드 확인 실패  "+ex.Message); }
         }
@@ -155,6 +154,8 @@ namespace ElinDevTools {
             Application.logMessageReceived-=OnLog;
             if(Instance==this) {
                 if(prefsDirty)SavePreferences();
+                // No OnGUI pass follows, so this write is the only chance to hand the keyboard back.
+                if(visible&&ownedFocus!=0&&GUIUtility.keyboardControl==ownedFocus)GUIUtility.keyboardControl=0;
                 RestorePreview(); ReleaseInput(); harmony?.UnpatchSelf(); DestroySkin(); Instance=null;
             }
         }
@@ -162,7 +163,7 @@ namespace ElinDevTools {
             visible=value; swallowThrough=Time.frameCount+1;
             popup=null; dragAsset=null; CancelDockDrag();
             if(value) { RefreshMenuKey(); hierarchyAt=0; }
-            else { RestorePreview(); ReleaseInput(); tool=Tool.Select; GUIUtility.keyboardControl=0; }
+            else { RestorePreview(); ReleaseInput(); tool=Tool.Select; DropFocus(); }
         }
         // Opens a page: wide pages live in the bottom dock, the rest in the inspector.
         void Go(string id) {

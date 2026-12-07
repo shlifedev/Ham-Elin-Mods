@@ -23,7 +23,7 @@ The developer asked for conservative limits. Keep them unless the developer asks
 
 ## Game integration
 
-- Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the game run without the guard.
+- Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the game run without the guard. It forwards to `HamHooks.Patch` in `shared/HamCore`, as `Plugin.Warn` and `Plugin.Note` forward to `HamLog`.
 - After a game update, compare `GameUpdater.Update100ms` with the decompiled game: the splash loop, the heavy-rain factor and the `Emit` calls. Check whether the game still uses the legacy `Emit`.
 
 ## Checks

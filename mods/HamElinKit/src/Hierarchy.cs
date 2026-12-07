@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Scene hierarchy: everything alive or lying in the current zone, with the player's bag as a tree.
     public sealed partial class Lab {
         sealed class HRow { public int Depth; public string Group; public Card Card; public int Count; public bool HasChildren; }

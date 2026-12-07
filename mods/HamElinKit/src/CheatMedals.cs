@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Hidden medals. Template maps place "medal" things with the hidden flag; waiting next to one
     // (ActWait.SearchMedal) reveals it. When a template map is rebuilt the game keeps a medal only
     // if the old map still had it, so the hidden medals left in a map are the ones still to find.

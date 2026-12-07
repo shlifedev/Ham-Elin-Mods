@@ -20,6 +20,9 @@ call|HamImproveAbilityWindow.Automation|Run|belt
 call|HamImproveAbilityWindow.Automation|Run|toggle
 wait|40
 call|HamImproveAbilityWindow.Automation|Run|expect-open
+# The window opens on the category it showed last, and the test player starts with a copy of the game's own
+# config files, so it opens where the player left it. The steps below count from the first category.
+call|HamImproveAbilityWindow.Automation|Run|tab|all
 call|HamImproveAbilityWindow.Automation|Run|state
 call|HamImproveAbilityWindow.Automation|Run|dump|window|7
 # The icon size slider: the default, the smallest and the largest cards.
@@ -121,6 +124,24 @@ call|HamImproveAbilityWindow.Automation|Run|expect|selected=ActSmartCraft
 wait|20
 shot|07-search
 call|HamImproveAbilityWindow.Automation|Run|search|
+# The search box gives the keys back after Enter and after Esc. Esc keeps what was typed, and the
+# next Esc closes the window.
+call|HamImproveAbilityWindow.Automation|Run|search-focus
+wait|5
+call|HamImproveAbilityWindow.Automation|Run|search|Smart
+call|HamImproveAbilityWindow.Automation|Run|search-key|Return
+call|HamImproveAbilityWindow.Automation|Run|search-focus
+wait|5
+call|HamImproveAbilityWindow.Automation|Run|search|Sma
+call|HamImproveAbilityWindow.Automation|Run|search-key|Escape
+call|HamImproveAbilityWindow.Automation|Run|expect|query=[Sma]
+wait|2
+call|HamImproveAbilityWindow.Automation|Run|back
+call|HamImproveAbilityWindow.Automation|Run|expect-closed
+# The Down key stops once on every row of abilities.
+call|HamImproveAbilityWindow.Automation|Run|open
+call|HamImproveAbilityWindow.Automation|Run|search|
+call|HamImproveAbilityWindow.Automation|Run|walk
 # Esc closes; the toggle key opens again and closes.
 call|HamImproveAbilityWindow.Automation|Run|back
 call|HamImproveAbilityWindow.Automation|Run|expect-closed

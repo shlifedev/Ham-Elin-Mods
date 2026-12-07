@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools
+namespace HamElinKit
 {
     // Core.LateUpdate submits the tile meshes specifically to Camera.main.
     [DefaultExecutionOrder(31000)]

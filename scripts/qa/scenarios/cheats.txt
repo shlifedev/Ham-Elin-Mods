@@ -1,4 +1,7 @@
+# Needs a save with an owned base: the test field is entered from a local map, and the newest save can stand on the world map.
 load
+zone|
+wait|300
 open
 tab|left|2
 wait|20
@@ -39,6 +42,8 @@ do|cheat.kill.hostiles
 assert-living|putty|1
 do|cheat.kill.others
 assert-living|putty|0
+# A companion of the save falls with the others. It comes back here, so the count further down is the putty alone.
+do|cheat.party.revive
 do|cheat.rule.on|godMode
 assert-rule|godMode|1
 assert-status|무적 켜짐
@@ -119,9 +124,12 @@ wait|30
 end-drama|120
 do|cheat.rule.on|ignoreWeight
 assert-rule|ignoreWeight|1
+do|cheat.rule.on|allRecipe
+assert-rule|allRecipe|1
 save-fixture
 load
 assert-rule|ignoreWeight|0
+assert-rule|allRecipe|0
 assert-wall|4|3|0
 assert-wall|6|8|1
 unlock

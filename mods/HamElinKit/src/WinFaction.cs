@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Purpose-built windows for two small world pages: "Factions and guilds" (world.faction) shows every
     // faction in one table with relation and guild contribution controls for the selected row, and
     // "Faith" (world.faith) shows one card per god with the player's faith in a header. Every change goes
@@ -242,7 +242,7 @@ namespace ElinDevTools {
                 Fill(cb,new Color32(26,26,26,255));Fill(new Rect(cb.x+1,cb.y+1,Mathf.Round((cb.width-2)*t),cb.height-2),new Color32(150,128,48,255));
                 string v=row.Exp.ToString("#,0")+" / "+row.Next.ToString("#,0")+"  ·  "+FactionFmt("등급 {0} / {1}",row.Rank,row.MaxRank);
                 DrawLiteral(cb,FitLiteral(v,factionCellCenter,cb.width),factionCellCenter,Color.white);
-                Tip(cb,"기여도가 다음 등급 기준에 닿으면 게임 규칙대로 승급합니다.");
+                Tip(cb,"기여도가 다음 등급 기준에 닿으면 길드 마스터와 대화해 승급할 수 있습니다.");
             } else {
                 string why=row.Guild?"가입한 길드만 기여도를 쌓을 수 있습니다.":"길드가 아닌 세력에는 기여도가 없습니다.";
                 Text(new Rect(cb.x,l3.y,cb.width,RH),Fit(why,sSmall,cb.width),sSmall,kDim);

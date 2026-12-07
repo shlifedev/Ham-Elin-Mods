@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Spellbook window for the content.magic page: the spells and combat abilities of the player
     // or the selected character as an icon list, with learn, refill, cast and cooldown actions for
     // the selected entry. Every change goes through the page's registered commands.

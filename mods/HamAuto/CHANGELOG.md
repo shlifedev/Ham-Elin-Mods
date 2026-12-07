@@ -4,7 +4,25 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 
 ## 0.1
 
+### Settings
+- The settings have a window of their own that looks like the game's settings. Press **Esc**, open **Ham** and choose its first entry. The Ham mods you have stand on the left with their pages, and the switches, limits and keys of a page are in the middle.
+- A row that needs another switch is faded while that switch is off, and a button under the window puts a page back to its defaults.
+- Every key can be changed on the **Keys** page. The keys that start something take a combination such as **Shift+L**, and the key dialog has buttons to clear the key and to cancel.
+- The settings submenu in the Esc menu is gone. Everything that was in it is in the window.
+
+### Fishing and animals
+- Fishing you start is looked after: the character eats when hungry, puts things away at home when the catch gets too heavy, fights an attacker, and casts again at the same water. Fishing ends at the stamina limit.
+- The stamina limit also ends watering, cleaning and playing music.
+- Hold **Left Shift** while you shear or brush an animal, and the character goes round every animal in range: all that can be sheared, or all of your own that want brushing.
+
 ### Explore
+- Exploring stops once for things you will want to decide yourself: a boss or an enemy far above your level, a legendary item it does not pick up, and a shrine that asks for a choice. A lock the character cannot open can stop it too. Each has a switch. Press **L** again to go on.
+- The menu of an item in your bag has **Do not pick up while exploring**. The settings window shows the list and takes entries off.
+- An item that would make the character overweight stays on the floor.
+- A tired character goes on exploring but no longer gathers or mines.
+- Containers you put down yourself are left alone, an item on stairs is picked up without taking the stairs, and your tent counts as home.
+- Exploring no longer meditates a sleepy character to sleep, and no longer starts a fight again that the game's own tactics ended.
+- After a meal the character takes back what it held, also a tool it had taken in hand from the bag.
 - Press **L** to explore: the character walks to the nearest place it has not seen until the map is explored.
 - On the way it picks up items, fights, opens containers, disarms traps, uses shrines, rests when hurt and eats when hungry. Each has its own switch.
 - **Shift+L** switches gathering and vein mining while exploring, and **Ctrl+L** switches item pickup.
@@ -18,6 +36,10 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 - A target that fails is tried once more before the job ends.
 
 ### Areas
+- When the seeds, tiles or fertilizer in hand run out, the character takes the next stack of the same kind from the bag and goes on. Stacks marked as important stay.
+- Seeds in an area without a plowed tile are sown on soil and on water, so trees and water crops can be sown by area.
+- Fertilizer goes only on tiles where something grows that has none yet.
+- A floor or a block is no longer placed over a plowed field you are protecting.
 - Hold **Left Alt** and left-click to mark an area, then left-click again to work on everything in it with the tool or item in hand: mine, harvest, plow, dig, sow or place.
 - The targets are highlighted before anything starts, and what you built or sowed is shown as protected.
 
@@ -27,10 +49,16 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 - Fertilizer lets a picked fruit tree on a field bear fruit again. This can be switched off.
 
 ### Control and safety
-- One line on the game's progress gauge under the character shows what the mod is doing, how much is done and why it stopped. The game's message log keeps the reason.
+- On your own land and in your tent, an overweight character puts things away with the game's dump command and then goes on with the job.
+- A job stops when an ally becomes critically wounded or falls.
+- Damage from poison, bleeding or burning no longer stops repeating and area work. A switch brings that back.
+- Two new limits: how far away an enemy counts, and a level below which an enemy is left alone until it comes for you.
+- A target no path leads to is set aside without counting as a failure, and the job says so when only such targets are left.
+- Esc that stops a job no longer opens the game's menu.
+- A hotkey no longer answers while you type in a text field of another mod, and Enter can no longer be chosen as a key.
+- Fixed: a job went on in a save loaded while it ran, a stunned or paralyzed character lost its targets as failed, and the game's "halt when an enemy is spotted" option cancelled the walk to a target.
+- The character says what the mod is doing in its speech bubble, in color: the setting you switch with a key, the job it starts, fights and other moments on the way, and how much is done and why it stopped. This replaces the line on the progress gauge. The game's message log keeps the reason.
 - Click the map, press a movement key or press Esc to stop any job.
 - Jobs stop on their own when stamina or health runs low or when the character is overweight.
 - When an enemy that is after you comes into view during repeating or area work, the character fights it and then goes back to the work. A switch makes the work stop instead.
 - Walls and floors you built and plants you sowed are left alone, and a job never continues into a crime.
-- One settings menu has every switch, limit and key. It is in the game's Esc menu under **Ham > Auto Explore & Work**, the submenu that Ham mods share.
-- Every key can be changed there. The keys that start something take a combination such as **Shift+L**, and the key dialog has buttons to clear the key and to cancel.

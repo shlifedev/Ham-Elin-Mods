@@ -5,7 +5,7 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     internal static class SandboxGuard {
         internal const string Prefix = "elinlab_";
         internal static string Records => Path.Combine(CorePath.RootData, "ElinDevTools", "sandboxes");
@@ -55,7 +55,7 @@ namespace ElinDevTools {
                 Hook(h, typeof(CoreDebug), nameof(CoreDebug.UpdateInput), nameof(AllowDebugInput));
                 // Scene's permadeath flow normally deletes the slot and every
                 // backup. Leave the working clone available for checkpoint replay.
-                Hook(h, typeof(GameIO), nameof(GameIO.DeleteGame), nameof(AllowGlobalWrite));
+                Hook(h, typeof(GameIO), nameof(GameIO.DeleteGame), nameof(AllowDelete));
                 Hook(h, typeof(GameIO), nameof(GameIO.MakeBackup), nameof(AllowBackup));
                 Hook(h, typeof(GameIO), nameof(GameIO.PrepareSteamCloud), nameof(AllowGlobalWrite));
                 Hook(h, typeof(GameIO), nameof(GameIO.DeleteEmptyGameFolders), nameof(AllowGlobalWrite));
@@ -85,7 +85,15 @@ namespace ElinDevTools {
         // Built-in debug F5 deletes the unrelated "quick" slot and reassigns
         // Game.id before calling Save. Stop that specific key path at entry.
         static bool AllowDebugInput() => !Isolated || !Input.GetKeyDown(KeyCode.F5);
-        static bool AllowBackup(GameIndex index) => !Isolated || (!index.cloud && index.id == activeId && Identity(EClass.game));
+        // The game's load menu stays usable while a clone is open, and its own safety steps act on
+        // the save the player picked there, not on the clone: "restore backup" deletes that save
+        // before it copies the backup in, and loading a save from an older game version backs it
+        // up first and then marks it as backed up. Blocking those two for other saves merged the
+        // backup over the newer files and left the old-version save without its backup for good.
+        // Only the clone's own slot is guarded here.
+        static bool OwnSlot(string id) => string.Equals(id, activeId, StringComparison.OrdinalIgnoreCase);
+        static bool AllowDelete(string id) => !Isolated || !OwnSlot(id);
+        static bool AllowBackup(GameIndex index) => !Isolated || !OwnSlot(index.id) || (!index.cloud && Identity(EClass.game));
         static bool ResolveSave(ref string __result) { if (!Isolated) return true; __result = activePath; return false; }
         static bool ResolveSharedTemp(ref string __result) { if (!Isolated) return true; __result = tempShared; return false; }
         static bool ResolveExportTemp(ref string __result) { if (!Isolated) return true; __result = tempExport; return false; }

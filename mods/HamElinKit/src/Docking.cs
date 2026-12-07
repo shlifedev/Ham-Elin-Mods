@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     internal enum Dock { Primary, Secondary, Bottom, Floating }
     internal sealed class PanelPosition {
         public Dock Dock;
@@ -288,7 +288,9 @@ namespace ElinDevTools {
             float bodyTop=y+head;
             if(host!=Dock.Floating)dockHeaders[(int)host]=new Rect(bar.x,bar.y,bar.width,bodyTop-bar.y);
             var body=new Rect(r.x+1,bodyTop,r.width-2,r.yMax-bodyTop-(host==Dock.Floating?S(9):1));
+            drawingPanel=active;
             active.Draw(body);
+            drawingPanel=null;
             if(host==Dock.Floating) {
                 var grip=new Rect(r.xMax-S(17),r.yMax-S(10),S(16),S(9));
                 Fill(grip,kHead);Text(grip,"◢",sSmall);

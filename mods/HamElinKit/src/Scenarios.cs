@@ -6,7 +6,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     internal sealed class Step {
         public string Command, Expect="";
         public string[] Values;
@@ -190,7 +190,7 @@ namespace ElinDevTools {
             float x=head.x+S(6),y=head.y+S(4);
             Text(new Rect(x,y,S(34),RH),"이름",sDim);x+=S(34);
             UnityEngine.GUI.enabled=!running;
-            draft.Name=UnityEngine.GUI.TextField(new Rect(x,y,Mathf.Min(S(150),head.width*0.22f),RH),draft.Name??"",70,sField);
+            draft.Name=TextBox(new Rect(x,y,Mathf.Min(S(150),head.width*0.22f),RH),draft.Name,70);
             x+=Mathf.Min(S(150),head.width*0.22f)+S(6);
             UnityEngine.GUI.enabled=true;
             if(IconTextButton(new Rect(x,y,S(88),RH),recording?IcStop:IcPlay,recording?"기록 마치기":"조작 기록","켜 둔 동안 실행한 작업이 단계로 쌓입니다. 브라우저·인스펙터·지도 도구의 조작도 포함됩니다.",recording?sDanger:sButton))recording=!recording;
@@ -261,7 +261,7 @@ namespace ElinDevTools {
                 float vw=w-S(30)-lw-ex-S(54);
                 if(vw>S(30))Text(new Rect(r.x+S(32)+lw,r.y+1,vw,RH),Fit(values+(s.Pinned?"   @("+s.X+", "+s.Z+")":""),sSmall,vw),sSmall);
                 var field=new Rect(r.xMax-ex-S(50),r.y+1,ex,RH);
-                s.Expect=UnityEngine.GUI.TextField(field,s.Expect??"",160,sField);
+                s.Expect=TextBox(field,s.Expect,160);
                 if(string.IsNullOrEmpty(s.Expect))Text(new Rect(field.x+S(6),field.y,field.width,RH),"결과에 있어야 할 문구",sDim);
                 bool up=IconButton(new Rect(r.xMax-S(46),r.y+1,S(22),RH),IcUp,"↑","위로"),remove=IconButton(new Rect(r.xMax-S(24),r.y+1,S(22),RH),IcClose,"×","단계 삭제");
                 if(up&&i>0){draft.Steps[i]=draft.Steps[i-1];draft.Steps[i-1]=s;break;}

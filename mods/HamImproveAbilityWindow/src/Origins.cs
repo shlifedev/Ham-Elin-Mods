@@ -48,7 +48,8 @@ namespace HamImproveAbilityWindow {
 
     // Names the mod behind an element row. A row the game had before any mod loaded is the game's own.
     // A newer row belongs to the mod whose sheet imported it (EMod.sourceRows) or whose DLL holds its
-    // act class. A mod that only rewrites one of the game's rows leaves it a game ability.
+    // act class. A mod that only rewrites the values of one of the game's rows leaves it a game
+    // ability; one that gives it an act class of its own makes it that mod's.
     internal static class Origins {
         static HashSet<int> vanilla;
         static readonly Dictionary<int, Origin> cache = new Dictionary<int, Origin>();
@@ -81,6 +82,10 @@ namespace HamImproveAbilityWindow {
         }
 
         static Origin Find(SourceElement.Row row) {
+            // The class is asked first on purpose. The record of the game's rows is taken when this
+            // plugin starts, and a mod that started earlier and adds its ability in code (as Ham
+            // Smart Crafting does) is in the table by then; its class still gives it away. The price:
+            // a game ability that a mod runs with a class of its own is named as that mod's.
             var dll = ActAssembly(row);
             if (dll == null && vanilla != null && vanilla.Contains(row.id)) return Game;
             EMod bySheet = null, byDll = null;

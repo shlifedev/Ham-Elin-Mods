@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // One-line scripting surface used by the screenshot harness (scripts/qa/UiShots.ps1). Each verb drives
     // the same methods as the matching click, so a captured screen reflects the real code path.
     public sealed partial class Lab {
@@ -128,6 +128,8 @@ namespace ElinDevTools {
                 }
                 case "fold": if(A(2)=="1"){prefs.Folded.Remove(A(1));prefs.Unfolded.Add(A(1));}else{prefs.Folded.Add(A(1));prefs.Unfolded.Remove(A(1));}return "fold";
                 case "do": return Do(A(1),p.Skip(2).ToArray())?status:"FAILED "+status;
+                // assert-state|text fails unless the state line contains the text, such as popup=- or kb=0 hot=.
+                case "assert-state": { string now=Automate("state"); if(!now.Contains(A(1)))throw new Exception("state "+now); return "ok"; }
                 case "state": return "visible="+visible+" tool="+tool+" sel="+sel.Kind+(sel.Kind==SelKind.Card?":"+sel.Card.Name:sel.Kind==SelKind.Asset?":"+sel.Asset.Id:sel.Kind==SelKind.Tile?":"+sel.Tile:sel.Kind==SelKind.Page?":"+sel.Page:"")+" kind="+browserKind+" brush="+(brush?.Id??"-")+" popup="+(popup!=null?(popup.Languages?"languages":popup.Menu!=null?"menu"+popup.Menu.Count:"picker"+popup.Hits.Count):dialog!=null?"dialog":"-")+" capFull="+capFull+" capMouse="+capMouse+" hover="+(hoverPoint!=null?hoverPoint.ToString():"-")+" leftW="+prefs.RightW+" filter="+treeFilter+"/"+browserQuery+" hits="+browserHits.Count+" kb="+guiKeyboard+" hot="+guiHot+" icons="+hasIcons+" ui="+ui+" err="+lastGuiError+" status="+status;
             }
             throw new InvalidOperationException("unknown verb "+p[0]);

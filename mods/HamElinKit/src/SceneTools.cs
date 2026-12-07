@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Tools that act on the map while the editor is open, and the commands behind them.
     public sealed partial class Lab {
         enum Tool { Play, Select, Place, Paint, Erase, Terrain }
@@ -364,6 +364,8 @@ namespace ElinDevTools {
                 if(c.isThing&&c.Thing.isEquipped)throw CtError("장착을 먼저 해제하세요.");
                 string label=CtLabel(c);
                 c.Destroy();
+                // Card.Destroy leaves members of the player's faction (party, residents, livestock) in place without a word.
+                if(!c.isDestroyed)throw CtError("동료와 거점 주민은 삭제할 수 없습니다.");
                 return label+" 삭제";
             },new Arg("대상","target","선택한 인물·물건 또는 목록의 UID","lab.cards"));
         }

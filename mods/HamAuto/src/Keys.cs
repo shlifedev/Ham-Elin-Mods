@@ -28,6 +28,7 @@ namespace HamAuto {
         internal static void Ask(string name, bool oneKey, System.Action<KeyboardShortcut> onPick) {
             string text = AutoText.T("'{0}'에 쓸 키를 누른다", name);
             if (!oneKey) text += "\n" + AutoText.T("Shift, Ctrl, Alt와 함께 눌러도 된다");
+            text += "\n" + AutoText.T("Enter는 쓸 수 없다");
             HamKeyDialog.Show(text, AutoText.T("키 지우기"), oneKey, onPick);
         }
     }

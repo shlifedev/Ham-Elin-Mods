@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Tools panel: a category rail on the left and the pages of the selected category on the right,
     // each with its description. Every top-level page belongs to exactly one category; child pages
     // follow their parent. "All" keeps the group tree, and a search always uses the tree.

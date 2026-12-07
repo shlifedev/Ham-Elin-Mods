@@ -1,0 +1,123 @@
+# The settings window every Ham mod shares (shared/HamOptions): the entry in the Esc menu, the tree of the mods,
+# every kind of row, a hotkey chosen from a row, the reset of a page, and the page of every mod, Elin Kit included.
+# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-options.txt -ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods -Keep -Speed 2"
+load
+wait|25
+call|HamAuto.Automation|Run|scripted
+# The parts borrowed from the game's own settings window are all found.
+call|HamAuto.Automation|Run|options|parts
+# Esc > Ham holds one entry for the window, whichever mods are loaded.
+call|HamAuto.Automation|Run|system-menu
+wait|30
+shot|01-esc-menu
+call|HamAuto.Automation|Run|menu-click|Ham 설정
+wait|30
+call|HamAuto.Automation|Run|expect-ui|menu=closed top=HamOptionsWindow
+call|HamAuto.Automation|Run|options|expect|tree=ham.abilitywindow[general,] ham.auto[general,explore,repeat,safety,farming,animals,keys,] ham.elinkit[general,] ham.smart[general,] ham.smarttraining[general,]
+shot|02-first-page
+# A pointer gets to every control in view: the tree, the rows, the close button and the reset button.
+call|HamAuto.Automation|Run|options|hit
+# Toggles, a row that depends on another, sliders and a list.
+call|HamAuto.Automation|Run|options|select|ham.auto/explore
+wait|10
+shot|03-explore
+call|HamAuto.Automation|Run|options|hit
+call|HamAuto.Automation|Run|options|press|아이템 줍기
+call|HamAuto.Automation|Run|options|expect-row|아이템 줍기|off
+call|HamAuto.Automation|Run|expect-config|Explore.PickUp|false
+call|HamAuto.Automation|Run|options|slide|탐험을 멈추는 체력|40
+call|HamAuto.Automation|Run|expect-config|Explore.StopHpPercent|40
+wait|10
+shot|04-explore-changed
+# The reset button under the window asks first, and Yes puts the page back.
+call|HamAuto.Automation|Run|options|reset-ask
+wait|30
+shot|05-reset-dialog
+close-layer
+wait|10
+call|HamAuto.Automation|Run|options|reset
+call|HamAuto.Automation|Run|options|expect-row|아이템 줍기|on
+call|HamAuto.Automation|Run|expect-config|Explore.StopHpPercent|25
+# A choice of one from a few.
+call|HamAuto.Automation|Run|options|select|ham.auto/repeat
+call|HamAuto.Automation|Run|options|slide|반복 방식|1
+call|HamAuto.Automation|Run|expect-config|Repeat.Trigger|Always
+wait|10
+shot|06-repeat
+call|HamAuto.Automation|Run|options|hit
+call|HamAuto.Automation|Run|options|reset
+call|HamAuto.Automation|Run|expect-config|Repeat.Trigger|Hold
+call|HamAuto.Automation|Run|options|select|ham.auto/safety
+wait|10
+shot|07-safety
+call|HamAuto.Automation|Run|options|hit
+# A key row opens the key dialog over the window, and the row shows the key that was pressed.
+call|HamAuto.Automation|Run|options|select|ham.auto/keys
+call|HamAuto.Automation|Run|options|reset
+wait|10
+shot|08-keys
+call|HamAuto.Automation|Run|options|hit
+call|HamAuto.Automation|Run|options|press|탐험 시작
+wait|30
+call|HamAuto.Automation|Run|expect-ui|top=Dialog key-dialog=open
+shot|09-key-dialog
+key|74
+wait|20
+call|HamAuto.Automation|Run|expect-ui|top=HamOptionsWindow key-dialog=closed
+call|HamAuto.Automation|Run|options|expect-row|탐험 시작|J
+call|HamAuto.Automation|Run|options|reset
+call|HamAuto.Automation|Run|options|expect-row|탐험 시작|L
+# The other mods, each with one page.
+call|HamAuto.Automation|Run|options|select|ham.smart
+wait|10
+shot|10-smart-crafting
+call|HamAuto.Automation|Run|options|hit
+call|HamAuto.Automation|Run|options|expect|rows=3
+call|HamAuto.Automation|Run|options|select|ham.smarttraining
+call|HamAuto.Automation|Run|options|expect|page=ham.smarttraining/general
+call|HamAuto.Automation|Run|options|expect|rows=1
+wait|10
+shot|10b-smart-training
+call|HamAuto.Automation|Run|options|hit
+call|HamAuto.Automation|Run|options|select|ham.abilitywindow
+wait|10
+shot|11-ability-window
+call|HamAuto.Automation|Run|options|hit
+# A folded mod hides its pages.
+call|HamAuto.Automation|Run|options|fold|ham.auto
+wait|10
+shot|12-folded
+call|HamAuto.Automation|Run|options|hit
+call|HamAuto.Automation|Run|options|fold|ham.auto
+# The button of the page closes the settings and opens the ability window.
+call|HamAuto.Automation|Run|options|press|button:어빌리티 창 열기
+wait|30
+call|HamAuto.Automation|Run|expect-ui|top=AbilityWindow
+close-layer
+wait|20
+# The window opens again on the page it showed last, and closes as a window of the game does.
+call|HamAuto.Automation|Run|options|open
+wait|20
+call|HamAuto.Automation|Run|options|expect|page=ham.abilitywindow/general
+close-layer
+wait|20
+call|HamAuto.Automation|Run|options|expect|open=False
+# Elin Kit: its key row asks with the key dialog of the game's input settings (F14 here), the reset gives the
+# key back to the kit's own choice, and its button closes the settings and opens the kit.
+call|HamAuto.Automation|Run|options|open|ham.elinkit
+wait|20
+shot|13-elin-kit
+call|HamAuto.Automation|Run|options|hit
+call|HamAuto.Automation|Run|options|press|key:Elin Kit 열기
+wait|30
+call|HamAuto.Automation|Run|expect-ui|top=Dialog
+key|125
+wait|20
+assert-binding|F14
+call|HamAuto.Automation|Run|options|expect-row|key:Elin Kit 열기|F14
+call|HamAuto.Automation|Run|options|reset
+call|HamAuto.Automation|Run|options|rows
+call|HamAuto.Automation|Run|options|press|button:Elin Kit 열기
+wait|30
+call|HamAuto.Automation|Run|options|expect|open=False
+assert-kit-visible|1

@@ -1,6 +1,6 @@
 # Architecture
 
-The mod is a single BepInEx plugin, the partial class `ElinDevTools.Lab`. Files group responsibilities but share state on one instance. Unity IMGUI draws the editor in `OnGUI`.
+The mod is a single BepInEx plugin, the partial class `HamElinKit.Lab`. The namespace is the folder name, as in every mod; the assembly and the package folder are still `ElinDevTools`, the mod's first name, because players have them installed. Files group responsibilities but share state on one instance. Unity IMGUI draws the editor in `OnGUI`.
 
 ## Registration
 
@@ -67,7 +67,7 @@ Selecting an entity or tile updates `TargetPoint` and `TargetCard`. `SceneTick` 
 
 ## Input ownership
 
-Esc calls `HotItemContext.Show("system", …)` from `AM_BaseGameMode`. When `UIContextMenuManager.Create` returns the system menu, the mod adds Elin Kit to its `Ham` submenu. Every Ham mod puts its entry there through `shared/HamMenu`, which finds the submenu by its label and makes it when no other mod has. After `ContentConfigInput.OnInstantiate` builds the default binding list, the mod adds its row under Menu. This row and the mod's settings use the same `Dialog.Keymap` dialog and BepInEx preferences.
+Esc calls `HotItemContext.Show("system", …)` from `AM_BaseGameMode`. When `UIContextMenuManager.Create` returns the system menu, the mod adds Elin Kit to its `Ham` submenu. Every Ham mod puts its entry there through `shared/HamMenu`, which finds the submenu by its label and makes it when no other mod has. The same hook calls `HamOptions.Door` for the entry of the settings window the Ham mods share, where the kit has a page with a button that opens it and a row for its shortcut (`RegisterOptions` in `Input.cs`, with `shared/HamOptions`). After `ContentConfigInput.OnInstantiate` builds the default binding list, the mod adds its row under Menu. That row, the row in the settings window and the mod's own settings use the same `Dialog.Keymap` dialog (`PickBinding`) and BepInEx preferences, so a key that is taken is refused in all three.
 
 `TickInput` in `Input.cs` decides ownership each frame.
 
@@ -85,7 +85,7 @@ Esc calls `HotItemContext.Show("system", …)` from `AM_BaseGameMode`. When `UIC
 - `CanWrite` requires a verified clone or explicit permission to modify the original in the current session.
 - `RequestWrite` opens `OpenWriteGate` when permission is missing. It discards the pending action because changing worlds invalidates captured entities and coordinates.
 - `CreateSandbox` captures the in-memory world with `SandboxSnapshot.Capture`, validates it, publishes it as an `elinlab_<guid>` slot and opens it. The initial state and current checkpoint live separately under `ElinDevTools/sandboxes/<id>`.
-- While a clone is active, `SandboxGuard` redirects save and temporary paths to it. It blocks deletion of other slots, cloud preparation, preference writes, Steam achievements and online posts.
+- While a clone is active, `SandboxGuard` redirects save and temporary paths to it. It blocks deletion of the clone's slot, a backup of that slot by anything but the clone itself, cloud preparation, preference writes, Steam achievements and online posts. The other saves stay with the game's load menu, which remains usable: deleting one there, restoring its backup and the backup the game makes of a save from an older version work as without a clone. Blocking those left a restored backup merged over newer files.
 - If any isolation hook fails to install, the guard removes the group, sets `InstallError` and refuses cloning.
 
 ## Persistent data

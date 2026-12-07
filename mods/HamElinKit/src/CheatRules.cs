@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Rule switches the game itself reads from CoreDebug (EClass.debug). They live on the core
     // object, not in the save, so they would stay on after loading another save. The kit remembers
     // which ones it turned on and turns them off again whenever the game object changes.
@@ -134,7 +134,18 @@ namespace ElinDevTools {
             },new Arg("기록 종류","logCombat","","cheat.logs"),new Arg("켜기","1").Bool());
         }
 
-        // Called when the game object changes (load, title screen, sandbox clone or restore).
+        // Prefix of Game.Kill. Game.Load closes the old world and reads the next one inside one frame,
+        // and while it loads the game itself applies allRecipe (CoreDebug.OnLoad), revealMap
+        // (Zone.Activate) and autoIdentify to the save being opened. Update sees the new game object
+        // a frame too late, so the switches go off the moment a world starts to close.
+        static void ResetRulesOnKill() {
+            if(!Instance)return;
+            try { Instance.ResetKitRules(); }
+            catch(Exception ex) { Instance.Logger.LogWarning("Rule switch reset failed: "+ex.GetBaseException().Message); }
+        }
+
+        // Called when a world closes, and again from Update when the game object changes (load, title
+        // screen, sandbox clone or restore) in case the hook above is missing after a game update.
         void ResetKitRules() {
             var debug=DebugCore;
             int turned=0;

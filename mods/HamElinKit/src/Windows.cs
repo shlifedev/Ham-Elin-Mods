@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Tool windows. A selected page shows in the Inspector, with its purpose-built view if it has one.
     // On request, any page that is not a bottom-dock tab also floats in its own closable window, so several
     // pages stay visible at once. A window closes with Esc while it has focus. A page with a purpose-built window draws that

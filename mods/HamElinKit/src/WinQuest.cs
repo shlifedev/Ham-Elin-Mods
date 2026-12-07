@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Quest journal window of the world.quest page. Three views share one master-detail layout:
     // the running quests, the requests offered on the board of the current zone, and the game's
     // quest table. The lists are read from the game for display only; every change runs one of the

@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace ElinDevTools
+namespace HamElinKit
 {
     public sealed partial class Lab
     {
@@ -47,7 +47,7 @@ namespace ElinDevTools
             Cmd(people, "ct.actor.race", "종족 변경", "신체 부위와 종족 보정을 다시 적용합니다.", true, a =>
             {
                 var c = CtActor(a[0]); if (!EClass.sources.races.map.ContainsKey(a[1])) throw CtError("종족을 선택하세요.");
-                string old = c.race.GetName(); if (c.race.id != a[1]) { c.ChangeRace(a[1]); c.Refresh(); }
+                string old = c.race.GetName(); if (c.race.id != a[1]) { CtChangeRace(c, a[1]); c.Refresh(); }
                 return CtLabel(c) + " · " + old + " → " + c.race.GetName();
             }, CtActorArg(), new Arg("새 종족", "", "", "ct.races"));
             Cmd(people, "ct.actor.heal", "완전 회복", "HP, MP, 스태미나를 채우고 게임의 완전 회복 효과를 적용합니다.", true, a =>
@@ -59,7 +59,8 @@ namespace ElinDevTools
             {
                 var c = CtActor(a[0]); var r = CtElement(a[1]);
                 if (!r.isAttribute && !r.isSkill) throw CtError("능력치 또는 기술 항목을 선택하세요.");
-                int value = CtInt(a[2], "새 기본값", 0, 9999); int old = c.elements.GetElement(r.id)?.vBase ?? 0;
+                // A curse or a mutation can leave the base below zero; stepping up from there stays allowed.
+                int old = c.elements.GetElement(r.id)?.vBase ?? 0; int value = CtInt(a[2], "새 기본값", Math.Min(0, old), 9999);
                 c.elements.ModBase(r.id, value - old); c.Refresh();
                 return CtLabel(c) + " · " + r.GetName() + " 기본값 " + old + " → " + value + " · 최종값 " + c.Evalue(r.id);
             }, CtActorArg(), new Arg("능력치·기술", "STR", "", "ct.skills"), new Arg("새 기본값", "20"));
@@ -144,6 +145,24 @@ namespace ElinDevTools
                 var c = CtNpc(a[0]); if (!c.IsPCParty) c.MakeAlly();
                 return CtLabel(c) + " · " + (c.IsPCParty ? "동행 중" : "미가입");
             }, CtActorArg());
+        }
+
+        // The player has two body parts of its own behind the race's: the light (45) and the tool
+        // belt (44). The game's race change takes them off first so that they stay last, puts the
+        // belt back on and rebuilds the equipment widget; an open inventory would show the old body.
+        static void CtChangeRace(Chara c, string id)
+        {
+            if (!c.IsPC) { c.ChangeRace(id); return; }
+            var body = c.body;
+            Thing belt = body.GetEquippedThing(44), light = body.GetEquippedThing(45);
+            body.RemoveBodyPart(45); body.RemoveBodyPart(44);
+            c.ChangeRace(id);
+            if (EClass.ui.IsInventoryOpen) EClass.ui.ToggleInventory();
+            body.AddBodyPart(45); body.AddBodyPart(44);
+            if (belt != null) body.Equip(belt);
+            if (light != null) body.Equip(light);
+            body.RefreshBodyParts();
+            WidgetEquip.OnChangeBodyPart();
         }
 
         Chara CtNpc(string key)

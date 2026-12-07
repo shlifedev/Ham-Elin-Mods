@@ -5,6 +5,19 @@ Player-facing changes to Ham Smart Crafting, newest first, in one section per `<
 ## 1.0
 
 ### Settings
+- The switches moved into the settings window of the Ham mods, which looks like the game's settings. Press **Esc**, open **Ham** and choose its first entry, then **Smart Crafting** on the left. The submenu **Ham > Smart Crafting** is gone.
+
+### Fixes
+- After the mod is removed, a hot bar slot that held Smart Craft becomes a Quick Craft slot. Before, that slot showed **???** and made the character hurt itself when pressed. A save gets the fix the next time you save it with this version, so load and save once before you remove the mod.
+- **Craft** checks the station the window really uses. After a search that found nothing and a click on another station, a recipe could be crafted at a station with no path to it.
+- A search or a sidebar row kept from the last time no longer opens an empty window, in which **Craft** did nothing.
+- Among the stations that make a recipe, one that has run out of fuel gives way to one that still has some.
+- Stations that only work when installed, such as the incubator in your own base, are listed under **Processors**.
+- Processing does not start its first round either when that round could bring stamina below zero. Before, only the repetition stopped, so one round could still cost HP.
+- When a failed dish sets a station on fire away from your character, the log names the station. A station that was destroyed refuses to craft and says so, instead of doing nothing.
+- Typing in the search box does less work on maps with many recipes.
+
+### Settings
 - The switches of the mod are in the game's Esc menu under **Ham > Smart Crafting**: craftable first, the question before a batch that could kill the character, and stopping processing before stamina runs out.
 
 ### Smart Craft

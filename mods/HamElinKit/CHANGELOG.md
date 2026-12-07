@@ -4,6 +4,9 @@ Player-facing changes to Elin Kit, newest first, in one section per `<major>.<mi
 
 ## 2.1
 
+### Settings
+- The shortcut can be changed in the settings window of the Ham mods: press **Esc**, open **Ham** and choose its first entry, then **Elin Kit** on the left. The page also has a button that opens the kit. The setting in **Settings → Input** is still there.
+
 ### Esc menu
 - Elin Kit moved into **Ham**, a submenu of the Esc menu that Ham mods share: **Esc → Ham → Elin Kit**.
 
@@ -40,6 +43,23 @@ Player-facing changes to Elin Kit, newest first, in one section per `<major>.<mi
 - **Favorites** are always at the top of the Tools tree. Hover a page or action and click the star at the end of its row, or right-click the row, to add or remove it. Right-click a favorite to move it up or down.
 
 ### Fixes
+- **Invest in a shop once** keeps working on the game's nightly build (EA 23.364), which changed the method the command used to give the investment experience.
+- The rule switches **All recipes**, **Reveal map** and **Auto identify** stayed on while the next save was loading from Esc → Load, so that save learned every recipe or had its map revealed. They now turn off the moment the world closes.
+- A save copy lost its mark in the game's load list after its first save and looked the same as the original. The mark is written again on every save, and it follows the game's language, as the name of the flat test map does.
+- With a save copy open, restoring a backup of another save from the game's load menu mixed the backup into the newer files, and loading a save from an older game version skipped its automatic backup. Both work as in the plain game. Only the copy's own slot stays protected.
+- Enter or a click outside a text field ends typing, and closing the editor or a list hands the keyboard back. The editor could keep the keyboard after a field was gone, which blocked the keys of other mods.
+- Delete reported success for companions and base residents, which the game does not remove. It now says so.
+- The policy switch follows the game's rules: policies that exclude each other, tax-free land in three bases at most, and faction-wide policies that change in every base at once.
+- Completing an escort request lets the escorted character go, as the game does.
+- Changing the player's race keeps the light and tool belt slots in their place and refreshes the equipment bar.
+- Guild contribution no longer promises an automatic promotion. You are promoted by talking to the guild master.
+- **+** on a negative attribute or skill steps up instead of showing an error.
+- Casting for the player without enough MP is refused with the amounts. It could open the game's warning, report a refusal and still cast.
+- Dropping an item at your feet from Bags and equipment keeps the bag you were looking at.
+- An item the game never lets you put down, such as a punish ball, cannot be moved out of its carrier's bags.
+- Adding base experience while the policy that stops growth is active says why nothing changes.
+- Character pictures in tables were rebuilt on every draw, which cost memory with mods that add their own character sprites.
+- A tool window that fails every time it is drawn is closed after a few tries. It used to blank the editor and come back after a restart.
 - Selecting a character with a negative attribute in the Inspector changed it to 0 in the save.
 - Many action names and result lines showed garbled text in languages other than Korean, such as "Strength and strength." for changing a faction relation.
 - Remove from favorites and the favorites hint showed wrong text in every language other than Korean.

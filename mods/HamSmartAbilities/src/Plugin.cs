@@ -2,17 +2,20 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx;
+using HamShared;
 using HarmonyLib;
 using UnityEngine;
 
 namespace HamSmartAbilities {
-    // Entry point. Registers the "Smart Craft" ability and the hooks that extend the crafting windows.
+    // Entry point. Registers the "Smart Craft" ability and the hooks that extend the game's windows.
     // Every hook is optional: a failed patch is recorded and the rest of the mod keeps working.
     [BepInPlugin(Id, "Ham Smart Crafting", BuildInfo.ModVersion)]
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.smartabilities";
         internal static Plugin Instance;
-        internal static readonly List<string> HookFailures = new List<string>();
+        // "Type.method" of every patch that failed. The helpers below are the mod's names for the
+        // shared ones in shared/HamCore.
+        internal static List<string> HookFailures { get { return HamHooks.Failures; } }
         internal static string DataDir => Path.Combine(CorePath.RootData, "HamSmartAbilities");
         internal BepInEx.Configuration.ConfigEntry<bool> CraftableFirst, ConfirmLethal, StopBeforeExhaustion;
         internal BepInEx.Configuration.ConfigEntry<string> Favorites;
@@ -23,14 +26,19 @@ namespace HamSmartAbilities {
             Instance = this;
             CraftableFirst = Config.Bind("General", "CraftableFirst", true, "List recipes that can be made right now first and group the rest at the bottom.");
             ConfirmLethal = Config.Bind("General", "ConfirmLethalCraft", true, "Ask before starting a batch that could kill the character through exhaustion.");
-            StopBeforeExhaustion = Config.Bind("General", "StopProcessingBeforeExhaustion", true, "Stop repeated processing (sawmill, spinner, ...) before stamina drops below zero.");
+            StopBeforeExhaustion = Config.Bind("General", "StopProcessingBeforeExhaustion", true, "Do not start or repeat processing (sawmill, spinner, ...) that could bring stamina below zero.");
             Favorites = Config.Bind("General", "Favorites", "", "Starred sidebar rows, separated by commas, such as st:workbench,pr:sawmill,cat:meal.");
             harmony = new Harmony(Id);
+            // A save file never holds the mod's ability as a hot bar slot; see HamAbilitySlots.
+            HamAbilitySlots.Use(SmartAbility.OwnAliasKey, SmartAbility.Alias);
             Subscribe("elin.source.imported", SmartAbility.Register);
             Subscribe("elin.source.lang_set", SmartAbility.ApplyNames);
+            Subscribe("elin.game.pre_save", HamAbilitySlots.Hide);
+            Subscribe("elin.game.post_save", () => HamAbilitySlots.Restore(false));
             Guard("ability", SmartAbility.Register);
             Hooks.Install(this);
-            Logger.LogInfo("READY  version=" + BuildInfo.ModVersion + "  built-for=" + BuildInfo.GameVersionText + "  failed-hooks=" + HookFailures.Count);
+            Guard("settings page", () => Hooks.RegisterOptions(this));
+            HamMod.Ready();
         }
 
         void Subscribe(string eventId, Action handler) {
@@ -38,27 +46,14 @@ namespace HamSmartAbilities {
             Guard("subscribe " + eventId, () => BaseModManager.SubscribeEvent(eventId, guarded));
         }
 
-        internal static void Guard(string what, Action action) {
-            try { action(); }
-            catch (Exception e) { Warn(what + " failed: " + e); }
-        }
+        internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
+        internal static void Warn(string text) { HamLog.Warn(text); }
+        internal static void Note(string text) { HamLog.Note(text); }
 
-        internal static void Warn(string text) { if (Instance) Instance.Logger.LogWarning(text); }
-        internal static void Note(string text) { if (Instance) Instance.Logger.LogInfo(text); }
-
-        // Patches one game method. Names used here are listed in touchpoints.json.
+        // Patches one game method with static methods of Hooks. Names used here are listed in
+        // touchpoints.json.
         internal void Hook(Type type, string method, string prefix = null, string postfix = null, Type[] args = null, bool getter = false) {
-            string name = type.Name + "." + method;
-            try {
-                var target = getter ? AccessTools.PropertyGetter(type, method) : AccessTools.Method(type, method, args);
-                if (target == null) throw new MissingMethodException(name);
-                harmony.Patch(target,
-                    prefix == null ? null : new HarmonyMethod(typeof(Hooks), prefix),
-                    postfix == null ? null : new HarmonyMethod(typeof(Hooks), postfix));
-            } catch (Exception e) {
-                HookFailures.Add(name);
-                Logger.LogWarning("Hook failed: " + name + "  " + e.Message);
-            }
+            HamHooks.Patch(harmony, type, method, typeof(Hooks), prefix, postfix, args: args, getter: getter);
         }
 
         void Update() {
@@ -67,6 +62,10 @@ namespace HamSmartAbilities {
             if (!ReferenceEquals(grantedGame, EClass.game) && EClass.pc != null) {
                 grantedGame = EClass.game;
                 Guard("grant", SmartAbility.Grant);
+                Guard("hot bar", () => HamAbilitySlots.Restore(true));
+            } else if (HamAbilitySlots.Hidden) {
+                // The game does not say that a save is done when the save failed.
+                Guard("hot bar", () => HamAbilitySlots.Restore(false));
             }
             SmartCraft.Tick();
         }

@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Console, source-table browser and the settings page.
     public sealed partial class Lab {
         string tableId="",rowFilter="",consoleFilter="";
@@ -32,9 +32,7 @@ namespace ElinDevTools {
             var lines=new List<string>();int problems=0;
             void Bad(string text){problems++;lines.Add("[문제] "+text);}
             void Ok(string text){lines.Add("[정상] "+text);}
-            string running="";
-            try { running=typeof(EClass).Assembly.ManifestModule.ModuleVersionId.ToString(); } catch(Exception) { }
-            if(string.Equals(running,BuildInfo.GameMvid,StringComparison.OrdinalIgnoreCase))Ok("게임 빌드 일치 · "+BuildInfo.GameVersionText+" · 도구 빌드 "+BuildInfo.BuiltAt);
+            if(HamShared.HamMod.BuiltForRunningGame)Ok("게임 빌드 일치 · "+BuildInfo.GameVersionText+" · 도구 빌드 "+BuildInfo.BuiltAt);
             else Bad("게임 빌드 불일치 · 도구는 "+BuildInfo.GameVersionText+" 기준, 지금 게임은 "+EClass.core.version.GetText());
             if(patchProblems.Count==0)Ok("입력 연결 "+patchCount+"곳");
             else foreach(string p in patchProblems)Bad("입력 연결 실패 · "+p);

@@ -1,12 +1,13 @@
 using System;
-using System.Reflection;
+using HamShared;
 using UnityEngine;
 
 namespace HamSmartAbilities {
     // The ability the player uses to open the Smart Craft window.
     public class ActSmartCraft : Ability {
         public override bool Perform() {
-            SmartCraft.Open();
+            // A failure while the window is built must not reach the game's ability code.
+            Plugin.Guard("smart craft", SmartCraft.Open);
             return false;
         }
     }
@@ -16,27 +17,17 @@ namespace HamSmartAbilities {
     internal static class SmartAbility {
         internal const int ElementId = 961201;
         internal const string Alias = "ActSmartCraft";
-        const int QuickCraftId = 6012;
+        // The key in Card.mapStr under which a hot bar slot keeps the alias while the game writes a
+        // save (HamAbilitySlots in shared/HamAbility). Stored in saves; never change it.
+        internal const int OwnAliasKey = 961200;
         const string IconSheet = "Media/Graphics/Icon/Element/icon_ability";
 
         internal static void Register() {
             var elements = EClass.sources ? EClass.sources.elements : null;
             if (elements == null || elements.rows == null || elements.map == null) return;
-            if (!elements.map.TryGetValue(QuickCraftId, out var origin)) return;
+            if (!elements.map.TryGetValue(HamAbility.QuickCraftId, out var origin)) return;
             ClassCache.caches.dict[Alias] = () => new ActSmartCraft();
-            if (!elements.map.TryGetValue(ElementId, out var row)) {
-                row = new SourceElement.Row();
-                foreach (FieldInfo field in typeof(SourceElement.Row).GetFields(BindingFlags.Instance | BindingFlags.Public))
-                    field.SetValue(row, field.GetValue(origin));
-                row.id = ElementId;
-                row.alias = Alias;
-                row.type = Alias;
-                row.sort = origin.sort + 1;
-                elements.rows.Add(row);
-                elements.map[ElementId] = row;
-                elements.alias[Alias] = row;
-                Plugin.Note("Ability registered: " + Alias + " (" + ElementId + ")");
-            }
+            var row = HamAbility.CloneRow(origin, ElementId, Alias, 1);
             ApplyNames();
             ACT.dict[Alias] = ACT.Create(row);
             var icon = SpriteSheet.Get(IconSheet, origin.alias);
@@ -44,11 +35,10 @@ namespace HamSmartAbilities {
         }
 
         // A red copy of the Quick Craft icon, so the two abilities can be told apart in the list and on the hot bar.
-        // The icon sheet is not readable, so the pixels come through a render texture.
         internal static Sprite RedIcon(Sprite source) {
             try {
                 Texture2D sheet = source.texture;
-                var copy = Pixels(source);
+                var copy = HamAbility.Pixels(source);
                 int width = copy.width, height = copy.height;
                 var pixels = copy.GetPixels32();
                 for (int i = 0; i < pixels.Length; i++) pixels[i] = Redden(pixels[i]);
@@ -66,22 +56,6 @@ namespace HamSmartAbilities {
                 Plugin.Warn("Ability icon: " + e.Message);
                 return null;
             }
-        }
-
-        // A readable copy of the part of the sheet that the sprite shows.
-        internal static Texture2D Pixels(Sprite source) {
-            Texture2D sheet = source.texture;
-            Rect rect = source.textureRect;
-            var target = RenderTexture.GetTemporary(sheet.width, sheet.height, 0, RenderTextureFormat.ARGB32);
-            var previous = RenderTexture.active;
-            Graphics.Blit(sheet, target);
-            RenderTexture.active = target;
-            var copy = new Texture2D((int)rect.width, (int)rect.height, TextureFormat.RGBA32, false);
-            copy.ReadPixels(new Rect(rect.x, rect.y, rect.width, rect.height), 0, 0);
-            copy.Apply();
-            RenderTexture.active = previous;
-            RenderTexture.ReleaseTemporary(target);
-            return copy;
         }
 
         // Turns the stone behind the hammer red and keeps its shading. The cool steel of the hammer head
@@ -106,10 +80,6 @@ namespace HamSmartAbilities {
             row.detail = SmartText.T("맵에 있는 모든 설비의 제조법을 한 화면에 모아 크래프트한다.");
         }
 
-        internal static void Grant() {
-            if (EClass.pc == null || EClass.pc.elements == null) return;
-            if (EClass.sources.elements.map.ContainsKey(ElementId) && !EClass.pc.elements.Has(ElementId))
-                EClass.pc.elements.SetBase(ElementId, 1);
-        }
+        internal static void Grant() { HamAbility.Grant(ElementId); }
     }
 }

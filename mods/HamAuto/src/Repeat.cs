@@ -84,7 +84,10 @@ namespace HamAuto {
             var ai = pc.ai;
             if (ReferenceEquals(ai, seen)) return;
             seen = ai;
-            if (ai == null || !ai.IsRunning || !Armed()) return;
+            if (ai == null || !ai.IsRunning) return;
+            if (Guard(ai) || !Armed()) return;
+            var animals = AnimalJob.From(ai);
+            if (animals != null) { Auto.Start(animals); return; }
             var key = Targets.Describe(ai);
             if (key == null) return;
             var first = (TaskPoint)ai;
@@ -92,8 +95,20 @@ namespace HamAuto {
             Auto.Start(new WorkJob {
                 Key = key, Pick = (map, x, z) => Targets.Candidate(key, map, x, z), Act = first.Name, Name = key.Name,
                 X0 = first.pos.x - range, Z0 = first.pos.z - range, X1 = first.pos.x + range, Z1 = first.pos.z + range,
-                Target = first.pos.Copy(), Current = first, Tool = pc.Tool, Hp = pc.hp
+                Target = first.pos.Copy(), Current = first, Tool = pc.Tool
             });
+        }
+
+        // An act the game repeats by itself gets a job that watches it, whatever the repeat key
+        // does: fishing its own, the others one that only knows the stamina line. A player who
+        // starts such an act below the line has decided to, and is left alone.
+        static bool Guard(AIAct ai) {
+            var plugin = Plugin.Instance;
+            var fishing = ai as AI_Fish;
+            if (fishing != null && fishing.pos != null && plugin.FishingContinue.Value) { Auto.Start(new FishJob(fishing)); return true; }
+            if (!WatchJob.Covers(ai)) return false;
+            if (plugin.GuardGameActs.Value && plugin.StopStaminaPercent.Value > 0 && !Safety.LowStamina()) Auto.Start(new WatchJob(ai));
+            return true;
         }
     }
 }

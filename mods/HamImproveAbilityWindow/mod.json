@@ -7,5 +7,5 @@
   "packageFolder": "HamImproveAbilityWindow",
   "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
   "workshopItemId": "3851777432",
-  "shared": ["HamMenu"]
+  "shared": ["HamMenu", "HamCore", "HamOptions"]
 }

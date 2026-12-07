@@ -154,7 +154,8 @@ namespace HamImproveAbilityWindow {
             search.lineType = InputField.LineType.SingleLine;
             search.caretColor = Ui.Ink; search.customCaretColor = true;
             search.selectionColor = Brown(.3f);
-            search.onValueChanged.AddListener(value => Plugin.Guard("search", () => SetQuery(value)));
+            search.onValueChanged.AddListener(value => Plugin.Guard("search", () => SearchChanged(value)));
+            search.onEndEdit.AddListener(value => Plugin.Guard("search end", SearchEnded));
 
             var grid = Ui.PaperButton(window, Tr.T("아이콘"), 13, () => SetView(false), out gridLabel);
             ((RectTransform)grid.transform).At(Margin + leftWidth - 2 * ViewButton - 4, Top, ViewButton, 30);
@@ -187,7 +188,9 @@ namespace HamImproveAbilityWindow {
             SizeCards(size);
             if (iconSlider) iconSlider.SetValueWithoutNotify(iconSize / IconStep);
             if (iconSize == before) return;
-            Plugin.Instance.IconSize.Value = (int)iconSize;
+            // Kept in the config entry when the window closes (OnKill): BepInEx writes the file on
+            // every change of an entry, and the slider changes the size many times in one drag.
+            sizeChanged = true;
             if (!rowsView) Redraw(false);
         }
 
@@ -252,6 +255,7 @@ namespace HamImproveAbilityWindow {
         internal void Redraw(bool resetScroll) {
             float scroll = listContent ? listContent.anchoredPosition.y : 0;
             Filter();
+            stepColumn = -1;
             DrawCounts();
             DrawTabs();
             gridLabel.color = rowsView ? Ui.Dim : Ui.Heading;
@@ -276,10 +280,12 @@ namespace HamImproveAbilityWindow {
             listContent.sizeDelta = new Vector2(0, layY);
             float limit = Mathf.Max(0, layY - listArea.rect.height);
             listContent.anchoredPosition = new Vector2(0, resetScroll ? 0 : Mathf.Clamp(scroll, 0, limit));
-            ShowDetail();
             // The selection stays in view after a change of view, sort or hot bar slot.
             Reveal(selected);
             ShowLines();
+            // After the list: the detail panel runs the ability's own description code, and a
+            // failure there must not leave the list empty.
+            ShowDetail();
         }
 
         void AddLine(float lineHeight, int first, int count, Action<RectTransform> draw) {
@@ -639,18 +645,7 @@ namespace HamImproveAbilityWindow {
             Ui.Clear(chips);
             if (note) {
                 if (entry == null) { note.Clear(); note.Build(); }
-                else {
-                    var pc = EClass.pc;
-                    entry.Element.WriteNote(note, pc.elements, n => entry.Element._WriteNote(n, pc, entry.Act));
-                    // The header above already shows the icon and name; drop the note's own copy and the gap under it.
-                    var lines = note.target ? note.target : (RectTransform)note.transform;
-                    var header = lines.Find("HeaderAbility(Clone)");
-                    if (header) {
-                        int next = header.GetSiblingIndex() + 1;
-                        if (next < lines.childCount && lines.GetChild(next).name == "Space(Clone)") lines.GetChild(next).gameObject.SetActive(false);
-                        header.gameObject.SetActive(false);
-                    }
-                }
+                else WriteNote(entry);
             } else if (noteFallback) {
                 noteFallback.text = entry == null ? "" : entry.Row.GetDetail();
             }
@@ -702,6 +697,36 @@ namespace HamImproveAbilityWindow {
             favLabel.color = favorite ? Ui.Star : Ui.Heading;
         }
 
+        // The game's description of the ability, as its examine window writes it. The writer runs
+        // code of the ability, which may be a mod's. When it throws, the note shows the plain
+        // description text and the rest of the window is drawn as usual.
+        void WriteNote(Entry entry) {
+            var pc = EClass.pc;
+            // UINote.Clear swaps the skin for the note and Build puts it back; a throw in between skips Build.
+            var skin = SkinManager.tempSkin;
+            try {
+                entry.Element.WriteNote(note, pc.elements, n => entry.Element._WriteNote(n, pc, entry.Act));
+            } catch (Exception e) {
+                SkinManager.tempSkin = skin;
+                Plugin.Warn("Description of " + entry.Alias + " failed: " + e);
+                Plugin.Guard("plain description", () => {
+                    string detail = entry.Row.GetDetail();
+                    note.Clear();
+                    if (!string.IsNullOrEmpty(detail)) note.AddText("NoteText_flavor_element", detail);
+                    note.Build();
+                });
+                return;
+            }
+            // The header above already shows the icon and name; drop the note's own copy and the gap under it.
+            var lines = note.target ? note.target : (RectTransform)note.transform;
+            var header = lines.Find("HeaderAbility(Clone)");
+            if (header) {
+                int next = header.GetSiblingIndex() + 1;
+                if (next < lines.childCount && lines.GetChild(next).name == "Space(Clone)") lines.GetChild(next).gameObject.SetActive(false);
+                header.gameObject.SetActive(false);
+            }
+        }
+
         // One of three figures under the header: a small label over a large value.
         void Chip(int index, string label, string value, Color color) {
             const float gap = 6;
@@ -718,6 +743,8 @@ namespace HamImproveAbilityWindow {
         internal string StatusText => status ? status.text : "";
         internal InputField SearchField => search;
         internal void RevealSelected() { if (selected != null) Reveal(selected); }
+        // The number of rows that hold abilities: rows of cards, or rows of the list.
+        internal int RowCount { get { int rows = 0; foreach (var line in lines) if (line.Count > 0) rows++; return rows; } }
 
         void Say(string text, bool bad) {
             if (!status) return;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Theme, textures, styles and drawing primitives. Every metric goes through S() so the
     // interface stays pixel-sharp at any scale instead of stretching the GUI matrix.
     public sealed partial class Lab {
@@ -396,12 +396,21 @@ namespace ElinDevTools {
             return value;
         }
 
-        // ── search field ──
+        // ── text fields ──
+        // A plain text field. It gets a control name so the editor knows when it has the keyboard (FieldDrawn).
+        string TextBox(Rect r,string value,int limit) {
+            string name="lab.text."+GUIUtility.GetControlID(FocusType.Passive);
+            UnityEngine.GUI.SetNextControlName(name);
+            string next=UnityEngine.GUI.TextField(r,value??"",limit,sField);
+            FieldDrawn(name);
+            return next;
+        }
         string SearchField(Rect r,string value,string hint,string name) {
             float pad=hasIcons?S(18):S(5);
             var style=new GUIStyle(sField){padding=new RectOffset((int)pad,(int)S(16),sField.padding.top,sField.padding.bottom),fixedHeight=r.height};
             UnityEngine.GUI.SetNextControlName(name);
             string next=UnityEngine.GUI.TextField(r,value??"",80,style);
+            FieldDrawn(name);
             Glyph(new Rect(r.x+S(2),r.y,S(16),r.height),IcSearch,kDim);
             if(string.IsNullOrEmpty(next)) {
                 if(UnityEngine.GUI.GetNameOfFocusedControl()!=name||string.IsNullOrEmpty(Input.compositionString))

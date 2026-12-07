@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Terrain height brush. One command call equals one 0.1 s tick of the game's build-mode
     // terrain tool (AM_Terrain): flatten, raise or lower every tile in a sphere brush.
     public sealed partial class Lab {

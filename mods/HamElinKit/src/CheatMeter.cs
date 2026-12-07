@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Damage meter. Polls the target once per frame: whatever HP is missing since the last frame is
     // counted as damage, then HP is refilled. The target is kept invulnerable so a single hit cannot
     // kill it between two polls; a hit larger than the remaining HP is clipped to it. Several hits in

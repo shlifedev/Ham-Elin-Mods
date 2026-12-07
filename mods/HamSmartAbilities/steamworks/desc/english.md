@@ -28,6 +28,6 @@ Use every crafting station on the map from one window. The mod adds the **Smart 
 ---
 
 **How to open**: use the Smart Craft ability, next to Quick Craft in the ability list. You can put it on your hot bar too \
-**Settings**: Esc menu → Ham → Smart Crafting \
+**Settings**: Esc menu → Ham → the first entry opens the settings window. Look under Smart Crafting \
 **Languages**: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language) \
 **Tested with**: Elin EA 23.362 Patch 1

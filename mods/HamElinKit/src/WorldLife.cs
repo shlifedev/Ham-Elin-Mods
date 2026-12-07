@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ElinDevTools
+namespace HamElinKit
 {
     public sealed partial class Lab
     {
@@ -184,6 +184,8 @@ namespace ElinDevTools
             {
                 var b = WBranch();
                 if (b.lv >= b.MaxLv) return "이미 최고 레벨입니다.";
+                // FactionBranch.ModExp adds nothing while the stop-growth policy (2515) is active.
+                if (b.policies.IsActive(2515)) throw new InvalidOperationException("거점 성장을 멈추는 정책이 시행 중이라 경험치가 오르지 않습니다.");
                 b.ModExp(WNumber(a[0], "경험치", 1, 100000));
                 return "레벨 " + b.lv + " · 경험치 " + b.exp;
             }, new Arg("경험치", "10"));
@@ -200,8 +202,20 @@ namespace ElinDevTools
             {
                 var b = WBranch(); var p = WFind(b.policies.list, v => v.id.ToString() == a[0], "정책");
                 bool on = WNumber(a[1], "시행 여부", 0, 1) == 1;
-                if (on && !p.active && b.policies.CurrentAP() + p.Cost > b.MaxAP) throw new InvalidOperationException("행정력이 부족합니다.");
-                b.policies.SetActive(p.id, on); b.policies.RefreshEffects(); return p.Name + (on ? " 시행" : " 중지");
+                if (on && !p.active)
+                {
+                    if (b.policies.CurrentAP() + p.Cost > b.MaxAP) throw new InvalidOperationException("행정력이 부족합니다.");
+                    // The rules of the game's own policy board (ContentPolicy): two pairs that exclude
+                    // each other, and tax-free land in at most three bases.
+                    int rival = p.id == 2515 ? 2516 : p.id == 2516 ? 2515 : p.id == 2814 ? 2823 : p.id == 2823 ? 2814 : 0;
+                    if (rival != 0 && b.policies.IsActive(rival))
+                        throw new InvalidOperationException("함께 시행할 수 없는 정책이 시행 중입니다: " + b.policies.list.First(v => v.id == rival && v.active).Name);
+                    if (p.id == 2514 && EClass.pc.faction.CountTaxFreeLand() >= 3) throw new InvalidOperationException("이 정책은 거점 세 곳까지만 시행할 수 있습니다.");
+                }
+                b.policies.SetActive(p.id, on);
+                // These five apply to the whole faction; the game switches them in every base at once.
+                if (p.id == 2705 || p.id == 2708 || p.id == 2710 || p.id == 2711 || p.id == 2712) EClass.pc.faction.SetGlobalPolicyActive(p.id, on);
+                b.policies.RefreshEffects(); return p.Name + (on ? " 시행" : " 중지");
             }, new Arg("정책 ID", "", "", "world.policies"), new Arg("시행 1 / 중지 0", "1"));
             Cmd(WCivic, "world.civic.research", "연구 실행", "거점의 지식을 지불하고 선택한 연구를 한 단계 완료합니다.", true, a =>
             {
@@ -233,7 +247,10 @@ namespace ElinDevTools
                 int cost = CalcMoney.InvestShop(EClass.pc, c);
                 if (cost < 0 || EClass.pc.GetCurrency() < cost) throw new InvalidOperationException("소지금 부족 · 필요 " + cost);
                 EClass.pc.ModCurrency(-cost); c.c_invest++; EClass._zone.ModInfluence(1);
-                EClass.pc.ModExp(292, 50 + c.c_invest * 20); Guild.Merchant.AddContribution(5 + c.c_invest);
+                // Through the element container, not Card.ModExp: the game changed that method's
+                // amount from int to float in EA 23.364, and a DLL built for one does not find
+                // the other. Card.ModExp only forwards to this call, which is the same in both.
+                EClass.pc.elements.ModExp(292, 50 + c.c_invest * 20); Guild.Merchant.AddContribution(5 + c.c_invest);
                 return c.Name + " · 지출 " + cost + " · 투자 " + c.c_invest + " · 레벨 " + c.trait.ShopLv;
             }, shopArg);
             Cmd(WTrade, "world.trade.region", "지역 경제 검사", "지역의 영향력과 발전도입니다.", false, a =>
@@ -263,7 +280,7 @@ namespace ElinDevTools
                     throw new ArgumentException("관계 수치의 범위를 벗어납니다.");
                 f.ModRelation(n); return f.Name + " · 우호도 " + f.relation.affinity;
             }, factionArg, new Arg("증감량", "10"));
-            Cmd(WFaction, "world.faction.contribution", "길드 기여도 추가", "가입한 길드의 승급 규칙을 적용합니다.", true, a =>
+            Cmd(WFaction, "world.faction.contribution", "길드 기여도 추가", "가입한 길드의 기여도를 올립니다. 승급은 길드 마스터와 대화해야 이루어집니다.", true, a =>
             {
                 var f = WFind(EClass.game.factions.dictAll.Values, v => v.id == a[0], "길드");
                 if (!(f is Guild) || f.relation.type != FactionRelation.RelationType.Member) throw new InvalidOperationException("가입한 길드를 선택하세요.");

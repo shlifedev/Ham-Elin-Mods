@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Bags and equipment window for content.inventory. The owner (player, selected character or
     // selected tile) is a segmented switch; its things are a thumbnail grid with a breadcrumb into
     // containers, and characters get an equipment strip. Clicking an item selects it, so the
@@ -413,7 +413,8 @@ namespace ElinDevTools {
             var keep=pickedPoint;var card=pickedCard;
             SetTarget(EClass.pc.pos,null);
             inventoryActed=true;
-            if(!Do("ct.inv.move",key,"ground",count)){pickedPoint=keep;pickedCard=card;}
+            Do("ct.inv.move",key,"ground",count);
+            pickedPoint=keep;pickedCard=card;
             inventoryDirty=true;inventoryCountFor=null;
         }
         void InventoryContainerMenu(Thing t,string count) {

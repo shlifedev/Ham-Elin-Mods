@@ -1,0 +1,9 @@
+{
+  "title": "Ham Smart",
+  "subtitle": "Training",
+  "capture": "capture.png",
+  "crop": {"x": 374, "y": -234, "width": 1372},
+  "veil": true,
+  "figure": "figure.png",
+  "chips": ["Every trainer", "One window", "Train anywhere"]
+}

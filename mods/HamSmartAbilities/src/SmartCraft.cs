@@ -30,6 +30,9 @@ namespace HamSmartAbilities {
         static readonly List<string> backStack = new List<string>();
         static Dictionary<string, Station> processed = new Dictionary<string, Station>(StringComparer.Ordinal);
         static readonly Recipe separator = new Recipe();
+        // The station that came with the picked recipe: the one behind layer.factory. It is kept,
+        // because the list can be refilled without that recipe, and the sidebar would then give it another.
+        static Station picked;
         static int blockedCount;
         static string lastRecipe;
         static TreePanel tree;
@@ -50,6 +53,8 @@ namespace HamSmartAbilities {
             if (Node.StartsWith("pr:") || NodeStation(Node) == null && Node.StartsWith("st:")) Node = "all";
             var layer = EClass.ui.AddLayer<LayerCraft>();
             Layer = layer;
+            picked = null;
+            burning = null;
             layer.factory = null;
             layer.transFuel.SetActive(false);
             layer.list.captureScreen = false;
@@ -61,17 +66,34 @@ namespace HamSmartAbilities {
             };
             layer.list.sortMode = UIList.SortMode.ByLevel;
             Rebuild(lastRecipe);
+            // A search or a sidebar row kept from the last time can leave the list empty, and the
+            // game's window has nothing to show without a recipe. It opens on everything instead.
+            if (layer.recipe == null && (Node != "all" || Search.Length > 0)) {
+                Node = "all";
+                ClearSearch();
+                Rebuild(lastRecipe);
+            }
+        }
+
+        static void ClearSearch() {
+            Search = "";
+            if (tree != null && tree.SearchField) tree.SearchField.SetTextWithoutNotify("");
         }
 
         static void Scan() {
             All = Stations.Scan();
+            // The check before a craft is what refuses a station that cannot be used. Without it
+            // such stations are left out, so their recipes cannot be crafted by hand or through walls.
+            if (Plugin.HookFailures.Contains(Hooks.CraftCheck)) All.RemoveAll(s => !s.Ready);
             processed = Stations.ProcessedProducts(All);
             best.Clear(); sources.Clear(); craftable.Clear(); haystacks.Clear(); Categories.Clear();
-            // The list is sorted ready stations first, so the first owner of a recipe is its best station.
+            // The list is sorted ready stations first, so the first owner of a recipe is its nearest
+            // ready station. A later one takes its place only when the first has run out of fuel and
+            // the later one has some.
             foreach (var station in All) {
                 if (!station.Factory) continue;
                 foreach (var source in station.Sources) {
-                    if (best.ContainsKey(source.id)) continue;
+                    if (best.TryGetValue(source.id, out var known) && (known.Fuelled || !station.Ready || !station.Fuelled)) continue;
                     best[source.id] = station;
                     sources[source.id] = source;
                 }
@@ -130,14 +152,19 @@ namespace HamSmartAbilities {
             var only = Node.StartsWith("st:") ? NodeStation(Node) : null;
             string category = Node.StartsWith("cat:") ? Node.Substring(4) : null;
             string needle = (Search ?? "").Trim().ToLowerInvariant();
+            bool group = CraftableFirst;
             var entries = new List<Entry>();
             foreach (var source in only != null ? (IEnumerable<RecipeSource>)only.Sources : sources.Values) {
                 if (category != null && CategoryOf(source) != category) continue;
+                // Text that is known already is searched before the recipe is made, so typing only
+                // builds the recipes it lists.
+                if (needle.Length > 0 && haystacks.TryGetValue(source.id, out var text) && !text.Contains(needle)) continue;
                 var station = only ?? best[source.id];
                 var recipe = Recipe.Create(source);
                 recipe.BuildIngredientList();
                 if (needle.Length > 0 && !Haystack(recipe).Contains(needle)) continue;
-                bool ok = station.Ready && IsCraftable(recipe);
+                // Whether a recipe can be made right now only decides the grouping.
+                bool ok = !group || station.Ready && IsCraftable(recipe);
                 int sort = recipe.GetSortVal();
                 entries.Add(new Entry { Recipe = recipe, Ok = ok, Sort = sort });
                 stationOf[recipe] = station;
@@ -152,7 +179,6 @@ namespace HamSmartAbilities {
                     }
                 }
             }
-            bool group = CraftableFirst;
             var ordered = entries.OrderBy(e => group && !e.Ok ? 1 : 0).ThenByDescending(e => e.Sort).ToList();
             blockedCount = ordered.Count(e => !e.Ok);
             bool divided = false;
@@ -221,7 +247,8 @@ namespace HamSmartAbilities {
             var layer = Layer;
             if (layer.recipe != null && layer.recipe.source != null) layer.recipe.SaveLastIngredients();
             layer.recipe = recipe;
-            ApplyStation(layer, StationOf(recipe));
+            picked = StationOf(recipe);
+            ApplyStation(layer, picked);
             if (sound) SE.Play("click_recipe");
             layer.RefreshRecipe(first: true);
             EClass.player.recipes.hoveredRecipes.Add(recipe.id);
@@ -248,11 +275,12 @@ namespace HamSmartAbilities {
             });
         }
 
-        static void Rebuild(string selectId) {
+        // sidebar: false when nothing the sidebar shows has changed, as after typing in the search box.
+        static void Rebuild(string selectId, bool sidebar = true) {
             var layer = Layer;
             if (!layer) return;
             layer.list.List();
-            if (tree != null) tree.Refresh();
+            if (sidebar && tree != null) tree.Refresh();
             RefreshHeader();
             Recipe pick = null, first = null;
             foreach (object o in layer.list.objects) {
@@ -276,7 +304,7 @@ namespace HamSmartAbilities {
 
         internal static void SetSearch(string text) {
             Search = text ?? "";
-            if (Layer) Rebuild(Layer.recipe != null ? Layer.recipe.id : null);
+            if (Layer) Rebuild(Layer.recipe != null ? Layer.recipe.id : null, false);
         }
 
         static void ToggleOrder() {

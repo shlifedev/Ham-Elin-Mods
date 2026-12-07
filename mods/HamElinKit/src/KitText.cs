@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
-using Newtonsoft.Json;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Translation is applied at presentation time. Commands, argument inference, saved
     // scenarios and IDs continue to use their original values in every language.
     internal static class KitText {
@@ -17,12 +15,9 @@ namespace ElinDevTools {
         internal static bool SelectLanguage(string gameCode) {
             string code=KitLanguage.Resolve(gameCode).Code;
             if(code==Code)return false;
-            var assembly=typeof(KitText).Assembly;
             messages=null;fragments=null;composed.Clear();
             if(code!="KR") {
-                using(var stream=assembly.GetManifestResourceStream("ElinKit."+code+".json")??assembly.GetManifestResourceStream("ElinKit.EN.json"))
-                using(var reader=new StreamReader(stream,Encoding.UTF8))
-                    messages=JsonConvert.DeserializeObject<Dictionary<string,string>>(reader.ReadToEnd());
+                messages=HamShared.HamText.Read(code)??HamShared.HamText.Read("EN");
                 fragments=messages.Keys.Where(k=>k.Length>0).GroupBy(k=>k[0])
                     .ToDictionary(g=>g.Key,g=>g.OrderByDescending(k=>k.Length).ToArray());
             }

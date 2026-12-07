@@ -2,7 +2,7 @@
 
 Open **Esc → Ham → Elin Kit** while playing. **Ham** is a submenu that Ham mods share. The title and settings screens also have an **Elin Kit** button in the upper-right corner.
 
-**Change the shortcut.** In **Settings → Input**, scroll to **Menu → Elin Kit**, select the binding and press a key. Delete clears it and Esc cancels. **Data & diagnostics → Settings & mods → Change shortcut** opens the same setting from inside the editor.
+**Change the shortcut.** Press **Esc**, open **Ham** and choose its first entry: the settings window of the Ham mods opens. Choose **Elin Kit** on the left, click the button beside **Open Elin Kit** under **Shortcut** and press a key. Delete clears it and Esc cancels. A key that the game or another mod already uses is refused, and the button under the window gives the choice back to the kit, which takes **F9** or the next free key. The page also has a button that opens the kit. The same setting is in the game's **Settings → Input** under **Menu → Elin Kit**, which also works from the title screen, and **Data & diagnostics → Settings & mods → Change shortcut** opens it from inside the editor.
 
 **Change the editor language.** Click the flag and language name immediately left of **×**. Each language appears under its native name. Your choice persists between sessions. Select **Follow game language** in the first row to restore automatic selection. Names supplied by Elin, such as items and regions, follow the game's language.
 
@@ -32,7 +32,7 @@ Drag the divider between columns to change their relative widths. Drag the edge 
 - **Go to flat test map** opens a fresh 41 × 41 dirt map from an ordinary region. **Return to start point** restores the region and tile you entered from. To preserve a building for later experiments, save a sandbox checkpoint while on the test map.
 - The same tab can fully heal the player, add 10,000 orens, explore nearby, advance one hour, clear the weather and display a map summary. Save protection applies to buttons that change the save.
 - **Rule switches** expose in-game developer options for invulnerability, weight limits, eating when full, instant crafting, all recipes, automatic identification, building restrictions, returning from anywhere, instant return, encounters, recruitment and marriage, unlimited interest and full map reveal. The building, exploration and relationship presets enable related switches together. Clicking a fully active preset turns off just its switches. Hover a switch to see what it changes.
-- While switches are active, a yellow badge shows their count in the toolbar. Hover for the list or click to open Cheats. Switches are session-only. Loading a different save or returning from a clone to the original turns off switches enabled by Elin Kit, including invulnerability.
+- While switches are active, a yellow badge shows their count in the toolbar. Hover for the list or click to open Cheats. Switches are session-only. Loading a different save or returning from a clone to the original turns off switches enabled by Elin Kit, including invulnerability. They go off the moment the current world closes, before the next save is read.
 - **Player** can improve hunger, sleepiness, stamina, bladder, hygiene and sanity, and cleanse ether disease and ether mutations. Drag labels or use −/+ to adjust karma, fame and feat points. Negative karma makes the player a criminal. Fame is capped at 5,000 without an adventurer's license. The first increase can trigger a tutorial.
 - **Companions** can fully heal all traveling companions or revive fallen companions without the usual wait or cost. The header shows the number down.
 - **Damage measurement** can summon an immobile hostile dummy near the selected tile or start measuring a selected character. During measurement the target survives and its HP refills every frame. The meter shows total damage, turns, average per turn, peak and last damage. Ending measurement records the result in the console. Multiple hits per frame count together, and damage above remaining HP is capped at that HP.
@@ -52,7 +52,7 @@ Drag the divider between columns to change their relative widths. Drag the edge 
 - **Spells, conditions, effects and sounds.** Double-click an asset to use it on the current target, apply it or play it.
 - **Weather, time and travel.** The corresponding Tools pages have weather buttons, time controls and a destination list at the top.
 
-Right-click a slider to restore its default. Esc closes the popup first, then returns the active tool to Select.
+Right-click a slider to restore its default. Esc closes the popup first, then returns the active tool to Select. In a text field, Enter, Esc or a click outside the field ends typing and gives the keyboard back to the game.
 
 ## Play with the editor open
 
@@ -63,6 +63,8 @@ Keyboard movement and camera controls remain available over the map. Elin handle
 You can inspect an original save and preview display changes. On your first attempt to change save data, choose whether to create a copy or allow direct writes to the original for this session. After choosing, repeat the action.
 
 In a copy, use **Save sandbox** to save or restore a checkpoint or return to the initial clone. To return to the original, load its slot through the game's load menu. The toolbar lock shows whether the original is read-only, writes to the original are allowed, or a sandbox copy is active.
+
+The game's load list shows a copy with a mark in front of its name, **[Test]** in English, and the mark stays after every save. While a copy is open, the game cannot delete the copy's own slot. Other saves in the load menu behave as in the plain game: you can delete them, restore their backups and load them.
 
 ## Tools, scenarios and the console
 

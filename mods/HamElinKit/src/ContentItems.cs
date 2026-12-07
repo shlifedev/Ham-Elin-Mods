@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools
+namespace HamElinKit
 {
     public sealed partial class Lab
     {
@@ -94,6 +94,9 @@ namespace ElinDevTools
                 int n = string.IsNullOrWhiteSpace(a[2]) ? t.Num : CtInt(a[2], "옮길 수량", 1, t.Num);
                 if (t.isEquipped || t.IsInstalled) throw CtError("장착 또는 설치를 먼저 해제하세요.");
                 var dst = a[1] == "ground" ? null : CtOwner(a[1]);
+                // The game never lets such a thing leave its carrier: a punish ball, a tent inside a tent.
+                if (!t.trait.CanBeDropped && (dst == null || (t.GetRootCard() is Chara && dst.GetRootCard() != t.GetRootCard())))
+                    throw CtError("게임에서 내려놓거나 넘길 수 없는 물건입니다.");
                 var p = TargetPoint;
                 if (dst != null)
                 {

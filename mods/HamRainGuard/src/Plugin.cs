@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx;
 using BepInEx.Configuration;
+using HamShared;
 using HarmonyLib;
 
 namespace HamRainGuard {
@@ -12,7 +13,9 @@ namespace HamRainGuard {
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.rainguard";
         internal static Plugin Instance;
-        internal static readonly List<string> HookFailures = new List<string>();
+        // "Type.method" of every patch that failed. The helpers below are the mod's names for the
+        // shared ones in shared/HamCore.
+        internal static List<string> HookFailures { get { return HamHooks.Failures; } }
         internal ConfigEntry<int> Budget, CallsPerFrame;
         Harmony harmony;
 
@@ -26,28 +29,17 @@ namespace HamRainGuard {
                 "runs several updates at once, and more with a higher Time.timeScale (Cheat Engine's speedhack sets it).");
             harmony = new Harmony(Id);
             Hook(typeof(GameUpdater), "Update100ms", prefix: nameof(RainGuard.Before), finalizer: nameof(RainGuard.After));
-            Logger.LogInfo("READY  version=" + BuildInfo.ModVersion + "  built-for=" + BuildInfo.GameVersionText + "  failed-hooks=" + HookFailures.Count);
+            HamMod.Ready();
         }
 
         void Update() { RainGuard.Report(); }
 
-        internal static void Warn(string text) { if (Instance) Instance.Logger.LogWarning(text); }
-        internal static void Note(string text) { if (Instance) Instance.Logger.LogInfo(text); }
+        internal static void Warn(string text) { HamLog.Warn(text); }
+        internal static void Note(string text) { HamLog.Note(text); }
 
         // Patches one game method. Names used here are listed in touchpoints.json.
         void Hook(Type type, string method, string prefix = null, string postfix = null, string finalizer = null) {
-            string name = type.Name + "." + method;
-            try {
-                var target = AccessTools.Method(type, method);
-                if (target == null) throw new MissingMethodException(name);
-                harmony.Patch(target,
-                    prefix == null ? null : new HarmonyMethod(typeof(RainGuard), prefix),
-                    postfix == null ? null : new HarmonyMethod(typeof(RainGuard), postfix),
-                    finalizer: finalizer == null ? null : new HarmonyMethod(typeof(RainGuard), finalizer));
-            } catch (Exception e) {
-                HookFailures.Add(name);
-                Logger.LogWarning("Hook failed: " + name + "  " + e.Message);
-            }
+            HamHooks.Patch(harmony, type, method, typeof(RainGuard), prefix, postfix, finalizer);
         }
     }
 }

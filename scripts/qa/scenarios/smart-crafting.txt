@@ -16,6 +16,11 @@ call|HamSmartAbilities.Automation|Run|hooks
 call|HamSmartAbilities.Automation|Run|ability
 # Fails when the ability still shows the Quick Craft icon. Saves both icons to HamSmartAbilities/ability-icon.png.
 call|HamSmartAbilities.Automation|Run|icon
+# The ability on the hot bar is saved under the game's own Quick Craft, so the save works
+# without the mod, and it is the mod's again after the save and after a load.
+call|HamSmartAbilities.Automation|Run|slots-put
+call|HamSmartAbilities.Automation|Run|slots-check
+call|HamSmartAbilities.Automation|Run|slots-check|loaded
 # The ability opens the window with every station of the map.
 call|HamSmartAbilities.Automation|Run|use-ability
 wait|40
@@ -56,6 +61,15 @@ wait|400
 call|HamSmartAbilities.Automation|Run|expect-have|door_grass|1
 call|HamSmartAbilities.Automation|Run|expect|recipe=door_grass
 shot|05-after-craft
+# A search that finds nothing empties the list. The next opening shows everything again, on the last recipe.
+call|HamSmartAbilities.Automation|Run|search|zzzz
+call|HamSmartAbilities.Automation|Run|expect|rows=0
+close-layer
+call|HamSmartAbilities.Automation|Run|open
+wait|20
+call|HamSmartAbilities.Automation|Run|expect|recipe=door_grass
+call|HamSmartAbilities.Automation|Run|node|st:workbench
+call|HamSmartAbilities.Automation|Run|select|door_grass
 # A batch that could kill the character asks first.
 set-pc|stamina|1
 call|HamSmartAbilities.Automation|Run|count|5
@@ -68,6 +82,15 @@ call|HamSmartAbilities.Automation|Run|node|st:loom
 call|HamSmartAbilities.Automation|Run|expect|factory=loom
 wait|20
 shot|07-no-path
+# The check before a craft looks at the station of the picked recipe. An empty list keeps the
+# loom's recipe, and a click on another station does not let it be crafted.
+call|HamSmartAbilities.Automation|Run|search|zzzz
+call|HamSmartAbilities.Automation|Run|node|st:workbench
+call|HamSmartAbilities.Automation|Run|expect|factory=loom
+call|HamSmartAbilities.Automation|Run|craft
+wait|60
+call|HamSmartAbilities.Automation|Run|expect-idle
+call|HamSmartAbilities.Automation|Run|search|
 # Missing ingredient: jump to its recipe and back.
 call|HamSmartAbilities.Automation|Run|node|all
 call|HamSmartAbilities.Automation|Run|select|torch_held
@@ -93,6 +116,14 @@ call|HamSmartAbilities.Automation|Run|expect-have|plank|2
 call|HamSmartAbilities.Automation|Run|expect-have|log|20
 call|HamSmartAbilities.Automation|Run|expect-stamina|0
 shot|10-processing-stopped
+# At zero stamina the first round does not start either.
+set-pc|stamina|0
+call|HamSmartAbilities.Automation|Run|node|pr:sawmill
+wait|30
+call|HamSmartAbilities.Automation|Run|process|log
+wait|60
+call|HamSmartAbilities.Automation|Run|expect-idle
+call|HamSmartAbilities.Automation|Run|expect-have|log|20
 # English labels.
 language|EN
 wait|60

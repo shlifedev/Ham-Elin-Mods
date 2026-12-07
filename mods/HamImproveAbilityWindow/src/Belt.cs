@@ -10,7 +10,8 @@ namespace HamImproveAbilityWindow {
             }
         }
 
-        static int Page {
+        // The page of the bar in view. The game turns it on Ctrl and with the button on the bar.
+        internal static int Page {
             get {
                 var widget = WidgetCurrentTool.Instance;
                 return widget ? widget.page : EClass.player.hotbarPage;

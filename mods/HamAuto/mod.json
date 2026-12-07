@@ -7,5 +7,5 @@
   "packageFolder": "HamAuto",
   "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
   "workshopItemId": "3851782292",
-  "shared": ["HamMenu"]
+  "shared": ["HamMenu", "HamCore", "HamOptions"]
 }

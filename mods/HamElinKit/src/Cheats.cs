@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     public sealed partial class Lab {
         const string FlatFieldId = "local.elin.devtools.flat";
         Vector2 cheatScroll;
@@ -73,7 +73,8 @@ namespace ElinDevTools {
             });
             var field = SpatialGen.CreateInstance("field", new ZoneInstance());
             field.idUser = FlatFieldId;
-            field.name = "평지 실험장";
+            // The name is stored in the save and shown by the game, so it is written in the game's language.
+            field.name = KitText.Display("평지 실험장");
             field.idPrefix = 0;
             field.map = map;
             field.bounds = map.bounds;

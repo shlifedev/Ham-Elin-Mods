@@ -1,0 +1,11 @@
+{
+  "name": "Ham Smart Training",
+  "version": "1.0",
+  "assembly": "HamSmartTraining",
+  "namespace": "HamSmartTraining",
+  "resourcePrefix": "HamSmartTraining",
+  "packageFolder": "HamSmartTraining",
+  "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
+  "workshopItemId": "3852205931",
+  "shared": ["HamMenu", "HamCore", "HamOptions", "HamAbility"]
+}

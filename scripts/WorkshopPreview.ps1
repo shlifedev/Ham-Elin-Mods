@@ -57,27 +57,40 @@ try {
         # veil: a darker band behind the title, for captures with text or panels in that part.
         $band = if ($spec.veil) { '#0F0C08FA 0,#0F0C08F5 60%,#0F0C0800 100%' } else { '#0F0C08F2 0,#0F0C08D9 46%,#0F0C0800 100%' }
         $chips = ($spec.chips | ForEach-Object { "<span>$(ConvertTo-Html $_)</span>" }) -join ''
+        # figure: a square picture of a character, cut from a capture, for a mod that is about one. It fills a
+        # larger medallion in the place of the emblem, and the emblem becomes a badge on the medallion's edge.
+        # The rules and the dark band behind the title follow the size of the medallion.
+        $medal = if ($spec.figure) { 192 } else { 112 }
+        $medalLeft = 512 - $medal / 2
+        $emblemUrl = Get-FileUrl "$source/emblem.svg"
+        $emblem = if ($spec.figure) {
+            $badge = [Math]::Round(512 + $medal / 2 * 0.707 - 32)
+            "<div class=`"emblem`" style=`"background-image:url('$(Get-FileUrl (Join-Path $source $spec.figure))')`"></div>" +
+            "<div class=`"badge`" style=`"left:${badge}px;top:$($badge - 512 + 278 + $medal / 2)px`"><img src=`"$emblemUrl`"></div>"
+        } else { "<div class=`"emblem`"><img src=`"$emblemUrl`"></div>" }
         $html = @"
 <!doctype html><meta charset="utf-8"><style>
 html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:#0F0C08}
 *{box-sizing:border-box}
 .shot{position:absolute;inset:0;$shot}
-.top{position:absolute;left:0;right:0;top:0;height:470px;background:linear-gradient($band)}
+.top{position:absolute;left:0;right:0;top:0;height:$(358 + $medal)px;background:linear-gradient($band)}
 .bottom{position:absolute;left:0;right:0;bottom:0;height:210px;background:linear-gradient(#0F0C0800 0,#0F0C08E6 62%,#0F0C08F5 100%)}
 .frame{position:absolute;inset:16px;border:3px solid $ring;opacity:.85}
 h1{position:absolute;left:0;right:0;top:44px;margin:0;text-align:center;font:bold 136px/1 Georgia,serif;color:$gold;text-shadow:0 5px 0 #3A2A12,0 10px 26px #000;white-space:nowrap}
 h2{position:absolute;left:0;right:0;top:192px;margin:0;text-align:center;font:bold 72px/1 Georgia,serif;color:$gold;text-shadow:0 4px 0 #3A2A12,0 8px 20px #000}
-.rule{position:absolute;top:333px;height:3px;width:330px}
+.rule{position:absolute;top:$(277 + $medal / 2)px;height:3px;width:$($medalLeft - 126)px}
 .rule.l{left:112px;background:linear-gradient(90deg,#CEB07000,$ring)}
 .rule.r{right:112px;background:linear-gradient(270deg,#CEB07000,$ring)}
-.emblem{position:absolute;left:456px;top:278px;width:112px;height:112px;border-radius:50%;background:$dark;border:4px solid $ring;box-shadow:0 6px 18px #000A}
+.emblem{position:absolute;left:${medalLeft}px;top:278px;width:${medal}px;height:${medal}px;border-radius:50%;background:$dark center/cover no-repeat;border:4px solid $ring;box-shadow:0 6px 18px #000A}
 .emblem img{position:absolute;left:14px;top:14px;width:76px;height:76px}
+.badge{position:absolute;width:64px;height:64px;border-radius:50%;background:$dark;border:3px solid $ring;box-shadow:0 4px 12px #000A}
+.badge img{position:absolute;left:9px;top:9px;width:40px;height:40px}
 .chips{position:absolute;left:0;right:0;bottom:46px;display:flex;justify-content:center;gap:16px}
 .chips span{font:bold 30px/1 Georgia,serif;color:$gold;padding:13px 24px 15px;border:2px solid $ring;border-radius:40px;background:#1B1814D9;white-space:nowrap}
 </style><body><div class="shot"></div><div class="top"></div><div class="bottom"></div><div class="frame"></div>
 <h1>$(ConvertTo-Html $spec.title)</h1><h2>$(ConvertTo-Html $spec.subtitle)</h2>
 <div class="rule l"></div><div class="rule r"></div>
-<div class="emblem"><img src="$(Get-FileUrl "$source/emblem.svg")"></div>
+$emblem
 <div class="chips">$chips</div></body>
 "@
         $page = Join-Path $out "$name.html"

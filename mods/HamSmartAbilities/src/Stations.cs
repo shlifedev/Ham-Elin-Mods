@@ -15,6 +15,8 @@ namespace HamSmartAbilities {
         internal bool Factory;
         internal bool Carried;
         internal StationState State;
+        // False when the station burns fuel and has none left for one craft.
+        internal bool Fuelled = true;
         internal int Distance;
         internal readonly List<RecipeSource> Sources = new List<RecipeSource>();
         internal readonly HashSet<string> SourceIds = new HashSet<string>(StringComparer.Ordinal);
@@ -39,18 +41,22 @@ namespace HamSmartAbilities {
 
             var groups = new Dictionary<string, List<Thing>>(StringComparer.Ordinal);
             foreach (Thing thing in EClass._map.things) {
-                if (!thing.IsInstalled || thing.isDestroyed || !(thing.trait is TraitCrafter crafter) || !Usable(crafter)) continue;
+                if (!thing.IsInstalled || thing.isDestroyed || !(thing.trait is TraitCrafter crafter) || !UsableInstalled(crafter)) continue;
                 if (!groups.TryGetValue(thing.id, out var list)) groups[thing.id] = list = new List<Thing>();
                 list.Add(thing);
             }
             foreach (var group in groups) {
                 var things = group.Value.OrderBy(t => pc.pos.Distance(t.pos)).ToList();
                 var station = new Station { Key = group.Key, Thing = things[0], State = StationState.Blocked, Distance = pc.pos.Distance(things[0].pos) };
+                // The nearest one the character can walk to. One that has run out of fuel gives way
+                // to a farther one that has some.
                 foreach (var thing in things.Take(CandidatesPerKind)) {
                     int steps = Steps(thing);
                     if (steps < 0) continue;
+                    bool fuel = HasFuel(thing);
+                    if (station.Ready && !fuel) continue;
                     station.Thing = thing; station.State = StationState.Ready; station.Distance = steps;
-                    break;
+                    if (fuel) break;
                 }
                 Describe(station);
                 result.Add(station);
@@ -58,9 +64,9 @@ namespace HamSmartAbilities {
 
             // A station in the backpack works like the game's own "use from inventory".
             pc.things.Foreach(thing => {
-                if (!(thing.trait is TraitCrafter crafter) || !crafter.CanUseFromInventory || !Usable(crafter)) return;
+                if (!(thing.trait is TraitCrafter crafter) || !UsableCarried(crafter)) return;
                 var known = result.FirstOrDefault(s => s.Key == thing.id);
-                if (known != null && known.Ready) return;
+                if (known != null && known.Ready && (known.Fuelled || !HasFuel(thing))) return;
                 if (known != null) result.Remove(known);
                 var station = new Station { Key = thing.id, Thing = thing, State = StationState.Ready, Carried = true };
                 Describe(station);
@@ -94,16 +100,33 @@ namespace HamSmartAbilities {
         static void Describe(Station station) {
             station.Crafter = (TraitCrafter)station.Thing.trait;
             station.Factory = station.Crafter.IsFactory;
+            station.Fuelled = HasFuel(station.Thing);
             string name = station.Thing.sourceCard.GetName();
             station.Name = string.IsNullOrEmpty(name) ? station.Thing.Name : name.ToTitleCase();
         }
 
-        static bool Usable(TraitCrafter crafter) {
+        // An installed station: not someone else's on a player-made map, and the incubator only at
+        // home, as a click on it has it (TraitCrafter.TrySetAct). TraitCrafter.CanUse is not asked
+        // here: it is the rule for a station in the backpack and would hide the stations that only
+        // work installed, the incubator among them.
+        static bool UsableInstalled(TraitCrafter crafter) {
             try {
-                if (!crafter.CanUse(EClass.pc)) return false;
+                if (EClass._zone.IsUserZone && crafter.owner.isNPCProperty) return false;
                 if (crafter is TraitIncubator && !EClass._zone.IsPCFactionOrTent) return false;
                 return true;
             } catch (Exception) { return false; }
+        }
+
+        static bool UsableCarried(TraitCrafter crafter) {
+            try { return crafter.CanUseFromInventory && crafter.CanUse(EClass.pc); }
+            catch (Exception) { return false; }
+        }
+
+        // Whether the station has fuel for one craft. Trait.IsFuelEnough is not asked: it puts fuel
+        // into a station that is set to refuel itself.
+        static bool HasFuel(Thing thing) {
+            try { return !thing.trait.IsRequireFuel || thing.c_charges >= thing.trait.FuelCost; }
+            catch (Exception) { return true; }
         }
 
         // Walking steps to the station, or -1 when no path leads there.

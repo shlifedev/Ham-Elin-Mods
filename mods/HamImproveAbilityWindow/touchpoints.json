@@ -1,6 +1,6 @@
 {
   "about": "Named game members used by Harmony patches and reflection. Update this manifest when a target changes. scripts/ApiCheck.ps1 verifies member names, named patch parameters (params), and single-overload lookups (unique). Prefab and child names the mod reads are listed in AGENTS.md.",
   "entries": [
-    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Plugin.cs SystemMenu", "why": "Put the window and its key in the game's Esc menu under Ham > Ability Window+" }
+    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Plugin.cs SystemMenu", "why": "Add the entry that opens the ability window, and the entry of the shared settings window, to Ham in the game's Esc menu" }
   ]
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Player and party cheats that are not covered by the actor commands (level, attributes, feats,
     // affinity already exist there). Every change goes through the game's own setters where one exists
     // so messages, criminal status and mutation removal behave as in play.

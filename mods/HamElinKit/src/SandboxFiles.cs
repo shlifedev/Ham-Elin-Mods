@@ -3,7 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // All destinations are fresh directories. Never ask Elin to unpack a cloud slot:
     // its native loader moves the user's archive and deletes the original directory.
     internal static class SandboxFiles {

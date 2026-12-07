@@ -1,0 +1,100 @@
+# Ham Auto: what the mod tells the player, the character says in its speech bubble, with colors.
+# Run with: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-speech.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
+load
+wait|120
+zone|
+# Zone entry messages cover the left of the screen for a few seconds.
+wait|600
+call|HamAuto.Automation|Run|hooks
+call|HamAuto.Automation|Run|center
+call|HamAuto.Automation|Run|fit
+call|HamAuto.Automation|Run|scripted
+call|HamAuto.Automation|Run|tidy
+call|HamAuto.Automation|Run|balloon|1
+call|HamAuto.Automation|Run|config|range|8
+call|HamAuto.Automation|Run|config|Explore.Gather|false
+call|HamAuto.Automation|Run|config|Explore.MineVeins|false
+call|HamAuto.Automation|Run|config|Explore.PickUp|true
+wait|30
+# The explore mode key (Shift+L): the character says the new mode.
+call|HamAuto.Automation|Run|explore-mode
+wait|20
+call|HamAuto.Automation|Run|expect-said|탐험하며 채집한다
+shot|01-mode-key
+wait|240
+# The pickup key: the value in the color of on or off.
+call|HamAuto.Automation|Run|pickup
+wait|20
+call|HamAuto.Automation|Run|expect-said|아이템 줍기
+shot|02-pickup-off
+call|HamAuto.Automation|Run|pickup
+wait|240
+# The key pressed three times in a row: one bubble with the last mode, not a stack of three.
+call|HamAuto.Automation|Run|explore-mode
+wait|10
+call|HamAuto.Automation|Run|explore-mode
+wait|10
+call|HamAuto.Automation|Run|explore-mode
+wait|20
+call|HamAuto.Automation|Run|expect-said|탐험만 한다
+shot|02b-mode-key-three-times
+wait|240
+# A job that starts says what it does and how to stop it.
+call|HamAuto.Automation|Run|hold|none
+call|HamAuto.Automation|Run|site|3|0
+call|HamAuto.Automation|Run|drop|3|0|casino_coin|2
+call|HamAuto.Automation|Run|explore
+wait|6
+call|HamAuto.Automation|Run|expect-said|탐험
+call|HamAuto.Automation|Run|expect-said|Esc
+shot|03-explore-start
+wait|600
+# The job ended on its own: the reason in green, in place of the bubble the job started with.
+call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAuto.Automation|Run|expect-said|더 탐험할 곳이 없다
+shot|04-explore-done
+wait|240
+# A repeat that meets an enemy: the fight is said in red, and the work goes on.
+call|HamAuto.Automation|Run|center
+call|HamAuto.Automation|Run|fit
+call|HamAuto.Automation|Run|hold|pickaxe
+call|HamAuto.Automation|Run|walls|2|-1|3|2|granite|0
+call|HamAuto.Automation|Run|hostile|-2|1|putty|aggro
+call|HamAuto.Automation|Run|mine|0|1|1
+wait|8
+call|HamAuto.Automation|Run|expect-said|반복|recent
+shot|05-repeat-start
+wait|32
+call|HamAuto.Automation|Run|state
+call|HamAuto.Automation|Run|expect-said|전투 중|recent
+shot|06-fight
+wait|2400
+call|HamAuto.Automation|Run|expect-fights|1
+call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
+call|HamAuto.Automation|Run|said
+# Low stamina stops the next job: the reason in red.
+call|HamAuto.Automation|Run|walls|-4|0|1|3|granite|0
+set-pc|stamina|2
+call|HamAuto.Automation|Run|mine|0|1|1
+wait|400
+call|HamAuto.Automation|Run|expect|last=스태미나가 부족하다
+call|HamAuto.Automation|Run|expect-said|스태미나가 부족하다
+shot|07-stamina-stop
+wait|240
+# No stairs seen: the key says so in red.
+call|HamAuto.Automation|Run|stairs
+wait|20
+call|HamAuto.Automation|Run|expect-said|계단
+shot|08-no-stairs
+wait|240
+# With the speech balloon switched off in the game's settings, the colors are the light ones for text on the map.
+call|HamAuto.Automation|Run|balloon|0
+call|HamAuto.Automation|Run|explore-mode
+wait|20
+call|HamAuto.Automation|Run|expect-said|탐험하며 채집한다
+shot|09-no-balloon-mode
+wait|240
+call|HamAuto.Automation|Run|stairs
+wait|20
+shot|10-no-balloon-stairs
+call|HamAuto.Automation|Run|balloon|1

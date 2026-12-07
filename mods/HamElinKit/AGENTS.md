@@ -9,7 +9,9 @@ These rules apply to `mods/HamElinKit/` and add to the repository instructions i
 
 ## Game integration
 
-Route input hooks through `PatchInput` and save hooks through `SandboxGuard.Hook` so failures are recorded and the mod still starts.
+The kit has a page in the settings window the Ham mods share (`RegisterOptions` in `src/Input.cs`, with `shared/HamOptions`): a button that opens the kit and a row for its shortcut. The user asked for the key to be there. The row asks with `PickBinding`, the same dialog and the same rule for taken keys as the row in the game's **Settings → Input**, which stays because it also works from the title screen, where the settings window cannot open. A new setting the player should reach goes on that page; `ham-options.txt` checks it.
+
+Route input hooks through `PatchInput` and save hooks through `SandboxGuard.Hook` so failures are recorded and the mod still starts. `PatchInput` patches with `HamHooks.TryPatch` from `shared/HamCore` and keeps the kit's own Korean list of failures, which the self test shows. `SandboxGuard.Hook` does not use the shared helper: the save hooks are installed all or none, and a failure there removes the ones already made.
 
 ## Interface
 

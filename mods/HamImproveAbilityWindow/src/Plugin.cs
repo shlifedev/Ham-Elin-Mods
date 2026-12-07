@@ -10,14 +10,17 @@ namespace HamImproveAbilityWindow {
     // Entry point. Opens the ability window with a key (K by default) and records which element rows
     // the game had before any mod added its own, so the window can name the mod behind an ability.
     // The mod adds a game window (AbilityWindow) and reads game state. Its one Harmony patch puts
-    // the mod in the game's Esc menu, under Ham > Ability Window+.
+    // an entry that opens the window in the game's Esc menu, under Ham. The key is changed in the
+    // settings window the Ham mods share.
     [BepInPlugin(Id, "Ham Ability Window+", BuildInfo.ModVersion)]
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.improveabilitywindow";
-        // The label of the mod's submenu inside the one every Ham mod shares.
-        internal const string OwnMenu = "Ability Window+";
+        // The mod's name in the tree of the settings window every Ham mod shares, and its id there.
+        internal const string OwnMenu = "Ability Window+", OptionsId = "ham.abilitywindow";
         internal static Plugin Instance;
-        internal static readonly List<string> HookFailures = new List<string>();
+        // "Type.method" of every patch that failed. The helpers below are the mod's names for the
+        // shared ones in shared/HamCore.
+        internal static List<string> HookFailures { get { return HamHooks.Failures; } }
         internal ConfigEntry<KeyboardShortcut> ToggleKey;
         internal ConfigEntry<string> View, Tab;
         internal ConfigEntry<int> IconSize;
@@ -25,7 +28,7 @@ namespace HamImproveAbilityWindow {
 
         void Awake() {
             Instance = this;
-            ToggleKey = Config.Bind("General", "ToggleKey", new KeyboardShortcut(KeyCode.K), "Opens and closes the ability window. A key alone or with Shift, Ctrl and Alt, written as \"K + LeftShift\". The game's Esc menu changes it under Ham > Ability Window+.");
+            ToggleKey = Config.Bind("General", "ToggleKey", new KeyboardShortcut(KeyCode.K), "Opens and closes the ability window. A key alone or with Shift, Ctrl and Alt, written as \"K + LeftShift\". The settings window of the Ham mods changes it: Esc menu, Ham.");
             View = Config.Bind("General", "View", "grid", "How the window lists abilities: grid (icons) or list (rows).");
             Tab = Config.Bind("General", "Tab", "all", "The category the window opens with: all, attack, defense, util, ability, favAbility or mod.");
             IconSize = Config.Bind("General", "IconSize", 60, new ConfigDescription("Icon size of the cards in the Icons view. The slider in the window changes it.",
@@ -37,7 +40,8 @@ namespace HamImproveAbilityWindow {
             Subscribe("elin.source.imported", Origins.Forget);
             harmony = new Harmony(Id);
             Hook(typeof(UIContextMenuManager), "Create", postfix: nameof(SystemMenu));
-            Logger.LogInfo("READY  version=" + BuildInfo.ModVersion + "  built-for=" + BuildInfo.GameVersionText + "  key=" + ToggleKey.Value + "  failed-hooks=" + HookFailures.Count);
+            Guard("settings page", RegisterOptions);
+            HamMod.Ready("key=" + ToggleKey.Value);
         }
 
         void Subscribe(string eventId, Action handler) {
@@ -48,35 +52,37 @@ namespace HamImproveAbilityWindow {
         // Patches one game method with a static method of this class. A failed patch is recorded and
         // the mod keeps running. Names used here are listed in touchpoints.json.
         void Hook(Type type, string method, string prefix = null, string postfix = null) {
-            string name = type.Name + "." + method;
-            try {
-                var target = AccessTools.Method(type, method);
-                if (target == null) throw new MissingMethodException(name);
-                harmony.Patch(target,
-                    prefix == null ? null : new HarmonyMethod(typeof(Plugin), prefix),
-                    postfix == null ? null : new HarmonyMethod(typeof(Plugin), postfix));
-            } catch (Exception e) {
-                HookFailures.Add(name);
-                Logger.LogWarning("Hook failed: " + name + "  " + e.Message);
-            }
+            HamHooks.Patch(harmony, type, method, typeof(Plugin), prefix, postfix);
         }
 
-        // Harmony postfix on UIContextMenuManager.Create: the menu the game opens with Esc gets
-        // Ham > Ability Window+, with an entry that opens the window and one that changes its key.
+        // The mod's page in the settings window every Ham mod shares (shared/HamOptions): a button
+        // that opens the ability window, and its key.
+        void RegisterOptions() {
+            Func<string> open = () => Tr.T("어빌리티 창 열기");
+            HamOptions.Mod(OptionsId, () => OwnMenu).Page("general", () => OwnMenu)
+                .Button(open, () => {
+                    // The window opens on the next frame: it refuses to open while another window is still up.
+                    HamOptions.Close();
+                    EClass.core.actionsNextFrame.Add(() => Guard("open from settings", AbilityWindow.Toggle));
+                })
+                .Header(() => Tr.T("단축키"))
+                .Key(open, () => HamKeys.Name(ToggleKey.Value),
+                    () => HamKeyDialog.Show(Tr.T("'{0}'에 쓸 키를 누른다", open()) + "\n" + Tr.T("Shift, Ctrl, Alt와 함께 눌러도 된다") + "\n" + Tr.T("Enter는 쓸 수 없다"),
+                        Tr.T("키 지우기"), false, picked => ToggleKey.Value = picked),
+                    () => ToggleKey.Value = (KeyboardShortcut)ToggleKey.DefaultValue);
+        }
+
+        // Harmony postfix on UIContextMenuManager.Create: the menu the game opens with Esc gets,
+        // under Ham, the entry of the settings window and one that opens the ability window.
         static void SystemMenu(string menuName, UIContextMenu __result) {
             if (menuName != HamMenu.SystemMenu || !__result || !Instance) return;
             Guard("system menu", () => {
-                var menu = HamMenu.Child(HamMenu.In(__result), OwnMenu);
-                string open = Tr.T("어빌리티 창 열기");
+                HamOptions.Door(__result);
+                var ham = HamMenu.In(__result);
                 // The window opens on the next frame: it refuses to open while a menu is still up.
-                menu.AddButton(open, () => {
-                    HamMenu.CloseAll(menu);
+                ham.AddButton(Tr.T("어빌리티 창 열기"), () => {
+                    HamMenu.CloseAll(ham);
                     EClass.core.actionsNextFrame.Add(() => Guard("open from menu", AbilityWindow.Toggle));
-                });
-                menu.AddButton(Tr.T("단축키") + ": " + HamKeys.Name(Instance.ToggleKey.Value), () => {
-                    HamMenu.CloseAll(menu);
-                    HamKeyDialog.Show(Tr.T("'{0}'에 쓸 키를 누른다", open) + "\n" + Tr.T("Shift, Ctrl, Alt와 함께 눌러도 된다"),
-                        Tr.T("키 지우기"), false, picked => Instance.ToggleKey.Value = picked);
                 });
             });
         }
@@ -88,12 +94,8 @@ namespace HamImproveAbilityWindow {
             } catch (Exception e) { Warn("toggle failed: " + e); }
         }
 
-        internal static void Guard(string what, Action action) {
-            try { action(); }
-            catch (Exception e) { Warn(what + " failed: " + e); }
-        }
-
-        internal static void Warn(string text) { if (Instance) Instance.Logger.LogWarning(text); }
-        internal static void Note(string text) { if (Instance) Instance.Logger.LogInfo(text); }
+        internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
+        internal static void Warn(string text) { HamLog.Warn(text); }
+        internal static void Note(string text) { HamLog.Note(text); }
     }
 }

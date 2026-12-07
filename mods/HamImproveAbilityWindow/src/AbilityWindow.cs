@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BepInEx.Configuration;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -15,21 +16,31 @@ namespace HamImproveAbilityWindow {
         List<Entry> entries = new List<Entry>();
         readonly List<Entry> shown = new List<Entry>();
         string tab = "all", query = "", selected, sortKey = "";
+        // What the player typed since the search box took the keys; null when nothing was typed.
+        string typed;
         int sortDir = 1;
-        bool rowsView, searchFocused;
+        // The column Up and Down keep to across a shorter row of cards; -1 once the selection moved another way.
+        int stepColumn = -1;
+        // The hot bar page the cards were drawn for, and the frame in which the search box let go of the keys.
+        int beltPage, searchEndFrame = -1;
+        bool rowsView, searchFocused, sizeChanged;
 
         internal string Tab => tab;
+        internal string Query => query;
         internal bool RowsView => rowsView;
         internal string Selected => selected;
         internal IReadOnlyList<Entry> Shown => shown;
         internal IReadOnlyList<Entry> Entries => entries;
         internal bool IsTop => EClass.ui && EClass.ui.TopLayer == this;
+        // True in the frame the search box stopped taking keys. The Enter or Esc that ended the typing
+        // does nothing more in that frame: it neither uses the selection nor closes the window.
+        bool SearchJustEnded => searchEndFrame == Time.frameCount;
 
         // Runs every frame from Plugin.Update.
         internal static void Tick() {
             var plugin = Plugin.Instance;
             if (plugin == null || HamShared.HamKeyDialog.Busy || !HamShared.HamKeys.Down(plugin.ToggleKey.Value) || Time.frameCount == toggleFrame) return;
-            if (EInput.isInputFieldActive) return;
+            if (EInput.isInputFieldActive || Instance && Instance.SearchJustEnded) return;
             toggleFrame = Time.frameCount;
             Toggle();
         }
@@ -49,6 +60,9 @@ namespace HamImproveAbilityWindow {
             if (!core || !core.IsGameStarted || EClass.game == null || EClass.game.isLoading || EClass.pc == null) return false;
             var ui = EClass.ui;
             if (!ui || ui.layers.Count > 0 || ui.contextMenu.isActive || ui.IsDragging || LayerDrama.Instance) return false;
+            // An ability picked up from the game's own list waits for a slot. The game opens none of
+            // its windows by key then (UI.BlockInput), and a click in this window would drop it with a beep.
+            if (LayerAbility.hotElement) return false;
             var mode = EClass.scene ? EClass.scene.actionMode : null;
             return mode != null && !mode.IsBuildMode && mode.AllowGeneralInput;
         }
@@ -75,6 +89,7 @@ namespace HamImproveAbilityWindow {
             rowsView = plugin.View.Value == "list";
             tab = plugin.Tab.Value;
             SizeCards(plugin.IconSize.Value);
+            beltPage = Belt.Page;
             Plugin.Guard("build window", () => {
                 Build();
                 Reload();
@@ -83,6 +98,8 @@ namespace HamImproveAbilityWindow {
 
         public override void OnKill() {
             if (Dragging) Plugin.Guard("end drag", StopDrag);
+            // The slider only sizes the cards; the size goes to the config file once, here.
+            if (sizeChanged) Plugin.Guard("keep icon size", () => Plugin.Instance.IconSize.Value = (int)iconSize);
             if (Instance == this) Instance = null;
             base.OnKill();
         }
@@ -95,6 +112,13 @@ namespace HamImproveAbilityWindow {
             var held = system ? system.currentSelectedGameObject : null;
             if (held && held.transform.IsChildOf(transform) && (!search || held != search.gameObject) && !Input.GetMouseButton(0))
                 system.SetSelectedGameObject(null);
+            // The game turns the page of the hot bar on Ctrl, also while a window is open. The gold
+            // keys on the cards are those of the page in view, so the cards are drawn again; once a
+            // drag is over, not during it.
+            if (!Dragging && EClass.game != null && beltPage != Belt.Page) {
+                beltPage = Belt.Page;
+                Plugin.Guard("hot bar page", () => Redraw(false));
+            }
             // The game keeps IME composition off; allow it only while the search box has focus.
             if (!search) return;
             bool focused = search.isFocused;
@@ -104,23 +128,35 @@ namespace HamImproveAbilityWindow {
         }
 
         public override bool OnBack() {
+            bool used = false;
+            Plugin.Guard("back", () => used = BackUsed());
+            return used || base.OnBack();
+        }
+
+        // Whether Esc was used up before it closes the window: by a drag or by the search box.
+        bool BackUsed() {
             // Esc during a drag gives the drag up and leaves the window open.
             if (Dragging || DragJustEnded) { CancelDrag(); return true; }
+            // The Esc that just ended the typing in the search box does not close the window as well.
+            if (SearchJustEnded) return true;
             if (search && search.isFocused) {
+                // Ends the typing; SearchEnded lets go of the selection.
                 search.DeactivateInputField();
                 BaseCore.Instance.eventSystem.SetSelectedGameObject(null);
                 return true;
             }
-            return base.OnBack();
+            return false;
         }
 
         // The game reports a right-click on mouse down and, when the player's "right-click closes windows"
         // option is on, closes the window before the card under the pointer would see the click. So the
         // click is handled here: on an ability it uses that ability, elsewhere it does what the game's windows do.
         public override void OnRightClick() {
-            // A right-click during a drag gives the drag up, as it drops an ability picked up in the game.
-            if (Dragging || DragJustEnded) { CancelDrag(); EInput.rightMouse.Consume(); return; }
-            RightClick(Clicks.Under());
+            Plugin.Guard("right-click", () => {
+                // A right-click during a drag gives the drag up, as it drops an ability picked up in the game.
+                if (Dragging || DragJustEnded) { CancelDrag(); EInput.rightMouse.Consume(); return; }
+                RightClick(Clicks.Under());
+            });
         }
 
         internal void RightClick(string alias) {
@@ -131,16 +167,23 @@ namespace HamImproveAbilityWindow {
             Use(alias);
         }
 
-        static readonly KeyCode[] Keys = {
+        // The window's keys are read like the Ham hotkeys (HamKeys.Down): a key answers alone, not
+        // with Shift, Ctrl or Alt held, so Alt+Enter does not use an ability. What HamKeys.Down does
+        // to stay quiet while the player types in a text field of another mod covers these keys too.
+        static readonly KeyboardShortcut[] Keys = Array.ConvertAll(new[] {
             KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7,
             KeyCode.Alpha8, KeyCode.Alpha9, KeyCode.Alpha0, KeyCode.Return, KeyCode.KeypadEnter, KeyCode.F,
             KeyCode.PageUp, KeyCode.PageDown, KeyCode.LeftArrow, KeyCode.RightArrow, KeyCode.UpArrow, KeyCode.DownArrow
-        };
+        }, key => new KeyboardShortcut(key));
 
         public override void OnUpdateInput() {
-            if (EInput.isInputFieldActive || Dragging) return;
+            if (EInput.isInputFieldActive || Dragging || SearchJustEnded) return;
             foreach (var key in Keys)
-                if (Input.GetKeyDown(key)) { Press(key); return; }
+                if (HamShared.HamKeys.Down(key)) {
+                    var pressed = key.MainKey;
+                    Plugin.Guard("key " + pressed, () => Press(pressed));
+                    return;
+                }
         }
 
         // The window's keys. The game keeps them from reaching the map while this layer is on top.
@@ -153,8 +196,8 @@ namespace HamImproveAbilityWindow {
                 case KeyCode.PageDown: CycleTab(1); break;
                 case KeyCode.LeftArrow: Step(-1); break;
                 case KeyCode.RightArrow: Step(1); break;
-                case KeyCode.UpArrow: Step(rowsView ? -1 : -Math.Max(1, columns)); break;
-                case KeyCode.DownArrow: Step(rowsView ? 1 : Math.Max(1, columns)); break;
+                case KeyCode.UpArrow: StepRow(-1); break;
+                case KeyCode.DownArrow: StepRow(1); break;
             }
         }
 
@@ -253,9 +296,35 @@ namespace HamImproveAbilityWindow {
             Redraw(true);
         }
 
+        // The text of the search box changed.
+        void SearchChanged(string value) {
+            // On Esc Unity's input field first puts back the text it had when it took the keys and
+            // then reports the end of the typing. SearchEnded restores what was typed, so the text
+            // put back is not searched for.
+            if (typed != null && !search.isFocused && search.wasCanceled) return;
+            if (search.isFocused) typed = value;
+            SetQuery(value);
+        }
+
+        // The search box stopped taking keys: on Enter, on Esc or on a click elsewhere. Unity's input
+        // field stays the selected object of the event system after Enter and Esc, and while an input
+        // field is selected the game reads no keys (EInput.isInputFieldActive): the window's keys, the
+        // toggle key and Esc would be dead until a click. So the box lets go of the selection here, as
+        // the game's own input field does (UiInputField).
+        void SearchEnded() {
+            searchEndFrame = Time.frameCount;
+            string kept = typed;
+            typed = null;
+            // Esc only leaves the box: what was typed stays, and the list with it.
+            if (search.wasCanceled && kept != null && search.text != kept) search.text = kept;
+            var system = EventSystem.current;
+            if (system && !system.alreadySelecting && system.currentSelectedGameObject == search.gameObject) system.SetSelectedGameObject(null);
+        }
+
         internal void Select(string alias) {
             if (alias == null || alias == selected) return;
             selected = alias;
+            stepColumn = -1;
             Mark();
             ShowDetail();
         }
@@ -266,6 +335,25 @@ namespace HamImproveAbilityWindow {
             index = Mathf.Clamp(index < 0 ? 0 : index + delta, 0, shown.Count - 1);
             Select(shown[index].Alias);
             Reveal(shown[index].Alias);
+        }
+
+        // Up and Down: the ability in the same column of the row above or below, or the last one of
+        // a shorter row. The rows are those of the layout, so the short row a group ends with is not
+        // skipped and the bands between the groups are passed over. A row of the List view is one line.
+        void StepRow(int direction) {
+            int index = shown.FindIndex(e => e.Alias == selected);
+            if (index < 0 || !where.TryGetValue(selected, out var line)) { Step(0); return; }
+            int column = stepColumn >= 0 ? stepColumn : index - line.First;
+            for (int at = lines.IndexOf(line) + direction; at >= 0 && at < lines.Count; at += direction) {
+                var next = lines[at];
+                if (next.Count == 0) continue;
+                string alias = shown[next.First + Math.Min(column, next.Count - 1)].Alias;
+                Select(alias);
+                // Select forgets the column; Up and Down keep to it across a shorter row.
+                stepColumn = column;
+                Reveal(alias);
+                return;
+            }
         }
 
         // Uses the ability the way the game's widget does: on oneself at once, or by picking a target.

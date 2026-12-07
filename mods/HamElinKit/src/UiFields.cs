@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-namespace ElinDevTools {
+namespace HamElinKit {
     // Inspector-style property rows: label on the left, a typed control on the right.
     public sealed partial class Lab {
         string editName,editText;
@@ -97,6 +97,7 @@ namespace ElinDevTools {
             string current=focused?editText:shown;
             string typed=UnityEngine.GUI.TextField(r,current,14,sField);
             if(focused)editText=typed;
+            FieldDrawn(name);
             return typed;
         }
         int IntField(Rect field,Rect label,int value,int min,int max,bool steppers=true) {
@@ -204,7 +205,7 @@ namespace ElinDevTools {
         string TextRow(string label,string value,string tip=null,int limit=200) {
             var row=RowRect();var field=Split(row,out var lab);
             Label(lab,label,tip);
-            return UnityEngine.GUI.TextField(field,value??"",limit,sField);
+            return TextBox(field,value,limit);
         }
         int Segments(Rect r,int index,string[] options,string[] tips=null,Color?[] tints=null) {
             float each=r.width/options.Length;
@@ -257,7 +258,7 @@ namespace ElinDevTools {
             }
             return id!=null&&map.TryGetValue(id,out var hit)?hit:null;
         }
-        void ForgetChoices(){choiceIndex.Clear();choiceStamp.Clear();thumbCache.Clear();thumbStamp.Clear();}
+        void ForgetChoices(){choiceIndex.Clear();choiceStamp.Clear();thumbCache.Clear();thumbStamp.Clear();cardThumbs.Clear();}
         // Looks like Unity's object field: thumbnail, name, and a picker that opens on click.
         void ChoiceField(Rect r,string source,string value,Action<string> set,string emptyLabel="없음",bool allowEmpty=false,string title=null) {
             var choice=FindChoice(source,value);
@@ -349,7 +350,7 @@ namespace ElinDevTools {
                     if(value.Length==0&&a.Default.Length==0) {
                         // Optional number: keep it blank until the user asks for a value.
                         var row=RowRect();var field=Split(row,out var lab);Label(lab,a.Label,tip);
-                        string typed=UnityEngine.GUI.TextField(field,value,12,sField);
+                        string typed=TextBox(field,value,12);
                         if(typed!=value&&(typed.Length==0||int.TryParse(typed,out _)))c.Values[i]=typed;
                         if(typed.Length==0)Text(new Rect(field.x+S(6),field.y,field.width,field.height),a.Hint,sDim);
                         break;
@@ -373,7 +374,7 @@ namespace ElinDevTools {
                 }
                 default: {
                     var row=RowRect();var field=Split(row,out var lab);Label(lab,a.Label,tip);
-                    c.Values[i]=UnityEngine.GUI.TextField(field,value,500,sField);
+                    c.Values[i]=TextBox(field,value,500);
                     if(c.Values[i].Length==0&&!string.IsNullOrEmpty(a.Hint))Text(new Rect(field.x+S(6),field.y,field.width-S(8),field.height),Fit(a.Hint,sDim,field.width-S(8)),sDim);
                     break;
                 }

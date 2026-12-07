@@ -12,6 +12,8 @@ using UnityEngine;
 [BepInPlugin("local.elin.devtools.uishots","Elin Kit UI shots","1.0.0")]
 public sealed class UiFixture : BaseUnityPlugin {
     static string root;
+    // The game's own speed level for the run: 1 normal, 2 double, 3 five times (ActionMode.GameSpeeds). Set by UiShots.ps1 -Speed.
+    static int speed=1;
     string[] script;
     int line,waitUntil;
     bool busy,loading;
@@ -65,6 +67,7 @@ public sealed class UiFixture : BaseUnityPlugin {
             h.Patch(AccessTools.PropertyGetter(typeof(CorePath),suffix),prefix:new HarmonyMethod(typeof(UiFixture),nameof(Redirect)));
         foreach(string name in new[]{"GetAchievement","ResetAchievement","ResetAllAchievement"})
             h.Patch(AccessTools.Method(typeof(Steam),name),prefix:new HarmonyMethod(typeof(UiFixture),nameof(Skip)));
+        int.TryParse(Environment.GetEnvironmentVariable("ELIN_LAB_SPEED"),out speed);
         Application.runInBackground=true;
         script=File.ReadAllLines(Path.Combine(root,"script.txt")).Where(l=>l.Trim().Length>0&&!l.StartsWith("#")).ToArray();
         Report("START "+script.Length+" steps  save="+CorePath.RootSave);
@@ -92,7 +95,7 @@ public sealed class UiFixture : BaseUnityPlugin {
         if(busy||Time.frameCount<waitUntil||!EClass.core||!EClass.core.initialized)return;
         try {
             if(lab==null) {
-                var type=AccessTools.TypeByName("ElinDevTools.Lab");
+                var type=AccessTools.TypeByName("HamElinKit.Lab");
                 lab=type==null?null:AccessTools.Field(type,"Instance").GetValue(null);
                 if(lab==null)return;
                 automate=AccessTools.Method(type,"Automate");
@@ -101,7 +104,7 @@ public sealed class UiFixture : BaseUnityPlugin {
             }
             if(loading) {
                 if(!EClass.core.IsGameStarted||EClass.game.isLoading||EClass.game.activeZone?.map==null)return;
-                loading=false;waitUntil=Time.frameCount+90;Report("WORLD "+EClass._zone.Name);return;
+                loading=false;waitUntil=Time.frameCount+90;if(speed>1)EClass.game.gameSpeedIndex=Mathf.Min(speed,ActionMode.GameSpeeds.Length-1);Report("WORLD "+EClass._zone.Name+(speed>1?"  speed x"+ActionMode.GameSpeeds[EClass.game.gameSpeedIndex]:""));return;
             }
             if(EClass.core.IsGameStarted && DismissMissingModWarning()){Report("Missing-mod warning dismissed (continue playing)");waitUntil=Time.frameCount+10;return;}
             if(line>=script.Length){End("PASS");return;}
@@ -121,12 +124,12 @@ public sealed class UiFixture : BaseUnityPlugin {
                 case "assert-kit-language": {
                     var prefs=AccessTools.Field(lab.GetType(),"prefs").GetValue(lab);
                     var setting=(string)AccessTools.Field(prefs.GetType(),"LanguageOverride").GetValue(prefs)??"auto";
-                    var code=(string)AccessTools.PropertyGetter(AccessTools.TypeByName("ElinDevTools.KitText"),"Code").Invoke(null,null);
+                    var code=(string)AccessTools.PropertyGetter(AccessTools.TypeByName("HamElinKit.KitText"),"Code").Invoke(null,null);
                     if(setting!=p[1] || code!=p[2] || Lang.langCode!=p[3])throw new Exception("Selected "+setting+", kit "+code+", game "+Lang.langCode);
                     break;
                 }
                 case "assert-language-packs": {
-                    var type=AccessTools.TypeByName("ElinDevTools.KitText");
+                    var type=AccessTools.TypeByName("HamElinKit.KitText");
                     var choose=AccessTools.Method(type,"SelectLanguage");var display=AccessTools.Method(type,"Display");
                     foreach(string example in new[]{"DE:Werkzeuge","ES:Herramientas","FR:Outils","PTBR:Ferramentas","RU:Инструменты","TR:Araçlar","VN:Công cụ","ZHTW:工具","custom-lang:Tools"}){
                         var parts=example.Split(':');choose.Invoke(null,new object[]{parts[0]});
@@ -136,7 +139,7 @@ public sealed class UiFixture : BaseUnityPlugin {
                     Report("Community catalogs and English fallback loaded");break;
                 }
                 case "assert-text": {
-                    var type=AccessTools.TypeByName("ElinDevTools.KitText");
+                    var type=AccessTools.TypeByName("HamElinKit.KitText");
                     string value=(string)AccessTools.Method(type,"Display").Invoke(null,new object[]{p[1]});
                     if(value!=p[2])throw new Exception("UI text: "+p[1]+" -> "+value+" (expected "+p[2]+")");
                     Report("LANG "+Lang.langCode+"  "+p[1]+" -> "+value);break;
@@ -186,6 +189,14 @@ public sealed class UiFixture : BaseUnityPlugin {
                     break;
                 }
                 case "close-layer": EClass.ui.GetTopLayer().Close();break;
+                // widget-off|id closes a widget of the game's screen, such as QuestTracker, whose text would stand
+                // beside a window in a capture.
+                case "widget-off": {
+                    var widget=EClass.ui.widgets.GetWidget(p[1]);
+                    if(widget==null)throw new Exception("No widget "+p[1]+" is shown");
+                    EClass.ui.widgets.DeactivateWidget(widget);
+                    Report("WIDGET OFF "+p[1]);break;
+                }
                 // call|Namespace.Type|Method|argument: a public static string Method(string) of another mod under test.
                 case "call": {
                     var type=AccessTools.TypeByName(p[1]);

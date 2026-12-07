@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ElinDevTools
+namespace HamElinKit
 {
     public sealed partial class Lab
     {
@@ -78,7 +78,10 @@ namespace ElinDevTools
                 var q = WActiveQuest(a[0]);
                 if (!q.IsRandomQuest || q.UseInstanceZone || q.isComplete || q.chara == null || !q.chara.IsAliveInCurrentZone)
                     throw new InvalidOperationException("현재 지역에 의뢰인이 있는 일반 무작위 의뢰를 선택하세요.");
-                string title = q.GetTitle(); EClass.game.quests.Complete(q); return title + " 완료";
+                string title = q.GetTitle(); EClass.game.quests.Complete(q);
+                // Quest.Complete leaves the escorted character in the party; the game lets it go right after (QuestEscort.OnEnterZone).
+                if (q is QuestEscort escort) escort.ReleaseEscort();
+                return title + " 완료";
             }, active);
             Cmd(WQuest, "world.quest.board", "게시판 의뢰 교체", "마을 지상층 또는 거점에서 미수락 의뢰를 새로 생성합니다.", true, a =>
             {

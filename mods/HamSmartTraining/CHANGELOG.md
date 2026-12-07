@@ -1,0 +1,15 @@
+# Changelog
+
+Player-facing changes to Ham Smart Training, newest first, in one section per `<major>.<minor>` series. Add new entries to the top section. Each Steam Workshop release gets the next patch number, and the entries added since the previous release become its change note on the item's **Change Notes** tab. See [release notes](../../scripts/docs/release.md#release-notes) for the format.
+
+## 1.0
+
+### Smart Training
+- New ability **Smart Training**, always known, next to Quick Craft. It opens a window that lists every kind of trainer on the left and the skills of the selected trainer in the middle.
+- A trainer teaches you from any map once you have a contract. Talk to a trainer of that kind once, choose **I want to learn from you anywhere.** and pay 20 platinum coins or 10,000 orens.
+- Until then the window shows the trainer's skills faded and tells you which town to visit. On a map that has the trainer, **Go to the trainer** walks your character there.
+- Learning and training cost platinum coins, exactly as at the trainer. Guild trainers teach guild members only.
+- Its icon is a book on a green stone.
+
+### Settings
+- **Require a contract with the trainer** is in the settings window of the Ham mods: press **Esc**, open **Ham** and choose its first entry, then **Smart Training** on the left. Switch it off and every trainer teaches at once.
