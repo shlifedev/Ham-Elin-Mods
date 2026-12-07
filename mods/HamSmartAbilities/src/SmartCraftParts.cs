@@ -410,7 +410,7 @@ namespace HamSmartAbilities {
                         .Concat(All.Select(s => (s.Factory ? "st:" : "pr:") + s.Key + "=" + s.Name + "/" + s.State + "/" + s.Distance + "/" + s.Sources.Count
                             + (s.Thing != null && s.Thing.ExistsOnMap ? "@" + s.Thing.pos : ""))));
                 case "hooks": return Plugin.HookFailures.Count == 0 ? "all hooks installed" : "ERROR failed hooks: " + string.Join(", ", Plugin.HookFailures);
-                default: return SmartTrain.Automate(p);
+                default: return "ERROR unknown step " + p[0];
             }
         }
 
@@ -437,32 +437,23 @@ namespace HamSmartAbilities {
             plugin.Hook(typeof(LayerDragGrid), "RepeatAI", postfix: nameof(AfterRepeatAI), getter: true);
             plugin.Hook(typeof(InvOwnerCraft), "TryStartCraft", prefix: nameof(BeforeStartCraft));
             plugin.Hook(typeof(UIContextMenuManager), "Create", postfix: nameof(AfterCreateMenu));
-            plugin.Hook(typeof(DramaCustomSequence), "Build", postfix: nameof(AfterBuildTalks));
         }
 
         // The mod's name in the tree of the settings window every Ham mod shares (shared/HamOptions), and its id there.
         internal const string OwnMenu = "Smart Crafting", OptionsId = "ham.smart";
 
-        // The mod's pages in the settings window: one for each ability, with its switches.
+        // The mod's page in the settings window, with its switches.
         internal static void RegisterOptions(Plugin plugin) {
-            var mod = HamShared.HamOptions.Mod(OptionsId, () => OwnMenu);
-            mod.Page("craft", () => SmartText.T("똑똑한 제작"))
+            HamShared.HamOptions.Mod(OptionsId, () => OwnMenu).Page("general", () => OwnMenu)
                 .Toggle(() => SmartText.T("만들 수 있는 것 먼저"), plugin.CraftableFirst)
                 .Toggle(() => SmartText.T("과로사할 수 있는 제작은 먼저 묻기"), plugin.ConfirmLethal)
                 .Toggle(() => SmartText.T("스태미나가 바닥나기 전에 가공 멈추기"), plugin.StopBeforeExhaustion);
-            mod.Page("training", () => SmartText.T("똑똑한 훈련"))
-                .Toggle(() => SmartText.T("트레이너와 계약해야 사용한다"), plugin.RequireContract);
         }
 
         // The menu the game opens with Esc gets the entry that opens the settings window, under Ham.
         static void AfterCreateMenu(string menuName, UIContextMenu __result) {
             if (menuName != HamShared.HamMenu.SystemMenu || !__result || !Plugin.Instance) return;
             Plugin.Guard("system menu", () => HamShared.HamOptions.Door(__result));
-        }
-
-        // A trainer's conversation gets the choice that makes the contract.
-        static void AfterBuildTalks(DramaCustomSequence __instance, Chara c) {
-            Plugin.Guard("trainer talk", () => TrainPact.Extend(__instance, c));
         }
 
         static void AfterRefreshProduct(LayerCraft __instance) {

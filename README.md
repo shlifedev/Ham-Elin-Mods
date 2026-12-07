@@ -5,7 +5,7 @@
 | Mod | What it does | Links |
 |---|---|---|
 | **Elin Kit** | In-game editor. Spawn items and characters, edit terrain, and experiment on a copy of your save. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3850632655) · [Guide](mods/HamElinKit/package/USAGE.md) |
-| **Ham Smart Crafting** | One crafting window for every station on the map, with stamina warnings, and one training window for every trainer you have a contract with. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851607576) · [Guide](mods/HamSmartAbilities/package/USAGE.md) |
+| **Ham Smart Crafting** | One crafting window for every station on the map, with stamina warnings. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851607576) · [Guide](mods/HamSmartAbilities/package/USAGE.md) |
 | **Ham Auto Explore & Work** | Automation in one mod: explores the map, repeats mining and harvesting, works a marked area and helps with farming. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851782292) · [Guide](mods/HamAuto/package/USAGE.md) |
 | **Ham Ability Window+** | An RPG-style ability window (K): see every spell and ability, use it, drag it to the hot bar. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851777432) · [Guide](mods/HamImproveAbilityWindow/package/USAGE.md) |
 

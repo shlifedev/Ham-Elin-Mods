@@ -16,8 +16,8 @@ call|HamSmartAbilities.Automation|Run|hooks
 call|HamSmartAbilities.Automation|Run|ability
 # Fails when the ability still shows the Quick Craft icon. Saves both icons to HamSmartAbilities/ability-icon.png.
 call|HamSmartAbilities.Automation|Run|icon
-# The abilities on the hot bar are saved under the game's own Quick Craft, so the save works
-# without the mod, and they are the mod's again after the save and after a load.
+# The ability on the hot bar is saved under the game's own Quick Craft, so the save works
+# without the mod, and it is the mod's again after the save and after a load.
 call|HamSmartAbilities.Automation|Run|slots-put
 call|HamSmartAbilities.Automation|Run|slots-check
 call|HamSmartAbilities.Automation|Run|slots-check|loaded

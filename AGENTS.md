@@ -5,7 +5,8 @@ This repository holds HolyHamster's mods for Elin, one folder per mod. These ins
 | Mod | Folder | What it is | Mod instructions |
 |---|---|---|---|
 | Elin Kit | `mods/HamElinKit/` | Multilingual in-game editor. Players edit items, characters and terrain, and experiment on copies of their saves. Its package folder is `ElinDevTools`. | `mods/HamElinKit/AGENTS.md` |
-| Ham Smart Crafting | `mods/HamSmartAbilities/` | The Smart Craft ability: one crafting window for every station on the map, with stamina warnings. The Smart Training ability: one training window for every trainer the character has a contract with. | `mods/HamSmartAbilities/AGENTS.md` |
+| Ham Smart Crafting | `mods/HamSmartAbilities/` | The Smart Craft ability: one crafting window for every station on the map, with stamina warnings. | `mods/HamSmartAbilities/AGENTS.md` |
+| Ham Smart Training | `mods/HamSmartTraining/` | The Smart Training ability: one training window for every trainer the character has a contract with. | `mods/HamSmartTraining/AGENTS.md` |
 | Ham Ability Window+ | `mods/HamImproveAbilityWindow/` | A window (K) to look up, use and assign the character's abilities, which names the mod behind each mod ability. | `mods/HamImproveAbilityWindow/AGENTS.md` |
 | Ham Rain Guard | `mods/HamRainGuard/` | Personal fix, not published: keeps rain splash particles below Unity's limit so the game does not crash when it rains. | `mods/HamRainGuard/AGENTS.md` |
 | Ham Auto Explore & Work | `mods/HamAuto/` | Automation in one mod: exploring, repeating an act on the same kind of target, area work that protects what the player built, and farming help, with a status line, stop rules and its pages in the shared settings window. | `mods/HamAuto/AGENTS.md` |
@@ -35,6 +36,7 @@ shared/              Source folders compiled into the mods that list them in mod
   HamCore/           What every mod needs: translation lookup, guarded Harmony patches, the log and the READY line
   HamMenu/           The Ham submenu of the game's Esc menu and the hotkey dialog
   HamOptions/        The settings window every mod shares: a tree of the mods on the left, the options of a page in the middle
+  HamAbility/        An ability of the mod's own that the character always knows, kept out of save files as a hot bar slot
 scripts/             Shared build, installation, packaging, QA and developer docs
 dist/                Generated Workshop content, one folder per mod (ignored by Git)
 work/                Local scratch files (ignored by Git)
@@ -55,6 +57,7 @@ The mods share source, not a DLL. A mod that depends on another Workshop item br
 | `HamCore` | Every mod | `HamText` (translation lookup), `HamHooks` (guarded Harmony patches), `HamLog` (the mod's log and `Guard`), `HamMod` (the READY line and the game build check) |
 | `HamMenu` | A mod with an entry in the Esc menu or a hotkey | `HamMenu`, `HamKeys`, `HamKeyDialog` |
 | `HamOptions` | A mod with settings. It needs `HamMenu` and `HamCore` | `HamOptions` (the contract and the entry in the Esc menu), `HamOptionsMod` and `HamOptionsPage` (how a mod describes its pages), `HamOptionsWindow` (the window), `HamOptionsUi` (its builders and the parts borrowed from the game) |
+| `HamAbility` | A mod that adds an ability the character always knows, as Smart Craft and Smart Training are. It needs `HamCore` | `HamAbility` (the element row copied from Quick Craft, the pixels of the game's icons, the grant), `HamAbilitySlots` (swaps the mod's alias on hot bar slots for Quick Craft's while the game writes a save, so the save works without the mod) |
 
 A new mod lists `HamCore` and uses it instead of writing these again: `HamText.T` for text, one call to `HamHooks.Patch` in its guarded hook helper, `HamLog.Guard` around callbacks from the game, and `HamMod.Ready()` at the end of `Awake`. The older mods keep their own names for these (`Tr.T`, `AutoText.T`, `SmartText.T`, `Plugin.Hook`, `Plugin.Guard`, `Plugin.HookFailures`) as one-line forwards, so their sources read as before. Elin Kit has its own text engine and its own Korean list of failed patches for the self test, and uses `HamText.Read`, `HamText.Code`, `HamHooks.TryPatch` and `HamMod.BuiltForRunningGame` underneath.
 

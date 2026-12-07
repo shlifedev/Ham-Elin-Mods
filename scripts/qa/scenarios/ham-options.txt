@@ -1,6 +1,6 @@
 # The settings window every Ham mod shares (shared/HamOptions): the entry in the Esc menu, the tree of the mods,
 # every kind of row, a hotkey chosen from a row, the reset of a page, and the page of every mod, Elin Kit included.
-# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-options.txt -ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods -Keep -Speed 2"
+# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-options.txt -ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods -Keep -Speed 2"
 load
 wait|25
 call|HamAuto.Automation|Run|scripted
@@ -13,7 +13,7 @@ shot|01-esc-menu
 call|HamAuto.Automation|Run|menu-click|Ham 설정
 wait|30
 call|HamAuto.Automation|Run|expect-ui|menu=closed top=HamOptionsWindow
-call|HamAuto.Automation|Run|options|expect|tree=ham.abilitywindow[general,] ham.auto[general,explore,repeat,safety,farming,animals,keys,] ham.elinkit[general,] ham.smart[craft,training,]
+call|HamAuto.Automation|Run|options|expect|tree=ham.abilitywindow[general,] ham.auto[general,explore,repeat,safety,farming,animals,keys,] ham.elinkit[general,] ham.smart[general,] ham.smarttraining[general,]
 shot|02-first-page
 # A pointer gets to every control in view: the tree, the rows, the close button and the reset button.
 call|HamAuto.Automation|Run|options|hit
@@ -67,13 +67,18 @@ call|HamAuto.Automation|Run|expect-ui|top=HamOptionsWindow key-dialog=closed
 call|HamAuto.Automation|Run|options|expect-row|탐험 시작|J
 call|HamAuto.Automation|Run|options|reset
 call|HamAuto.Automation|Run|options|expect-row|탐험 시작|L
-# The other mods: two pages, and a mod with one page.
-call|HamAuto.Automation|Run|options|select|ham.smart/craft
+# The other mods, each with one page.
+call|HamAuto.Automation|Run|options|select|ham.smart
 wait|10
 shot|10-smart-crafting
 call|HamAuto.Automation|Run|options|hit
-call|HamAuto.Automation|Run|options|select|ham.smart/training
+call|HamAuto.Automation|Run|options|expect|rows=3
+call|HamAuto.Automation|Run|options|select|ham.smarttraining
+call|HamAuto.Automation|Run|options|expect|page=ham.smarttraining/general
 call|HamAuto.Automation|Run|options|expect|rows=1
+wait|10
+shot|10b-smart-training
+call|HamAuto.Automation|Run|options|hit
 call|HamAuto.Automation|Run|options|select|ham.abilitywindow
 wait|10
 shot|11-ability-window

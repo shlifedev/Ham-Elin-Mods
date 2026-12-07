@@ -1,6 +1,6 @@
 # The Ham submenu of the Esc menu with every mod of the repository in it: one entry for the settings window the
 # mods share, the entry that opens Elin Kit and the one that opens the ability window.
-# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-menu.txt -ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods -Keep"
+# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-menu.txt -ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods -Keep"
 load
 wait|25
 call|HamAuto.Automation|Run|scripted
@@ -11,7 +11,7 @@ shot|01-ham-menu
 call|HamAuto.Automation|Run|menu-click|Ham 설정
 wait|30
 call|HamAuto.Automation|Run|expect-ui|menu=closed top=HamOptionsWindow
-call|HamAuto.Automation|Run|options|expect|tree=ham.abilitywindow[general,] ham.auto[general,explore,repeat,safety,farming,animals,keys,] ham.elinkit[general,] ham.smart[craft,training,]
+call|HamAuto.Automation|Run|options|expect|tree=ham.abilitywindow[general,] ham.auto[general,explore,repeat,safety,farming,animals,keys,] ham.elinkit[general,] ham.smart[general,] ham.smarttraining[general,]
 shot|02-settings-window
 # The key of the ability window is a row of its page. The row opens the key dialog, and a key pressed there becomes the key.
 call|HamAuto.Automation|Run|options|select|ham.abilitywindow

@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using HamShared;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace HamSmartAbilities {
+namespace HamSmartTraining {
     // The Smart Training window: the game's own training list (LayerList with its training rows),
     // a header that says how to reach the selected trainer, and a sidebar of every trainer.
     internal static class SmartTrain {
@@ -72,7 +73,7 @@ namespace HamSmartAbilities {
             var state = Trainers.State(kind);
             if (state != TrainState.Open) {
                 SE.Beep();
-                Msg.SayRaw(state == TrainState.GuildOnly ? SmartText.T("{0}의 길드원만 훈련받을 수 있다.", kind.GuildName) : SmartText.T("아직 계약하지 않은 트레이너다."));
+                Msg.SayRaw(state == TrainState.GuildOnly ? TrainText.T("{0}의 길드원만 훈련받을 수 있다.", kind.GuildName) : TrainText.T("아직 계약하지 않은 트레이너다."));
                 return;
             }
             var pc = EClass.pc;
@@ -142,20 +143,20 @@ namespace HamSmartAbilities {
             if (goButton) { UnityEngine.Object.Destroy(goButton.gameObject); goButton = null; }
             if (state == TrainState.Here && here != null) {
                 goButton = Layer.windows[0].AddBottomButton("back", () => Plugin.Guard("go to trainer", () => GoTo(Trainers.OnMap(Kind))));
-                goButton.mainText.text = SmartText.T("트레이너에게 간다");
+                goButton.mainText.text = TrainText.T("트레이너에게 간다");
                 goButton.RebuildLayout(true);
             }
         }
 
         // What the player has to do before this trainer teaches.
         internal static string Note(TrainerKind kind, TrainState state, Zone home) {
-            string terms = SmartText.T("만나서 계약하면 어디서나 훈련받을 수 있다. (플래티넘 코인 {0}개 또는 {1} 오렌)", Trainers.ContractPlat, Trainers.ContractMoney.ToString("#,0"));
+            string terms = TrainText.T("만나서 계약하면 어디서나 훈련받을 수 있다. (플래티넘 코인 {0}개 또는 {1} 오렌)", Trainers.ContractPlat, Trainers.ContractMoney.ToString("#,0"));
             switch (state) {
-                case TrainState.Open: return SmartText.T("어디서나 훈련받을 수 있다.");
-                case TrainState.GuildOnly: return SmartText.T("{0}의 길드원만 훈련받을 수 있다.", kind.GuildName);
-                case TrainState.Here: return SmartText.T("이 맵에 {0}가 있다.", kind.Name) + "\n" + terms;
+                case TrainState.Open: return TrainText.T("어디서나 훈련받을 수 있다.");
+                case TrainState.GuildOnly: return TrainText.T("{0}의 길드원만 훈련받을 수 있다.", kind.GuildName);
+                case TrainState.Here: return TrainText.T("이 맵에 {0}가 있다.", kind.Name) + "\n" + terms;
             }
-            return (home != null ? SmartText.T("{0}에 가서 {1}를 찾자.", home.Name, kind.Name) : SmartText.T("{0}를 찾아 계약하자.", kind.Name)) + "\n" + terms;
+            return (home != null ? TrainText.T("{0}에 가서 {1}를 찾자.", home.Name, kind.Name) : TrainText.T("{0}를 찾아 계약하자.", kind.Name)) + "\n" + terms;
         }
 
         // Walks to the trainer like the game's guide does. Unlike the guide it never moves the trainer.
@@ -164,7 +165,7 @@ namespace HamSmartAbilities {
             var pc = EClass.pc;
             if (!PathManager.Instance.RequestPathImmediate(pc.pos, trainer.pos, pc).HasPath) {
                 SE.Beep();
-                Msg.SayRaw(SmartText.T("트레이너에게 가는 길이 막혀 있다."));
+                Msg.SayRaw(TrainText.T("트레이너에게 가는 길이 막혀 있다."));
                 return;
             }
             if (Layer) Layer.Close();
@@ -240,14 +241,22 @@ namespace HamSmartAbilities {
                     trainer.ShowDialog();
                     return "talking to " + trainer.Name;
                 }
+                case "train-name": {
+                    // train-name|<name>: names the trainer of the selected kind on this map. A save keeps the
+                    // names of the language it was made in, and a capture in another language wants its own.
+                    var trainer = Trainers.OnMap(Kind);
+                    if (trainer == null) return "ERROR no trainer of kind " + Kind.Id + " on this map";
+                    trainer.c_altName = p[1];
+                    return "named " + trainer.Name;
+                }
                 case "train-talk-state": return Talk();
                 case "train-say": {
                     // train-say|pact, plat, money, cancel or train: presses that choice of the conversation.
                     if (!LayerDrama.Instance || !LayerDrama.Instance.drama) return "ERROR no conversation";
-                    string text = p[1] == "pact" ? SmartText.T("어디서나 가르침을 받고 싶어")
-                        : p[1] == "plat" ? SmartText.T("플래티넘 코인 {0}개를 낸다", Trainers.ContractPlat)
-                        : p[1] == "money" ? SmartText.T("{0} 오렌을 낸다", Trainers.ContractMoney.ToString("#,0"))
-                        : p[1] == "cancel" ? SmartText.T("그만둔다") : "daTrain".lang();
+                    string text = p[1] == "pact" ? TrainText.T("어디서나 가르침을 받고 싶어")
+                        : p[1] == "plat" ? TrainText.T("플래티넘 코인 {0}개를 낸다", Trainers.ContractPlat)
+                        : p[1] == "money" ? TrainText.T("{0} 오렌을 낸다", Trainers.ContractMoney.ToString("#,0"))
+                        : p[1] == "cancel" ? TrainText.T("그만둔다") : "daTrain".lang();
                     foreach (var button in LayerDrama.Instance.drama.dialog.transChoices.GetComponentsInChildren<UIButton>())
                         if (button.mainText && button.mainText.text == text) { button.onClick.Invoke(); return "said: " + text; }
                     return "ERROR no choice \"" + text + "\" in: " + Talk();
@@ -255,7 +264,7 @@ namespace HamSmartAbilities {
                 case "train-talk-expect": {
                     string talk = Talk();
                     bool wanted = p[1] != "no";
-                    string text = p[2] == "pact" ? SmartText.T("어디서나 가르침을 받고 싶어") : p[2];
+                    string text = p[2] == "pact" ? TrainText.T("어디서나 가르침을 받고 싶어") : p[2];
                     return talk.Contains(text) == wanted ? talk : "ERROR " + (wanted ? "expected" : "did not expect") + " \"" + text + "\" in: " + talk;
                 }
                 case "train-talk-end": {
@@ -320,15 +329,14 @@ namespace HamSmartAbilities {
                 + " note=" + Note(kind, state, Trainers.Home(kind)).Replace("\n", " / ");
         }
 
-        // Saves the Quick Craft, Smart Craft and Smart Training icons side by side, four times enlarged.
+        // Saves the Quick Craft and Smart Training icons side by side, four times enlarged.
         // Extra arguments are other stone hues (0..1) to compare.
         static string IconSheet(string[] hues) {
             var sprites = new List<Sprite> {
-                EClass.sources.elements.map[6012].GetSprite(),
-                EClass.sources.elements.map[SmartAbility.ElementId].GetSprite(),
+                EClass.sources.elements.map[HamAbility.QuickCraftId].GetSprite(),
                 EClass.sources.elements.map[TrainAbility.ElementId].GetSprite()
             };
-            if (!sprites[2] || sprites[2] == sprites[0] || sprites[2].texture == sprites[0].texture) return "ERROR the ability uses the Quick Craft icon";
+            if (!sprites[1] || sprites[1] == sprites[0] || sprites[1].texture == sprites[0].texture) return "ERROR the ability uses the Quick Craft icon";
             foreach (string hue in hues) sprites.Add(TrainIcon.Build(null, "variant", float.Parse(hue, System.Globalization.CultureInfo.InvariantCulture)));
             const int Zoom = 4, Cell = 44;
             var sheet = new Texture2D(sprites.Count * Cell * Zoom, Cell * Zoom, TextureFormat.RGBA32, false);
@@ -337,7 +345,7 @@ namespace HamSmartAbilities {
             sheet.SetPixels32(fill);
             for (int n = 0; n < sprites.Count; n++) {
                 if (!sprites[n]) continue;
-                var pixels = sprites[n].texture.isReadable ? sprites[n].texture : SmartAbility.Pixels(sprites[n]);
+                var pixels = sprites[n].texture.isReadable ? sprites[n].texture : HamAbility.Pixels(sprites[n]);
                 int left = n * Cell + (Cell - pixels.width) / 2, bottom = (Cell - pixels.height) / 2;
                 for (int y = 0; y < pixels.height * Zoom; y++)
                     for (int x = 0; x < pixels.width * Zoom; x++) {
@@ -354,7 +362,8 @@ namespace HamSmartAbilities {
 
     // The sidebar on the left of the training window: every trainer, the ones that teach first.
     internal sealed class TrainSidebar {
-        const float RowHeight = 28f, IconSize = 24f, PanelWidth = 250f;
+        // Gap: the space between the sidebar and the window, as beside the game's own side windows.
+        const float RowHeight = 28f, IconSize = 24f, PanelWidth = 250f, Gap = 13f;
         static float scrollY;
         internal RectTransform Root;
         RectTransform content;
@@ -363,10 +372,10 @@ namespace HamSmartAbilities {
             var panel = new TrainSidebar();
             var root = panel.Root = Ui.Node("HamTrainers", window);
             root.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            root.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, .5f), new Vector2(-TreePanel.Gap, 0), new Vector2(PanelWidth, 0));
+            root.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, .5f), new Vector2(-Gap, 0), new Vector2(PanelWidth, 0));
             Ui.Paper(root);
 
-            var title = Ui.Label(root, SmartText.T("똑똑한 훈련"), 14, Ui.Heading);
+            var title = Ui.Label(root, TrainText.T("똑똑한 훈련"), 14, Ui.Heading);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(24, -16), new Vector2(-40, 22));
             var place = Ui.Label(root, EClass._zone.Name, 11, Ui.Dim, TextAnchor.MiddleRight);
             place.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-22, -17), new Vector2(-120, 22));
@@ -408,12 +417,12 @@ namespace HamSmartAbilities {
             // A trainer on this map comes first among those the player still has to meet.
             closed = closed.OrderBy(kind => Trainers.State(kind) == TrainState.Here ? 0 : Trainers.State(kind) == TrainState.Far ? 1 : 2).ToList();
             if (Trainers.RequireContract) {
-                Section(SmartText.T("계약한 트레이너"), open);
-                Section(SmartText.T("계약하지 않은 트레이너"), closed);
+                Section(TrainText.T("계약한 트레이너"), open);
+                Section(TrainText.T("계약하지 않은 트레이너"), closed);
             } else {
                 // Without the contract rule only the guild trainers can still be closed.
-                Section(SmartText.T("트레이너"), open);
-                Section(SmartText.T("길드원 전용"), closed);
+                Section(TrainText.T("트레이너"), open);
+                Section(TrainText.T("길드원 전용"), closed);
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             float limit = Mathf.Max(0, content.rect.height - ((RectTransform)content.parent).rect.height);
@@ -442,9 +451,9 @@ namespace HamSmartAbilities {
 
             string right = "";
             Color rightColor = Ui.Dim;
-            if (state == TrainState.Here) { right = SmartText.T("이 맵"); rightColor = Ui.Good; }
+            if (state == TrainState.Here) { right = TrainText.T("이 맵"); rightColor = Ui.Good; }
             else if (state == TrainState.Far) { var home = Trainers.Home(kind); right = home != null ? home.Name : ""; }
-            else if (state == TrainState.GuildOnly) right = SmartText.T("길드원 전용");
+            else if (state == TrainState.GuildOnly) right = TrainText.T("길드원 전용");
             var value = Ui.Label(row, right, 11, rightColor, TextAnchor.MiddleRight);
             value.rectTransform.Stretch(4, 0, 6, 0);
             Color ink = state == TrainState.Open || state == TrainState.Here ? Ui.Ink : Ui.Dim;

@@ -189,6 +189,14 @@ public sealed class UiFixture : BaseUnityPlugin {
                     break;
                 }
                 case "close-layer": EClass.ui.GetTopLayer().Close();break;
+                // widget-off|id closes a widget of the game's screen, such as QuestTracker, whose text would stand
+                // beside a window in a capture.
+                case "widget-off": {
+                    var widget=EClass.ui.widgets.GetWidget(p[1]);
+                    if(widget==null)throw new Exception("No widget "+p[1]+" is shown");
+                    EClass.ui.widgets.DeactivateWidget(widget);
+                    Report("WIDGET OFF "+p[1]);break;
+                }
                 // call|Namespace.Type|Method|argument: a public static string Method(string) of another mod under test.
                 case "call": {
                     var type=AccessTools.TypeByName(p[1]);

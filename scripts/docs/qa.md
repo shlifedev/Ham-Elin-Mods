@@ -51,6 +51,7 @@ Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates 
 | `set-pc\|stamina·hp\|value` | Set the player's stamina or HP. |
 | `language\|code` | Switch the game language, such as `EN`, `JP` or `CN`. |
 | `close-layer` | Close the top game window or dialog. |
+| `widget-off\|id` | Close a widget of the game's screen, such as `QuestTracker`, whose text would stand beside a window in a capture. It fails when the widget is not shown. |
 | `call\|Namespace.Type\|Method\|argument…` | Call `public static string Method(string)` of another loaded mod and log its answer. See [Test another mod](#test-another-mod). |
 
 | Mod verb | Effect |
@@ -133,31 +134,32 @@ Ham Smart Crafting steps, each written as `call|HamSmartAbilities.Automation|Run
 | `state`, `craftables`, `have\|thingId` | Log the window state, the recipes that can be crafted now, or an item count with stamina and the running action. |
 | `expect\|text`, `expect-have\|thingId\|minimum`, `expect-stamina\|minimum` | Fail unless the window state contains the text, the bag holds at least that many, or stamina is at least that value. |
 | `expect-idle` | Fail when the character is crafting or processing: after a craft or a processing round that the mod must have refused. |
-| `slots`, `slots-put` | Log the abilities on the hot bar with the alias each is stored under, or put Smart Craft and Smart Training on free hot bar slots, as a drop from the ability list does. |
+| `slots`, `slots-put` | Log the mod's abilities on the hot bar with the alias each is stored under, or put Smart Craft on a free hot bar slot, as a drop from the ability list does. The steps come from `HamAbilitySlots` in `shared/HamAbility`, so Ham Smart Training has them too, for its own ability. |
 | `slots-check`, `slots-check\|loaded` | Do what the mod does around a save: store its hot bar abilities under the game's Quick Craft, then take them back as after a save, or as after a load. Fails when an alias of the mod would reach the save, or when a slot does not come back. |
 | `vanilla`, `vanilla-station\|thingId` | Open the game's Quick Craft window, or its window for an installed station, to check the stamina warning there. |
 | `dump\|name\|depth` | Write the UI hierarchy of the open windows to `<name>.txt` in the mod's data folder, for layout work after a game update. |
 | `sheet\|resourcePath\|name`, `cards\|regex` | Draw every sprite of a sprite sheet into `<name>.png` with a list of names in `<name>.txt`, or list the card ids that match. For choosing icon art. The pattern cannot contain `\|`. |
 
-Smart Training steps of the same mod:
+Ham Smart Training steps, each written as `call|HamSmartTraining.Automation|Run|<step>`. The mod also has `hooks`, `slots`, `slots-put`, `slots-check`, `dump`, `sheet` and `cards`, as above:
 
 | Step | Effect |
 |---|---|
-| `train-ability`, `train-icon\|hue…` | Report the ability's name and description, or save the Quick Craft, Smart Craft and Smart Training icons side by side as `HamSmartAbilities/train-icon.png`, with one more stone per hue given (0 to 1). Fails when the ability uses the Quick Craft icon. |
+| `train-ability`, `train-icon\|hue…` | Report the ability's name and description, or save the Quick Craft and Smart Training icons side by side as `HamSmartTraining/train-icon.png`, with one more stone per hue given (0 to 1). Fails when the ability uses the Quick Craft icon. |
 | `train-maps` | Read the game's map files of the towns in `Trainers.All` and fail when a town no longer has its trainer. |
 | `train-use`, `train-open` | Open the window through the ability, as the player does, or directly. |
 | `train-kinds`, `train-state`, `train-expect\|text` | Log every kind of trainer with its state, skill count, town and the trainer on this map; log the window state; or fail unless the window state contains the text, such as `state=Far` or `button=go`. |
 | `train-kind\|kindId` | Click a sidebar row: `combat`, `weapon`, `general`, `craft`, `labor`, `mind`, `stealth`, `guild_fighter`, `guild_mage`, `guild_thief` or `guild_merchant`. |
 | `train-click\|skillId\|paid·free` | Click a skill row, by element id or alias. With the third argument, fail unless platinum coins were paid, or were not. |
-| `train-contract\|kindId\|on·off`, `train-require\|on·off`, `train-give\|currency\|amount` | Set a contract without the conversation, set the contract rule of the Esc menu, or add `plat` or `money`. |
+| `train-contract\|kindId\|on·off`, `train-require\|on·off`, `train-give\|currency\|amount` | Set a contract without the conversation, set the contract rule of the settings page, or add `plat` or `money`. |
 | `train-go` | Press the button that walks to the trainer of the selected kind. |
 | `train-talk`, `train-talk-state`, `train-talk-end` | Start the game's conversation with that trainer, log its text and choices, or end it. |
+| `train-name\|name` | Name the trainer of the selected kind on this map. A save keeps the names of the language it was made in; the captures of the Workshop pictures, taken in English, use this step. |
 | `train-say\|pact·plat·money·cancel·train`, `train-talk-expect\|yes·no\|pact` | Press a choice of the conversation: the contract, one of the two payments, the refusal or the game's training choice. Or fail unless the contract choice is, or is not, among the choices. |
 
 | Scenario | Coverage |
 |---|---|
-| `smart-crafting.txt` | The hot bar abilities around a save, opening through the ability, the sidebar, favorites added and removed, one station, the order toggle, the stamina warning and safe quantity, a craft at a station three tiles away, a search without a result and the next opening, the confirmation for a lethal batch, a walled-in station and a craft refused for its stale recipe, the ingredient jump and back, search, the processing window with its stop at zero stamina and no first round at zero, and English labels |
-| `smart-training.txt` | The ability and its icon, the towns of the trainer table, a trainer without a contract with its town and faded skills, a guild trainer for members only, the contract rule switched off and a paid lesson, the trainer on the map with the walk button, the contract conversation refused for want of orens and paid in platinum coins, a lesson from the contracted trainer, the choice gone from the conversation, and English labels |
+| `smart-crafting.txt` | Run with `-ExtraMod HamSmartAbilities`. The hot bar ability around a save, opening through the ability, the sidebar, favorites added and removed, one station, the order toggle, the stamina warning and safe quantity, a craft at a station three tiles away, a search without a result and the next opening, the confirmation for a lethal batch, a walled-in station and a craft refused for its stale recipe, the ingredient jump and back, search, the processing window with its stop at zero stamina and no first round at zero, and English labels |
+| `smart-training.txt` | Run with `-ExtraMod HamSmartTraining`. The ability and its icon, the towns of the trainer table, the hot bar ability around a save, a trainer without a contract with its town and faded skills, a guild trainer for members only, the contract rule switched off and a paid lesson, the trainer on the map with the walk button, the contract conversation refused for want of orens and paid in platinum coins, a lesson from the contracted trainer, the choice gone from the conversation, and English labels |
 
 The scenarios need a save with an owned base, because abilities do not work on the world map. Crafting and processing advance in `smart-crafting.txt` without `capture|1`. `smart-training.txt` also enters Mysilia for its weapon trainer.
 
@@ -254,7 +256,7 @@ Steps of the settings window, written as `call|HamAuto.Automation|Run|options|<s
 | Step | Effect |
 |---|---|
 | `open`, `open\|modId/pageId`, `close` | Open the window on the page it showed last or on a page such as `ham.auto/explore`, or close it. Opening fails while another window or a menu is up. |
-| `state`, `expect\|text` | Log the window's state, or fail unless that line contains the text: `open=True page=ham.auto/explore title=[…] rows=<count> reset=True tree=ham.auto[general,explore,…] ham.smart(folded)[craft,training,]`. |
+| `state`, `expect\|text` | Log the window's state, or fail unless that line contains the text: `open=True page=ham.auto/explore title=[…] rows=<count> reset=True tree=ham.auto[general,explore,…] ham.smart(folded)[general,]`. |
 | `rows`, `expect-row\|label\|value` | Log the rows of the page with their values, or fail unless the row shows the value: `on` or `off`, a number, the chosen option, the key. |
 | `select\|modId/pageId`, `fold\|modId` | Choose a page in the tree, or fold and unfold a mod. |
 | `press\|label` | Click a row: a check row switches, and a key or button row runs its button. |
@@ -275,8 +277,8 @@ Run the scenarios with `-ExtraMod HamAuto -OnlyRepoMods`. `-Speed 2` runs the ga
 | `ham-auto-labor.txt` | Fishing watched without a word, eating when hungry and casting again, the stop at the stamina line with the fishing job and with the plain watch, fishing that ends by itself, shearing round three animals and brushing round the player's own |
 | `ham-auto-keys.txt` | The **Keys** page of the settings window, the key dialog with its two buttons, a combination with Shift, Cancel keeping the key, a held key taking a modifier, and a plain key |
 | `ham-auto-speech.txt` | The speech bubbles with their colors: the mode key, the pickup key, the mode key pressed three times leaving one bubble, an explore job starting and ending, a repeat starting and its fight, the stop at low stamina, the stairs key without stairs, and the colors without the balloon |
-| `ham-options.txt` | The settings window with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods`. The entry in the Esc menu, the tree, switches, sliders, the reset question, a choice, the keys and the key dialog, the pages of the other mods, a folded mod, a button that opens another window, the window opening again on the page it showed last, and Elin Kit's page with its shortcut chosen in the game's key dialog and the button that opens the kit. The `hit` step runs on every page |
-| `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods`. One entry for the settings window however many mods ask for it, the key of the ability window changed on its page, the ability window opened from the menu, and Elin Kit opened from the menu. In some runs the test window gets none of the key messages of the `key` step, and every step after a key dialog fails; run it again |
+| `ham-options.txt` | The settings window with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods`. The entry in the Esc menu, the tree, switches, sliders, the reset question, a choice, the keys and the key dialog, the pages of the other mods, a folded mod, a button that opens another window, the window opening again on the page it showed last, and Elin Kit's page with its shortcut chosen in the game's key dialog and the button that opens the kit. The `hit` step runs on every page |
+| `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods`. One entry for the settings window however many mods ask for it, the key of the ability window changed on its page, the ability window opened from the menu, and Elin Kit opened from the menu. Run it without `-Speed 2`: at double speed the key dialog of the ability window got none of the key messages of the `key` step in two runs of two, and every step after a key dialog failed |
 
 ## Run only the mods of this repository
 

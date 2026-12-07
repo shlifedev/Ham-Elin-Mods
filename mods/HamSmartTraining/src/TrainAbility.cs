@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using HamShared;
 using UnityEngine;
 
-namespace HamSmartAbilities {
+namespace HamSmartTraining {
     // The ability the player uses to open the Smart Training window.
     public class ActSmartTrain : Ability {
         public override bool Perform() {
@@ -12,20 +13,22 @@ namespace HamSmartAbilities {
         }
     }
 
-    // Adds the ability to the element table as a copy of the game's Quick Craft row, like Smart Craft:
-    // no cost, used on local maps.
+    // Adds the ability to the element table as a copy of the game's Quick Craft row: no cost, used on
+    // local maps.
     internal static class TrainAbility {
         internal const int ElementId = 961202;
         internal const string Alias = "ActSmartTrain";
-        const int QuickCraftId = 6012;
+        // The key in Card.mapStr under which a hot bar slot keeps the alias while the game writes a
+        // save (HamAbilitySlots). Stored in saves; never change it.
+        internal const int OwnAliasKey = 961203;
         const string IconSheet = "Media/Graphics/Icon/Element/icon_ability";
 
         internal static void Register() {
             var elements = EClass.sources ? EClass.sources.elements : null;
             if (elements == null || elements.rows == null || elements.map == null) return;
-            if (!elements.map.TryGetValue(QuickCraftId, out var origin)) return;
+            if (!elements.map.TryGetValue(HamAbility.QuickCraftId, out var origin)) return;
             ClassCache.caches.dict[Alias] = () => new ActSmartTrain();
-            var row = SmartAbility.CloneRow(origin, ElementId, Alias, 2);
+            var row = HamAbility.CloneRow(origin, ElementId, Alias, 2);
             ApplyNames();
             ACT.dict[Alias] = ACT.Create(row);
             var stone = SpriteSheet.Get(IconSheet, origin.alias);
@@ -35,17 +38,13 @@ namespace HamSmartAbilities {
         internal static void ApplyNames() {
             var elements = EClass.sources ? EClass.sources.elements : null;
             if (elements == null || elements.map == null || !elements.map.TryGetValue(ElementId, out var row)) return;
-            row.name_JP = SmartText.In("JP", "똑똑한 훈련");
-            row.detail_JP = SmartText.In("JP", "계약한 트레이너에게 어디서나 기술을 배우고 훈련받는다.");
-            row.name = SmartText.T("똑똑한 훈련");
-            row.detail = SmartText.T("계약한 트레이너에게 어디서나 기술을 배우고 훈련받는다.");
+            row.name_JP = TrainText.In("JP", "똑똑한 훈련");
+            row.detail_JP = TrainText.In("JP", "계약한 트레이너에게 어디서나 기술을 배우고 훈련받는다.");
+            row.name = TrainText.T("똑똑한 훈련");
+            row.detail = TrainText.T("계약한 트레이너에게 어디서나 기술을 배우고 훈련받는다.");
         }
 
-        internal static void Grant() {
-            if (EClass.pc == null || EClass.pc.elements == null) return;
-            if (EClass.sources.elements.map.ContainsKey(ElementId) && !EClass.pc.elements.Has(ElementId))
-                EClass.pc.elements.SetBase(ElementId, 1);
-        }
+        internal static void Grant() { HamAbility.Grant(ElementId); }
     }
 
     // The picture of the ability, put together from the game's own art at startup: one of its blank
@@ -61,8 +60,8 @@ namespace HamSmartAbilities {
                 var stoneSprite = SpriteSheet.Get(AbilitySheet, StoneName);
                 var bookSprite = SpriteSheet.Get(ElementSheet, BookName);
                 if (!stoneSprite || !bookSprite) return null;
-                var canvas = SmartAbility.Pixels(stoneSprite);
-                var book = SmartAbility.Pixels(bookSprite);
+                var canvas = HamAbility.Pixels(stoneSprite);
+                var book = HamAbility.Pixels(bookSprite);
                 int width = canvas.width, height = canvas.height;
                 var pixels = canvas.GetPixels32();
                 for (int i = 0; i < pixels.Length; i++) pixels[i] = Tint(pixels[i], hue);

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace HamSmartAbilities {
+namespace HamSmartTraining {
     internal enum TrainState {
         Open,      // trains from anywhere
         Here,      // not contracted yet, and a trainer of this kind is on the current map
@@ -21,7 +21,7 @@ namespace HamSmartAbilities {
         internal string[] Icons;
 
         internal bool IsGuild => GuildTag != null;
-        internal string Name => SmartText.T(Korean);
+        internal string Name => TrainText.T(Korean);
         // The name in the sidebar, which is narrow: a guild trainer goes by the game's name of the guild.
         internal string ShortName => IsGuild && GuildName.Length > 0 ? GuildName : Name;
 

@@ -1,0 +1,91 @@
+# The captures of the Workshop pictures of Ham Smart Training, in English: the thumbnail and the two gallery pictures.
+# Run with: UiShots.ps1 -Script mods/HamSmartTraining/steamworks/shots.txt -ExtraMod HamSmartTraining -OnlyRepoMods -Width 2560 -Height 1440 -Keep
+# Before every shot the pointer is moved over the empty right of the screen, so no row is lit and no tooltip shows.
+# The wait after it lets the light of the row the pointer left fade out; six frames left a faint band.
+# Needs a save with an owned base, where no trainer lives, and the town Mysilia, whose map has the weapon trainer.
+load
+wait|120
+zone|
+wait|600
+language|EN
+wait|60
+# The quest tracker stands right of the window. The thumbnail shows the window small under the trainer's portrait,
+# with the map round it, and wants that part of the screen free.
+widget-off|QuestTracker
+call|HamSmartTraining.Automation|Run|hooks
+call|HamSmartTraining.Automation|Run|train-ability
+call|HamSmartTraining.Automation|Run|train-icon
+call|HamSmartTraining.Automation|Run|train-require|on
+# Three trainers under contract, the others not yet: the sidebar shows both.
+call|HamSmartTraining.Automation|Run|train-contract|weapon|on
+call|HamSmartTraining.Automation|Run|train-contract|combat|on
+call|HamSmartTraining.Automation|Run|train-contract|general|on
+call|HamSmartTraining.Automation|Run|train-contract|craft|off
+call|HamSmartTraining.Automation|Run|train-contract|labor|off
+call|HamSmartTraining.Automation|Run|train-contract|mind|off
+call|HamSmartTraining.Automation|Run|train-contract|stealth|off
+call|HamSmartTraining.Automation|Run|train-give|plat|300
+call|HamSmartTraining.Automation|Run|train-give|money|50000
+call|HamSmartTraining.Automation|Run|train-kinds
+call|HamSmartTraining.Automation|Run|train-use
+wait|40
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+wait|20
+mouse|move|2300|420
+wait|40
+shot|t1-open-weapon
+call|HamSmartTraining.Automation|Run|train-kind|combat
+wait|20
+mouse|move|2300|420
+wait|40
+shot|t2-open-combat
+call|HamSmartTraining.Automation|Run|train-kind|craft
+wait|20
+mouse|move|2300|420
+wait|40
+shot|t3-far-craft
+call|HamSmartTraining.Automation|Run|train-kind|guild_mage
+wait|20
+mouse|move|2300|420
+wait|40
+shot|t4-guild
+close-layer
+# In Mysilia the weapon trainer is on the map: the window offers to walk there, and the trainer offers the contract.
+zone|mysilia
+wait|400
+call|HamSmartTraining.Automation|Run|train-contract|weapon|off
+call|HamSmartTraining.Automation|Run|train-open
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+# The save is Korean, and so is the name of its trainer.
+call|HamSmartTraining.Automation|Run|train-name|Kehvit
+wait|20
+mouse|move|2300|420
+wait|40
+shot|t5-here
+call|HamSmartTraining.Automation|Run|train-go
+wait|30
+call|HamSmartTraining.Automation|Run|train-talk
+wait|60
+mouse|move|2300|420
+wait|40
+shot|t6-talk
+call|HamSmartTraining.Automation|Run|train-say|pact
+wait|40
+mouse|move|2300|420
+wait|40
+shot|t7-offer
+call|HamSmartTraining.Automation|Run|train-say|plat
+wait|40
+mouse|move|2300|420
+wait|40
+shot|t8-contract
+call|HamSmartTraining.Automation|Run|train-talk-end
+wait|30
+call|HamSmartTraining.Automation|Run|train-open
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+wait|20
+mouse|move|2300|420
+wait|40
+shot|t9-contracted
+close-layer
+wait|10

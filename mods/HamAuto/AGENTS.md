@@ -99,7 +99,7 @@ pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-explore.txt -E
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-keys.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-speech.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-labor.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
-pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-options.txt -ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods -Keep -Speed 2"
+pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-options.txt -ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods -Keep -Speed 2"
 ```
 
 `ham-options.txt` covers the settings window with the three mods that have pages in it, so build those first. `-Speed 2` runs a scenario at the game's double speed; the user asked for quick checks, so use it for a scenario that does not time a job.

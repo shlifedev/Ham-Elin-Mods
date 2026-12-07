@@ -43,7 +43,7 @@ namespace HamSmartAbilities {
                     var quick = EClass.sources.elements.map[6012].GetSprite();
                     var smart = EClass.sources.elements.map[SmartAbility.ElementId].GetSprite();
                     if (smart == quick || smart.texture == quick.texture) return "ERROR the ability uses the Quick Craft icon";
-                    var plain = SmartAbility.Pixels(quick);
+                    var plain = HamShared.HamAbility.Pixels(quick);
                     var red = smart.texture;
                     int w = red.width, h = red.height;
                     const int Zoom = 4;
@@ -73,7 +73,7 @@ namespace HamSmartAbilities {
                     board.SetPixels32(fill);
                     var names = new StringBuilder();
                     for (int i = 0; i < sprites.Length; i++) {
-                        var pixels = SmartAbility.Pixels(sprites[i]);
+                        var pixels = HamShared.HamAbility.Pixels(sprites[i]);
                         int left = i % Columns * pitch + Scale, top = (rows - 1 - i / Columns) * pitch + Scale;
                         for (int y = 0; y < pixels.height * Scale; y++)
                             for (int x = 0; x < pixels.width * Scale; x++) {
@@ -102,7 +102,7 @@ namespace HamSmartAbilities {
                     File.WriteAllText(path, text.ToString());
                     return "dumped " + EClass.ui.layers.Count + " layers to " + path;
                 }
-                default: return AbilitySlots.Automate(p) ?? SmartCraft.Automate(p);
+                default: return HamShared.HamAbilitySlots.Automate(p) ?? SmartCraft.Automate(p);
             }
         }
 

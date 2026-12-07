@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Meta>
+  <title>Ham Smart Training</title>
+  <id>HamSmartTraining</id>
+  <author>HolyHamster</author>
+  <version>0.23.362</version>
+  <loadPriority>100</loadPriority>
+  <tags>Utility,QoL</tags>
+  <description>Learn and train your skills from one window, wherever you are. The [b]Smart Training[/b] ability lists every trainer and the skills each one teaches, so you don't have to travel to a trainer every time.
+
+[h2]Features[/h2]
+
+[h3]Every trainer in one window[/h3]
+[list]
+[*]Lists all seven kinds of trainer, such as Combat, Weapon and Craft, and the trainers of the four guilds
+[*]Click a skill to learn it or train it, just like at the trainer
+[*]Lesson prices and your platinum coins and orens are shown too
+[/list]
+
+[h3]Train from anywhere[/h3]
+[list]
+[*]Talk to a trainer once and make a contract for 20 platinum coins or 10,000 orens
+[*]After that, the trainer teaches you on any map
+[*]Lessons cost the same as in the game. Nothing gets cheaper or stronger
+[/list]
+
+[h3]Find the trainers[/h3]
+[list]
+[*]Without a contract, the window tells you which town the trainer lives in
+[*]On that map, one button walks your character to the trainer
+[*]Guild trainers teach guild members only, as in the game
+[/list]
+
+[hr][/hr]
+[b]How to open[/b]: use Smart Training, next to Quick Craft in the ability list. You can put it on your hot bar too
+[b]Settings[/b]: Esc menu → Ham → the first entry → Smart Training. You can switch the contract off there
+[b]Removing[/b]: remove it at any time. Your saves and what you learned stay
+[b]Languages[/b]: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language)
+[b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
+</Meta>

@@ -6,7 +6,6 @@
     { "assembly": "Elin", "type": "LayerCraft", "member": "OnKill", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.BeforeKill", "why": "Skip the game's cleanup when the window closes without a selected recipe" },
     { "assembly": "Elin", "type": "LayerDragGrid", "member": "RepeatAI", "kind": "property", "usedIn": "src/SmartCraftParts.cs Hooks.AfterRepeatAI (get_RepeatAI)", "why": "Stop repeated processing before stamina drops below zero" },
     { "assembly": "Elin", "type": "InvOwnerCraft", "member": "TryStartCraft", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.BeforeStartCraft", "why": "Refuse the first round of processing when it could bring stamina below zero" },
-    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/SmartCraftParts.cs Hooks.AfterCreateMenu", "why": "Add the entry of the shared settings window to Ham in the game's Esc menu" },
-    { "assembly": "Elin", "type": "DramaCustomSequence", "member": "Build", "kind": "method", "unique": true, "params": ["c"], "usedIn": "src/SmartCraftParts.cs Hooks.AfterBuildTalks", "why": "Add the contract choice and its payment step to a trainer's conversation" }
+    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/SmartCraftParts.cs Hooks.AfterCreateMenu", "why": "Add the entry of the shared settings window to Ham in the game's Esc menu" }
   ]
 }
