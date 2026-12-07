@@ -1,0 +1,115 @@
+name: Check Workshop listings
+
+# The title and the description of a Workshop item are pasted on Steam by hand, in five languages, so Steam
+# falls behind the repository. Every four hours, when a description changes on main, and from Actions →
+# Check Workshop listings → Run workflow, this compares what Steam has with mods/<Mod>/steamworks/desc/
+# (scripts/WorkshopListing.ps1 -Compare) and keeps one issue per mod that differs, with what differs per
+# language and the texts to paste. The issue is closed when Steam shows what the repository has.
+# See "The check on GitHub" in scripts/docs/workshop-listing.md.
+on:
+  schedule:
+    - cron: '17 */4 * * *' # every four hours: 01:17, 05:17, 09:17, 13:17, 17:17 and 21:17 in Korea
+  push:
+    branches: [main]
+    paths:
+      - 'mods/*/steamworks/desc/**'
+      - 'scripts/listing/note/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Show what would be reported without touching the issues.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write # one issue per mod whose listing differs
+
+concurrency:
+  group: workshop-listing-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DRY_RUN: ${{ inputs.dry_run || 'false' }}
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Compare with Steam
+        env:
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
+        run: |
+          # Without the key the script reads the public pages, and Steam refuses a runner after about twenty.
+          if (!$env:STEAM_WEB_API_KEY) { throw 'Set the repository secret STEAM_WEB_API_KEY. See scripts/docs/workshop-listing.md.' }
+          ./scripts/WorkshopListing.ps1 -Compare -Report (Join-Path $env:RUNNER_TEMP 'listing')
+          # The comparison uses the texts as the script makes them from the .md files. Say when the files to
+          # paste from are behind those.
+          $stale = @(git status --porcelain -- mods)
+          if ($stale) {
+              Write-Output "::warning::The generated listing files are behind their descriptions. Run scripts/WorkshopListing.ps1 and commit: $(($stale | ForEach-Object { $_.Substring(3) }) -join ', ')"
+          }
+
+      - name: Report on the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'listing'
+          $result = Get-Content -LiteralPath (Join-Path $folder 'result.json') -Raw | ConvertFrom-Json
+          $dry = $env:DRY_RUN -eq 'true'
+          $found = gh issue list --repo $env:GITHUB_REPOSITORY --state open --limit 500 --json number,title,body
+          if ($LASTEXITCODE) { throw 'Could not list the issues.' }
+          $open = @(($found -join "`n") | ConvertFrom-Json)
+          $summary = @('| Mod | Listing on Steam | Issue |', '|---|---|---|')
+          $bodies = @()
+          foreach ($mod in $result.mods) {
+              # The item ID in the title finds the issue again, also after the mod gets another name.
+              $title = "Workshop listing differs from the repository: $($mod.name) ($($mod.item))"
+              $issue = $open | Where-Object { $_.title -like "Workshop listing differs*($($mod.item))" } | Select-Object -First 1
+              $note = ''
+              if ($mod.state -eq 'differs') {
+                  $file = Join-Path $folder "$($mod.mod).md"
+                  $body = ((Get-Content -LiteralPath $file -Raw) -replace "`r", '').TrimEnd()
+                  if (!$issue) {
+                      if ($dry) { $note = 'would open an issue'; $bodies += "## $title", '', $body, '' }
+                      else {
+                          $url = gh issue create --repo $env:GITHUB_REPOSITORY --title $title --body-file $file
+                          if ($LASTEXITCODE) { throw "Could not create the issue for $($mod.name)." }
+                          $note = "opened #$(($url -split '/')[-1])"
+                      }
+                  } elseif ((([string]$issue.body) -replace "`r", '').TrimEnd() -cne $body) {
+                      # An edit sends no notification. The issue was the notice; this keeps its texts current.
+                      if ($dry) { $note = "would update #$($issue.number)"; $bodies += "## $title", '', $body, '' }
+                      else {
+                          gh issue edit $issue.number --repo $env:GITHUB_REPOSITORY --title $title --body-file $file | Out-Null
+                          if ($LASTEXITCODE) { throw "Could not update #$($issue.number)." }
+                          $note = "updated #$($issue.number)"
+                      }
+                  } else { $note = "#$($issue.number), unchanged" }
+              } elseif ($mod.state -eq 'same' -and $issue) {
+                  if ($dry) { $note = "would close #$($issue.number)" }
+                  else {
+                      gh issue close $issue.number --repo $env:GITHUB_REPOSITORY --reason completed --comment 'Steam shows what the repository has.' | Out-Null
+                      if ($LASTEXITCODE) { throw "Could not close #$($issue.number)." }
+                      $note = "closed #$($issue.number)"
+                  }
+              } elseif ($mod.state -ne 'same' -and $issue) {
+                  # Steam did not answer for a language. The issue keeps what the last full comparison found.
+                  $note = "#$($issue.number), left as it is"
+              }
+              $state = switch ($mod.state) { 'differs' { "differs: $($mod.languages -join ', ')" } 'same' { 'same' } default { 'not read' } }
+              $summary += "| $($mod.name) | $state | $note |"
+              Write-Output "$($mod.name): $state. $note"
+              if ($mod.check -ge 50) {
+                  Write-Output "::warning::Steam's automatic check of the text of $($mod.name) gave the result $($mod.check) (shown pages have 5). Its page may be hidden from the public."
+              }
+          }
+          (@($summary) + '' + $bodies) -join "`n" >> $env:GITHUB_STEP_SUMMARY

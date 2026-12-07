@@ -5,13 +5,19 @@ param(
     [string]$Clip,
     # Write the English description into mods/<Mod>/package/package.xml.
     [switch]$UpdatePackage,
-    # Read each item's public page on Steam, language by language, and say where the title or the
-    # description there differs from the repository. Takes a few seconds per page.
+    # Read what Steam has, language by language, and say where the title or the description there differs
+    # from the repository. With a Steam Web API key in STEAM_WEB_API_KEY that is one request per language
+    # for every mod and an exact comparison. Without the key it reads each item's public page, which takes
+    # a few seconds per page and compares the lines a reader sees.
     [switch]$Compare,
     # With -Compare: also list the lines that differ.
     [switch]$Detail,
-    # With -Compare: seconds to wait between two pages. Steam refuses a run of quick requests.
-    [ValidateRange(0, 60)][int]$Delay = 3
+    # With -Compare and no key: seconds to wait between two pages. Steam refuses a run of quick requests.
+    [ValidateRange(0, 60)][int]$Delay = 3,
+    # With -Compare: a folder for the result. It gets result.json with the state of every mod and, for each
+    # mod that differs, <Mod>.md with the differences and the texts to paste. The Check Workshop listings
+    # workflow makes its issues from these files.
+    [string]$Report
 )
 # Converts the Workshop descriptions in mods/<Mod>/steamworks/desc/<language>.md to Steam BBCode beside
 # them, as <language>.bbcode.txt, writes the titles to titles.txt in the same folder, and lists each
@@ -31,19 +37,25 @@ if (!$Mod) {
         Where-Object { Test-Path -LiteralPath "$($_.FullName)/steamworks/desc" } | ForEach-Object Name)
 }
 if ($Clip -and $Mod.Count -ne 1) { throw '-Clip needs one mod: -Mod <Name> -Clip <language>.' }
+if ($Report -and !$Compare) { throw '-Report goes with -Compare.' }
 
 # The languages of a listing. Every mod has these five files and no other. Mark ends the title of that
 # language on Steam, and Settings is the way to the mod's page in the settings window, which every
 # description names in the same words. When the way to the settings changes, change it here: the script
 # then names every description that still has the old one. See "Descriptions" in
-# scripts/docs/workshop-listing.md.
+# scripts/docs/workshop-listing.md. Number is Steam's number of the language, which its Web API takes.
 $languages = [ordered]@{
-    english  = @{ Mark = '';             Settings = 'Esc menu → Ham → the first entry → ' }
-    koreana  = @{ Mark = '(한글지원)';    Settings = "Esc 메뉴의 Ham → 맨 위 'Ham 설정' → " }
-    japanese = @{ Mark = '(JP Support)'; Settings = 'Escメニューの Ham → いちばん上の項目 → ' }
-    schinese = @{ Mark = '(CN Support)'; Settings = 'Esc 菜单的 Ham → 第一项 → ' }
-    tchinese = @{ Mark = '(CN Support)'; Settings = 'Esc 選單的 Ham → 第一項 → ' }
+    english  = @{ Number = 0;  Mark = '';             Settings = 'Esc menu → Ham → the first entry → ' }
+    koreana  = @{ Number = 4;  Mark = '(한글지원)';    Settings = "Esc 메뉴의 Ham → 맨 위 'Ham 설정' → " }
+    japanese = @{ Number = 10; Mark = '(JP Support)'; Settings = 'Escメニューの Ham → いちばん上の項目 → ' }
+    schinese = @{ Number = 6;  Mark = '(CN Support)'; Settings = 'Esc 菜单的 Ham → 第一项 → ' }
+    tchinese = @{ Number = 7;  Mark = '(CN Support)'; Settings = 'Esc 選單的 Ham → 第一項 → ' }
 }
+# Steam's languages by number, to name a text that Steam holds in a language the repository does not keep.
+# A run of the Web API on 2026-12-07 confirmed the five above and german; the others follow Steam's list.
+$steamLanguages = @('english', 'german', 'french', 'italian', 'koreana', 'spanish', 'schinese', 'tchinese', 'russian', 'thai',
+    'japanese', 'portuguese', 'polish', 'danish', 'dutch', 'finnish', 'norwegian', 'swedish', 'hungarian', 'czech',
+    'romanian', 'turkish', 'brazilian', 'bulgarian', 'greek', 'arabic', 'ukrainian', 'latam', 'vietnamese')
 
 # Writes a generated text file and says whether its text changed. Line endings do not count: Git may
 # have checked the file out with other ones.
@@ -92,7 +104,9 @@ function Get-SteamListing([string]$id, [string]$language) {
             if ($response.StatusCode -eq 429) { return [pscustomobject]@{ Blocked = $true; Refused = $null } }
             if ($response.StatusCode -eq 200 -and $page.Contains('class="workshopItemDescription"')) {
                 $body = Get-InnerHtml $page 'class="workshopItemDescription"'
-                $text = $body -replace '<br\s*/?>', "`n" -replace '<li>', "`n" -replace '</(div|ul|li|h\d)>', "`n" -replace '<[^>]+>', ''
+                # Steam writes the host of a link after it, as "[ko-fi.com]". That is not part of the text.
+                $text = $body -replace '<span class="bb_link_host">.*?</span>', '' -replace '<br\s*/?>', "`n" -replace '<li>', "`n" `
+                    -replace '</(div|ul|li|h\d)>', "`n" -replace '<[^>]+>', ''
                 return [pscustomobject]@{
                     Title = [Net.WebUtility]::HtmlDecode((Get-InnerHtml $page 'class="workshopItemTitle"')).Trim()
                     Lines = ConvertTo-Lines ([Net.WebUtility]::HtmlDecode($text))
@@ -116,7 +130,7 @@ function ConvertFrom-BBCode([string]$text) {
 
 # The English title and description of several items in one request, from the part of Steam's Web API
 # that needs no key. It answers for an item whose page is not shown, and it does not count against the
-# pages Steam allows. Other languages are only on the pages.
+# pages Steam allows. Without a key the other languages are only on the pages.
 function Get-SteamEnglish([string[]]$ids) {
     $found = @{}
     if (!$ids) { return $found }
@@ -129,11 +143,122 @@ function Get-SteamEnglish([string[]]$ids) {
             if ($item.result -ne 1) { continue }
             $found[[string]$item.publishedfileid] = [pscustomobject]@{
                 Title = ([string]$item.title).Trim(); Lines = ConvertFrom-BBCode ([string]$item.description)
+                Text = Get-Even ([string]$item.description); Own = $true; Check = 0
                 Blocked = $false; Refused = $null
             }
         }
     } catch { Write-Warning "Steam's Web API did not answer, so the English texts are read from the pages: $($_.Exception.Message)" }
     $found
+}
+
+# A text without the differences that do not show: line endings, spaces at the end of a line and blank
+# lines around the whole.
+function Get-Even([string]$text) {
+    ((($text -replace "`r", '') -split "`n" | ForEach-Object { $_.TrimEnd() }) -join "`n").Trim()
+}
+
+# The title and the description of several items in one language, from the part of Steam's Web API that
+# needs a key (STEAM_WEB_API_KEY). One request covers every mod, the description comes back as the BBCode
+# that was pasted, and an item whose page is not shown answers too. Steam returns the English text for a
+# language that has none and names the language of the text it sent: Own says whether that is the
+# language asked for. Check is the result of Steam's automatic check of the item's text.
+# Returns $null when Steam did not answer, with the status code in $script:apiStatus. Never write the
+# request URL anywhere: it holds the key.
+function Get-SteamTexts([string[]]$ids, [int]$number, [switch]$Once) {
+    $found = @{}
+    $retry = if ($Once) { @{} } else { @{ MaximumRetryCount = 2; RetryIntervalSec = 10 } }
+    for ($from = 0; $from -lt $ids.Count; $from += 50) {
+        $part = @($ids[$from..([Math]::Min($from + 49, $ids.Count - 1))])
+        $query = @("key=$([uri]::EscapeDataString($env:STEAM_WEB_API_KEY))", "language=$number")
+        for ($i = 0; $i -lt $part.Count; $i++) { $query += "publishedfileids%5B$i%5D=$($part[$i])" }
+        try {
+            $answer = Invoke-RestMethod @retry -TimeoutSec 60 -UserAgent 'workshop-listing-check' `
+                -Uri ('https://api.steampowered.com/IPublishedFileService/GetDetails/v1/?' + ($query -join '&'))
+        } catch {
+            $script:apiStatus = [int]$_.Exception.Response.StatusCode
+            return $null
+        }
+        foreach ($item in $answer.response.publishedfiledetails) {
+            if ($item.result -ne 1) { continue }
+            $found[[string]$item.publishedfileid] = [pscustomobject]@{
+                Title = ([string]$item.title).Trim(); Text = Get-Even ([string]$item.file_description)
+                Own = ([int]$item.language -eq $number); Check = [int]$item.ban_text_check_result
+                Blocked = $false; Refused = $null
+            }
+        }
+    }
+    $found
+}
+
+# A text as a fenced block for an issue, where it gets a button that copies it. The fence is longer than
+# any run of backticks in the text.
+function ConvertTo-Fence([string]$text, [string]$kind = '') {
+    $longest = ([regex]::Matches($text, '`+') | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum
+    $fence = '`' * [Math]::Max(3, [int]$longest + 1)
+    "$fence$kind`n$text`n$fence"
+}
+
+# The body of the issue for one mod: what differs per language and the texts to paste.
+function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign, [int]$check) {
+    $differing = @($rows | Where-Object { $_.State -in 'differs', 'notset' })
+    $out = [Collections.Generic.List[string]]::new()
+    $out.Add("The Workshop page of **$($config.Name)** differs from the repository in $($differing.Count) of $($rows.Count) languages. " +
+        "Open the [item page](https://steamcommunity.com/sharedfiles/filedetails/?id=$($config.WorkshopItemId)), choose **Edit title & description**, " +
+        'and paste the texts below, one language at a time. The Check Workshop listings workflow keeps this issue up to date and closes it when Steam shows what the repository has.')
+    $out.Add('')
+    $out.Add('| Language | Title | Description |')
+    $out.Add('|---|---|---|')
+    foreach ($row in $rows) {
+        $cells = switch ($row.State) {
+            'same' { 'same', 'same' }
+            'notset' { 'not set', 'not set' }
+            default { $(if ($row.SameTitle) { 'same' } else { '**differs**' }), $(if ($row.SameText) { 'same' } else { '**differs**' }) }
+        }
+        $out.Add("| $($row.Language) | $($cells[0]) | $($cells[1]) |")
+    }
+    if ($check -ge 50) {
+        $out.Add('')
+        $out.Add("Steam's automatic check of the item's text gave the result $check; the items whose pages are shown have 5. The page may be hidden from the public until Steam has looked at it.")
+    }
+    if ($foreign) {
+        $out.Add('')
+        $out.Add("Steam also holds a text of its own in: $($foreign -join ', '). The repository does not keep these languages, so they are not compared.")
+    }
+    foreach ($row in $differing) {
+        while ($out.Count -and $out[$out.Count - 1] -eq '') { $out.RemoveAt($out.Count - 1) }
+        $out.Add('')
+        $out.Add("## $($row.Language)")
+        $out.Add('')
+        if ($row.State -eq 'notset') { $out.Add('Steam has no text for this language and shows the English one.'); $out.Add('') }
+        if (!$row.SameTitle) {
+            $out.Add($(if ($row.State -eq 'notset') { 'Title:' } else { "Title on Steam: ``$($row.SteamTitle)``. It should be:" }))
+            $out.Add('')
+            $out.Add((ConvertTo-Fence $row.Title))
+            $out.Add('')
+        }
+        if (!$row.SameText) {
+            if ($row.State -ne 'notset') {
+                if ($row.OnlySteam.Count -or $row.OnlyHere.Count) {
+                    $out.Add("Description: $($row.OnlySteam.Count) lines are only on Steam (-), $($row.OnlyHere.Count) only in the repository (+).")
+                    $out.Add('')
+                    $shown = @($row.OnlySteam | Select-Object -First 15 | ForEach-Object { "- $_" }) + @($row.OnlyHere | Select-Object -First 15 | ForEach-Object { "+ $_" })
+                    $more = [Math]::Max(0, $row.OnlySteam.Count - 15) + [Math]::Max(0, $row.OnlyHere.Count - 15)
+                    $out.Add((ConvertTo-Fence ($shown -join "`n") 'diff'))
+                    if ($more) { $out.Add(''); $out.Add("And $more more lines.") }
+                } else {
+                    $out.Add('Description: the lines are the same, and their order or the blank lines between them differ.')
+                }
+                $out.Add('')
+            }
+            $out.Add("<details><summary>Description to paste: <code>mods/$name/steamworks/desc/$($row.Language).bbcode.txt</code></summary>")
+            $out.Add('')
+            $out.Add((ConvertTo-Fence $row.Text))
+            $out.Add('')
+            $out.Add('</details>')
+        }
+    }
+    while ($out.Count -and $out[$out.Count - 1] -eq '') { $out.RemoveAt($out.Count - 1) }
+    $out -join "`n"
 }
 
 function ConvertTo-Inline([string]$text) {
@@ -228,10 +353,45 @@ if ($notes.Count -and $notes.Count -ne $languages.Count) {
 
 $toPaste = [Collections.Generic.List[string]]::new()
 $unread = [Collections.Generic.List[string]]::new()
+$results = [Collections.Generic.List[object]]::new()
 $asked = $false
 $blocked = $false
 $englishOnSteam = @{}
-if ($Compare) { $englishOnSteam = Get-SteamEnglish @($Mod | ForEach-Object { (Get-ModConfig $_).WorkshopItemId } | Where-Object { $_ }) }
+$steamTexts = @{}
+$foreignTexts = @{}
+# With a key every language comes from the Web API: one request per language for all mods. Without it
+# English comes from the part of the API that needs no key and the other languages from the pages.
+$useKey = $Compare -and $env:STEAM_WEB_API_KEY
+if ($Compare) {
+    $ids = @($Mod | ForEach-Object { (Get-ModConfig $_).WorkshopItemId } | Where-Object { $_ })
+    if ($useKey -and $ids) {
+        foreach ($language in $languages.Keys) {
+            $steamTexts[$language] = Get-SteamTexts $ids $languages[$language].Number
+            if ($null -eq $steamTexts[$language]) {
+                # Steam answers a key it does not accept with 401 or 403, and the next request would get the same.
+                if ($script:apiStatus -in 401, 403) { throw "Steam's Web API refused the key in STEAM_WEB_API_KEY (status $script:apiStatus)." }
+                Write-Warning "Steam's Web API did not answer for $language (status $script:apiStatus), so that language is not compared."
+            }
+        }
+        if (!($steamTexts.Values | Where-Object { $null -ne $_ })) { throw "Steam's Web API answered no request (status $script:apiStatus)." }
+        # Steam's other languages, to name a text that the repository does not keep. This is a note and
+        # not a check, so each gets one try.
+        $kept = @($languages.Values | ForEach-Object { $_.Number })
+        for ($number = 0; $number -lt $steamLanguages.Count; $number++) {
+            if ($number -in $kept) { continue }
+            $texts = Get-SteamTexts $ids $number -Once
+            if ($null -eq $texts) { continue }
+            foreach ($id in $texts.Keys) {
+                if (!$texts[$id].Own) { continue }
+                if (!$foreignTexts.ContainsKey($id)) { $foreignTexts[$id] = [Collections.Generic.List[string]]::new() }
+                $foreignTexts[$id].Add($steamLanguages[$number])
+            }
+        }
+    } elseif (!$useKey) {
+        $englishOnSteam = Get-SteamEnglish $ids
+    }
+    if ($Report) { New-Item -ItemType Directory -Force -Path $Report | Out-Null }
+}
 foreach ($name in $Mod) {
     $config = Get-ModConfig $name
     $folder = Join-Path $repo "mods/$name/steamworks"
@@ -298,17 +458,22 @@ foreach ($name in $Mod) {
     if ($Compare -and !$config.WorkshopItemId) { Write-Output '  on Steam: the mod has no Workshop item' }
     elseif ($Compare) {
         Write-Output '  on Steam:'
+        $id = $config.WorkshopItemId
+        $rows = [Collections.Generic.List[object]]::new()
         $steamEnglish = $null
+        $check = 0
         foreach ($language in $made.Keys) {
-            if ($language -eq 'english' -and $englishOnSteam.ContainsKey($config.WorkshopItemId)) {
-                $steam = $englishOnSteam[$config.WorkshopItemId]
+            if ($useKey) {
+                $steam = if ($steamTexts[$language]) { $steamTexts[$language][$id] } else { $null }
+            } elseif ($language -eq 'english' -and $englishOnSteam.ContainsKey($id)) {
+                $steam = $englishOnSteam[$id]
             } elseif ($blocked) {
                 $unread.Add("$name $language")
                 continue
             } else {
                 if ($asked) { Start-Sleep -Seconds $Delay }
                 $asked = $true
-                $steam = Get-SteamListing $config.WorkshopItemId $language
+                $steam = Get-SteamListing $id $language
             }
             if (!$steam) {
                 Write-Output ('    {0,-10} could not be read' -f $language)
@@ -329,26 +494,73 @@ foreach ($name in $Mod) {
                 break
             }
             if ($language -eq 'english') { $steamEnglish = $steam }
-            $here = ConvertFrom-BBCode $made[$language].Description
-            $onlySteam = @($steam.Lines | Where-Object { $_ -notin $here })
-            $onlyHere = @($here | Where-Object { $_ -notin $steam.Lines })
-            $sameTitle = $steam.Title -eq $made[$language].Title
-            if ($sameTitle -and !$onlySteam -and !$onlyHere) { Write-Output ('    {0,-10} same' -f $language); continue }
+            $wanted = $made[$language]
+            $row = [pscustomobject]@{
+                Language = $language; State = 'differs'; SteamTitle = $steam.Title; Title = $wanted.Title; Text = $wanted.Description
+                SameTitle = $steam.Title -ceq $wanted.Title; SameText = $false; OnlySteam = @(); OnlyHere = @()
+            }
+            $rows.Add($row)
+            if ($null -ne $steam.Text) {
+                # The Web API returned the BBCode itself, so the texts are compared as they are and the
+                # lines that differ are BBCode lines.
+                $here = ConvertTo-Lines $wanted.Description
+                $there = ConvertTo-Lines $steam.Text
+                $row.SameText = $steam.Text -ceq (Get-Even $wanted.Description)
+                # A language without a text of its own gets the English one.
+                $notSet = !$steam.Own
+                if ($steam.Check) { $check = $steam.Check }
+            } else {
+                # A page shows the text without its tags.
+                $here = ConvertFrom-BBCode $wanted.Description
+                $there = $steam.Lines
+                $notSet = $language -ne 'english' -and $steamEnglish -and $steam.Title -ceq $steamEnglish.Title -and
+                    ($steam.Lines -join "`n") -ceq ($steamEnglish.Lines -join "`n")
+            }
+            $row.OnlySteam = @($there | Where-Object { $_ -cnotin $here })
+            $row.OnlyHere = @($here | Where-Object { $_ -cnotin $there })
+            if ($null -eq $steam.Text) { $row.SameText = !$row.OnlySteam -and !$row.OnlyHere }
+            if ($row.SameTitle -and $row.SameText) {
+                $row.State = 'same'
+                Write-Output ('    {0,-10} same' -f $language)
+                continue
+            }
             $toPaste.Add("$name $language")
-            # A language without a text of its own shows the English one.
-            if ($language -ne 'english' -and $steamEnglish -and $steam.Title -eq $steamEnglish.Title -and
-                ($steam.Lines -join "`n") -eq ($steamEnglish.Lines -join "`n")) {
+            if ($notSet) {
+                $row.State = 'notset'
+                $row.SameTitle = $false
+                $row.SameText = $false
                 Write-Output ('    {0,-10} NOT SET: Steam shows the English text' -f $language)
                 continue
             }
             $parts = @()
-            if (!$sameTitle) { $parts += "title '$($steam.Title)' should be '$($made[$language].Title)'" }
-            if ($onlySteam -or $onlyHere) { $parts += "description: $($onlySteam.Count) lines only on Steam, $($onlyHere.Count) only here" }
+            if (!$row.SameTitle) { $parts += "title '$($steam.Title)' should be '$($wanted.Title)'" }
+            if (!$row.SameText) {
+                $parts += if ($row.OnlySteam -or $row.OnlyHere) { "description: $($row.OnlySteam.Count) lines only on Steam, $($row.OnlyHere.Count) only here" }
+                else { 'description: the same lines in another order or with other blank lines' }
+            }
             Write-Output ('    {0,-10} DIFFERS  {1}' -f $language, ($parts -join '; '))
             if ($Detail) {
-                foreach ($line in $onlySteam) { Write-Output ('        steam: ' + $line.Substring(0, [Math]::Min(140, $line.Length))) }
-                foreach ($line in $onlyHere) { Write-Output ('        here:  ' + $line.Substring(0, [Math]::Min(140, $line.Length))) }
+                foreach ($line in $row.OnlySteam) { Write-Output ('        steam: ' + $line.Substring(0, [Math]::Min(140, $line.Length))) }
+                foreach ($line in $row.OnlyHere) { Write-Output ('        here:  ' + $line.Substring(0, [Math]::Min(140, $line.Length))) }
             }
+        }
+        $foreign = @(if ($foreignTexts.ContainsKey($id)) { $foreignTexts[$id] })
+        if ($foreign) { Write-Output "    Steam also holds a text of its own in: $($foreign -join ', '). The repository does not keep these languages, so they are not compared." }
+        # 5 is what the items with a page that is shown have. A run on 2026-12-07 found 75 on the one item
+        # whose page Steam did not show.
+        if ($check -ge 50) { Write-Output "    Steam's automatic check of the item's text gave the result $check (shown pages have 5). The page may be hidden from the public." }
+
+        # A mod with a language that was not read keeps the state it had: its issue is left alone.
+        $state = if ($rows.Count -lt $made.Count) { 'unread' } elseif ($rows | Where-Object State -ne 'same') { 'differs' } else { 'same' }
+        $results.Add([ordered]@{
+            mod = $name; name = $config.Name; item = $id; state = $state
+            languages = @($rows | Where-Object State -ne 'same' | ForEach-Object Language); foreign = $foreign; check = $check
+        })
+        if ($Report) {
+            $bodyPath = Join-Path $Report "$name.md"
+            if ($state -eq 'differs') {
+                Set-Content -LiteralPath $bodyPath -Value (ConvertTo-ReportBody $config $name $rows $foreign $check) -Encoding utf8NoBOM
+            } elseif (Test-Path -LiteralPath $bodyPath) { Remove-Item -LiteralPath $bodyPath }
         }
     }
 }
@@ -366,5 +578,11 @@ if ($Compare) {
         foreach ($group in $unread | Group-Object { ($_ -split ' ', 2)[0] }) {
             Write-Output ('  {0,-24} {1}' -f $group.Name, (($group.Group | ForEach-Object { ($_ -split ' ', 2)[1] }) -join ', '))
         }
+    }
+    if ($Report) {
+        # -InputObject keeps a single mod as a one-element JSON array.
+        $json = [ordered]@{ source = $(if ($useKey) { 'api' } else { 'pages' }); mods = $results.ToArray() }
+        Set-Content -LiteralPath (Join-Path $Report 'result.json') -Value (ConvertTo-Json -InputObject $json -Depth 5) -Encoding utf8NoBOM
+        Write-Output "Report: $Report"
     }
 }

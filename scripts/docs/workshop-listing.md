@@ -43,11 +43,12 @@ pwsh scripts/WorkshopListing.ps1 -Mod <Name> -Clip koreana   # The same, and cop
 pwsh scripts/WorkshopListing.ps1 -UpdatePackage        # Write the English description into package/package.xml
 pwsh scripts/WorkshopListing.ps1 -Compare              # Say which titles and descriptions on Steam differ from the repository
 pwsh scripts/WorkshopListing.ps1 -Mod <Name> -Compare -Detail   # One mod, with the lines that differ
+pwsh scripts/WorkshopListing.ps1 -Compare -Report <folder>      # The same as files: result.json and <Mod>.md per mod that differs
 ```
 
 `WorkshopPreview.ps1` needs Chrome or Edge, which it runs headless. Without `-Mod`, both scripts take every mod that has the folder.
 
-`WorkshopListing.ps1` writes `<language>.bbcode.txt` beside each description and `titles.txt` with the five titles, in `steamworks/desc/`. The user asked for the BBCode to be kept where the descriptions are, so these files are in the repository: never edit them by hand, edit the `.md` and run the script, which marks every file it had to write again. Those are the texts to paste on Steam. It warns when a language is missing, when a file is not one of the five languages, when a title lacks its mark, when a description names the way to the settings in other words than the script has for that language, and when `package.xml` differs from the English description. A run without warnings means the listing follows the rules below. With `-Compare` it also reads the pages on Steam and says where they differ; see [Comparing with Steam](#comparing-with-steam).
+`WorkshopListing.ps1` writes `<language>.bbcode.txt` beside each description and `titles.txt` with the five titles, in `steamworks/desc/`. The user asked for the BBCode to be kept where the descriptions are, so these files are in the repository: never edit them by hand, edit the `.md` and run the script, which marks every file it had to write again. Those are the texts to paste on Steam. It warns when a language is missing, when a file is not one of the five languages, when a title lacks its mark, when a description names the way to the settings in other words than the script has for that language, and when `package.xml` differs from the English description. A run without warnings means the listing follows the rules below. With `-Compare` it also reads what Steam has and says where it differs; see [Comparing with Steam](#comparing-with-steam).
 
 ## Thumbnail
 
@@ -176,22 +177,45 @@ To change the wording, edit the five files in `scripts/listing/note/`, run the s
 
 1. Change the five `.md` files under `steamworks/desc/` together, then run `pwsh scripts/WorkshopListing.ps1 -Mod <Name>`; add `-UpdatePackage` when the English text changed. Commit the `.bbcode.txt` files and `titles.txt` it wrote together with the `.md` files. A changed `package.xml` is part of the mod, so the mod gets a new version with the next merge into `main`; a change under `steamworks/` alone publishes nothing.
 2. On the item page, open **Edit title & description**, choose each language and paste its title from `steamworks/desc/titles.txt` and its description from `<language>.bbcode.txt`, or use `-Clip <language>`. Paste the `.bbcode.txt`, never the `.md`: Steam shows Markdown as it is, with its `#` and `**`. Simplified Chinese (`schinese`) and Traditional Chinese (`tchinese`) are two entries of the selector; check that each holds its own text.
-3. Run `pwsh scripts/WorkshopListing.ps1 -Compare` to see what is left. It ends with the list of mods and languages still to paste.
+3. Run `pwsh scripts/WorkshopListing.ps1 -Compare` to see what is left. It ends with the list of mods and languages still to paste. After a merge into `main`, the [check on GitHub](#the-check-on-github) opens an issue per mod with the same list and the texts.
 
 ## Comparing with Steam
 
-`WorkshopListing.ps1 -Compare` reads what Steam shows and compares it with the repository, title and description, per mod and language. The user asked for a quick way to see where the two differ, because the texts are pasted by hand and drift. It needs no key and no login, and sends nothing but the public item IDs.
+`WorkshopListing.ps1 -Compare` reads what Steam has and compares it with the repository, title and description, per mod and language. The user asked for a quick way to see where the two differ, because the texts are pasted by hand and drift. It sends nothing but the public item IDs and, when there is one, the key.
 
 | Line | Meaning |
 |---|---|
-| `same` | The title and every line of the description are the ones of the repository. |
+| `same` | The title and the description are the ones of the repository. |
 | `DIFFERS` | The title, the description or both differ. `-Detail` lists the lines that are only on Steam and only here. |
 | `NOT SET` | The language has no text of its own on Steam, which shows the English one there. |
-| The page is NOT SHOWN to the public | Steam sends an error page for the item. It does that for a hidden item, and for a while after a title or description was changed, while it checks the new text. English is still compared; read the other languages later. |
-| Steam refuses more pages for now (429) | Too many pages were asked for. The rest is listed under "Not read"; run the command again in a few minutes, for those mods only with `-Mod`. |
+| Steam also holds a text of its own in … | With a key: the item has a title or description in a language outside the five, left from an earlier listing. It is named and not compared. |
+| Steam's automatic check of the item's text gave the result … | With a key: the item's `ban_text_check_result` is 50 or more. The pages that are shown have 5; the one item whose page Steam did not show on 2026-12-07 had 75, and 1 after its page came back. |
+| The page is NOT SHOWN to the public | Without a key: Steam sends an error page for the item. It does that for a hidden item, and for a while after a title or description was changed, while it checks the new text. English is still compared; read the other languages later. |
+| Steam refuses more pages for now (429) | Without a key: too many pages were asked for. The rest is listed under "Not read"; run the command again in a few minutes, for those mods only with `-Mod`. |
 
-How it reads Steam, for the next change to it:
+It reads Steam in one of two ways. Use the first whenever there is a key.
 
-- English comes from `ISteamRemoteStorage/GetPublishedFileDetails`, the part of Steam's Web API that needs no key: one request for every mod, with the description as BBCode. It answers for an item whose page is not shown.
-- The other languages are only on the item's public page, `https://steamcommunity.com/sharedfiles/filedetails/?id=<id>&l=<language>`, one request per mod and language. Steam allows a few dozen of these in some minutes and then answers 429 for every page for several minutes; a full run of five mods is twenty pages. Do not add retries that ask again while it refuses.
-- The comparison is by lines without their markup, so it does not see a change that is only bold, a heading level or a link target.
+**With a Steam Web API key** in the `STEAM_WEB_API_KEY` environment variable (the key of [Workshop stats](release.md#workshop-stats)), every language comes from `IPublishedFileService/GetDetails` with `language=<number>`: one request per language for all mods. A full run is five requests for the comparison and one for each other language of Steam, to name a text left there: about thirty requests in ten seconds.
+
+- The description comes back as the BBCode that was pasted, so the comparison is exact and the lines that differ are BBCode lines. It sees a text that was pasted as Markdown, a missing blank line and a title that differs only in case.
+- An item whose page is not shown answers too.
+- Steam returns the English text for a language that has none, and the `language` field of the answer names the language of the text it sent. That is how `NOT SET` and the texts in other languages are known. A number Steam does not know is answered as English.
+- The numbers are in the `$languages` table of the script: 0 English, 4 Korean, 6 Simplified Chinese, 7 Traditional Chinese, 10 Japanese. A run on 2026-12-07 confirmed them.
+- Never write the request URL to the output or a log: it holds the key. The script reports status codes only, and stops at once when Steam refuses the key (401 or 403).
+
+**Without a key**, English comes from `ISteamRemoteStorage/GetPublishedFileDetails`, which needs none, and the other languages from the item's public page, `https://steamcommunity.com/sharedfiles/filedetails/?id=<id>&l=<language>`, one request per mod and language.
+
+- Steam allows a few dozen pages in some minutes from a home connection and then answers 429 for every page for several minutes; a full run of five mods is twenty pages. From a GitHub runner it refused after about twenty pages on 2026-12-07. Do not add retries that ask again while it refuses.
+- A page shows the text without its markup, so this comparison is by lines without their tags. It does not see a change that is only bold, a heading level or a link target. Steam writes the host of a link after it (`[ko-fi.com]`), which the script removes.
+
+### The check on GitHub
+
+The **Check Workshop listings** workflow (`.github/workflows/workshop-listing.yml`) runs `WorkshopListing.ps1 -Compare -Report` with the key every four hours, when a description or the author's note changes on `main`, and from **Actions → Check Workshop listings → Run workflow**. The user asked for a check that opens an issue with the texts per language when Steam and `main` differ, first once a day at dawn and then every four hours with a way to start it by hand.
+
+- A mod that differs gets one issue, **Workshop listing differs from the repository: \<name\> (\<item ID\>)**. Its body is `<Mod>.md` from the report: a table of the five languages, and for each language that differs the title to set, the lines that differ and the whole description to paste, in blocks with a copy button.
+- The next runs find the open issue by the item ID in its title and rewrite its body when the differences changed. An edit sends no notification. When Steam shows what the repository has, the run closes the issue with a comment. A later difference opens a new one.
+- A mod with a language that Steam did not answer for keeps its issue as it is.
+- **Run workflow** with **dry_run** touches no issue and writes what it would open, with the bodies, to the run summary.
+- The run fails when the secret `STEAM_WEB_API_KEY` is missing or refused. It warns when the `.bbcode.txt` files in the repository are behind their `.md`, and when Steam's text check marks an item.
+- The check only reads. Writing the texts from CI was tried on 2026-12-07 and does not work: `IPublishedFileService/Update` takes a title, a description and a `language`, but Steam answers 401 for the Web API key, with the key in the body, in the query and with `input_json`, while the same key reads in the same run. SteamCMD sets the English text only, and `ISteamUGC::SetItemUpdateLanguage` needs a Steam client that is logged in. So the texts are still pasted by hand.
+- The check was first planned to read the public pages in slices between 04:00 and 06:00, because Steam refuses many pages at once. With the key a run is about thirty requests whatever the number of mods (fifty items per request), so one run reads everything. GitHub runs schedules only from `main` and can start them late.

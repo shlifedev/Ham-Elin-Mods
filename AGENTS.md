@@ -88,6 +88,7 @@ The Workshop pages of the mods are one family, and the user wants them to stay t
 - The footer of every description has a **Settings** line that names the way to the mod's page in the settings window, in the same words for every mod. `scripts/WorkshopListing.ps1` holds those words per language and warns about a description that differs, a missing language and a title without its mark. When the way to the settings changes, change it there and in every description, and run the script until it is quiet.
 - Every description on Steam ends with the author's note and the Ko-fi link, which the user asked for. It is one file per language in `scripts/listing/note/`, shared by every mod, and `WorkshopListing.ps1` writes it at the end of each `desc/<language>.md`, under a comment line that marks it, and of each `.bbcode.txt`. Edit the note only in `scripts/listing/note/`, keep it out of `package.xml`, and do not change its wording without the user.
 - The publish workflow uploads the mod and its thumbnail. It does not touch the title, the description or the gallery, and it ignores `steamworks/`: those go on the item page by hand, so say in your report which texts or pictures the user still has to paste or upload.
+- The user asked for a check that tells them when Steam and `main` differ. The **Check Workshop listings** workflow (`.github/workflows/workshop-listing.yml`) compares the two every four hours, and when started by hand, with the Steam Web API key and keeps one issue per mod that differs, with the texts to paste per language; it closes the issue when they are equal. `scripts/docs/workshop-listing.md` describes it under "The check on GitHub".
 
 The game's `DevTools.Source` directory contains a historical copy. Edit the sources in this repository.
 
@@ -110,7 +111,7 @@ pwsh scripts/Pack.ps1               # Build dist/ElinDevTools/ and a ZIP in scri
 pwsh scripts/Build.ps1 -Mod <Name>  # Any script above except QA, for another mod in mods/
 pwsh scripts/WorkshopPreview.ps1 -Mod <Name>   # Render the Workshop thumbnail package/preview.jpg from steamworks/preview/
 pwsh scripts/WorkshopListing.ps1 -Mod <Name>   # Workshop descriptions as Steam BBCode beside each steamworks/desc/<language>.md, with checks
-pwsh scripts/WorkshopListing.ps1 -Compare      # Say which titles and descriptions on Steam differ from the repository, per mod and language
+pwsh scripts/WorkshopListing.ps1 -Compare      # Say which titles and descriptions on Steam differ from the repository, per mod and language; exact with STEAM_WEB_API_KEY set
 pwsh scripts/WorkshopStats.ps1 -Out <file.csv>  # Append every published mod's Workshop numbers; CI does it every hour on the workshop-stats-data branch
 ```
 

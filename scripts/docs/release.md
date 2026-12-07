@@ -104,7 +104,7 @@ An item page shows only the current numbers, so the **Record Workshop stats** wo
 | `votes_up`, `votes_down`, `score` | Ratings | `vote_data` |
 | `comments` | Comments | `num_comments_public` |
 
-The first three come from `ISteamRemoteStorage/GetPublishedFileDetails`, which needs no key. The rest come from `IPublishedFileService/GetDetails`, which needs a Steam Web API key from <https://steamcommunity.com/dev/apikey> in the repository secret `STEAM_WEB_API_KEY`. Without it, or when that call fails, those columns stay empty and the other numbers are still recorded. Set the secret without printing it:
+The first three come from `ISteamRemoteStorage/GetPublishedFileDetails`, which needs no key. The rest come from `IPublishedFileService/GetDetails`, which needs a Steam Web API key from <https://steamcommunity.com/dev/apikey> in the repository secret `STEAM_WEB_API_KEY`. Without it, or when that call fails, those columns stay empty and the other numbers are still recorded. The **Check Workshop listings** workflow reads the titles and descriptions with the same key; see [The check on GitHub](workshop-listing.md#the-check-on-github). Set the secret without printing it:
 
 ```powershell
 gh secret set STEAM_WEB_API_KEY --repo shlifedev/Ham-Elin-Mods
