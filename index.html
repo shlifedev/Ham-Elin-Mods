@@ -99,6 +99,18 @@
   .tip .row b { font-weight: 600; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
   .tip .row span:last-child { color: var(--ink-2); }
   .tip .row .key { margin-right: 0; }
+  .history { margin-top: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
+  .controls .filters { margin: 0 8px 0 0; }
+  select, .more {
+    font: inherit; color: var(--ink); background: var(--surface); cursor: pointer;
+    border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px;
+  }
+  .more { margin-top: 12px; }
+  .history td .delta { font-size: inherit; margin-left: 0; font-weight: 600; }
+  .history td .total { color: var(--ink-2); font-size: 12px; margin-left: 6px; }
+  .history td.period { text-align: left; }
+  .history td.len { color: var(--ink-2); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -121,6 +133,17 @@
   </section>
 
   <section class="charts" id="charts"></section>
+
+  <section class="card history">
+    <h2>Changes between records</h2>
+    <div class="controls">
+      <div class="filters" role="group" aria-label="Rows" id="history-group"></div>
+      <select id="history-mod" aria-label="Mod"></select>
+    </div>
+    <div class="table-wrap"><table id="history"></table></div>
+    <button type="button" class="more" id="history-more" hidden></button>
+    <p class="note" id="history-note"></p>
+  </section>
 </main>
 
 <script>
@@ -197,10 +220,11 @@
       const t = Date.parse(r.time_utc);
       if (!r.item_id || Number.isNaN(t)) continue;
       let mod = byId.get(r.item_id);
-      if (!mod) { mod = { id: r.item_id, name: r.mod, slot: byId.size, rows: [] }; byId.set(r.item_id, mod); }
+      if (!mod) { mod = { id: r.item_id, name: r.mod, slot: byId.size, rows: [], byTime: new Map() }; byId.set(r.item_id, mod); }
       const row = { t };
       for (const n of NUMBERS) row[n] = r[n] === '' || r[n] == null ? null : Number(r[n]);
       mod.rows.push(row);
+      mod.byTime.set(t, row);
       mod.name = r.mod; // the newest row names the series
       timeSet.add(t);
     }
@@ -220,10 +244,11 @@
     if (!now || !before || now[column] == null || before[column] == null || now === before) return null;
     return now[column] - before[column];
   }
-  function deltaNode(d, tag = 'span') {
+  function deltaNode(d, worseWhenUp = false) {
     if (d == null) return null;
-    const cls = d > 0 ? 'up' : d < 0 ? 'down' : 'zero';
-    return el(tag, { class: `delta ${cls}`, text: d === 0 ? '±0' : (d > 0 ? '+' : '−') + nf.format(Math.abs(d)) });
+    const good = worseWhenUp ? d < 0 : d > 0, bad = worseWhenUp ? d > 0 : d < 0;
+    const cls = good ? 'up' : bad ? 'down' : 'zero';
+    return el('span', { class: `delta ${cls}`, text: d === 0 ? '±0' : (d > 0 ? '+' : '−') + nf.format(Math.abs(d)) });
   }
 
   function renderRanges() {
@@ -416,7 +441,113 @@
   function render() {
     if (!times.length) return;
     const from = rangeStart();
-    renderRanges(); renderStatus(); renderTiles(from); renderTable(from); renderCharts(from);
+    renderRanges(); renderStatus(); renderTiles(from); renderTable(from); renderCharts(from); renderHistory(from);
+  }
+
+  // Changes between records: one row per run, or per local day (its last run), newest first.
+  const GROUPS = [{ id: 'run', label: 'Each record' }, { id: 'day', label: 'Each day' }];
+  const HISTORY_ROWS = 30;
+  let historyGroup = 'run', historyMod = 'all', historyAll = false;
+  try {
+    historyGroup = GROUPS.some(g => g.id === localStorage.getItem('historyGroup')) ? localStorage.getItem('historyGroup') : historyGroup;
+  } catch { /* storage blocked */ }
+  const dayOnly = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', weekday: 'short' });
+  const timeOnly = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+  const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  function duration(ms) {
+    const m = Math.round(ms / 60e3), h = Math.floor(m / 60);
+    return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+  }
+
+  function checkpoints() {
+    if (historyGroup === 'run') return times.map(t => ({ t, count: 1 }));
+    const days = [];
+    for (const t of times) {
+      const last = days[days.length - 1];
+      if (last && sameDay(last.t, t)) { last.t = t; last.count++; } else days.push({ t, first: t, count: 1 });
+    }
+    return days;
+  }
+
+  function renderHistory(from) {
+    const groupBox = $('history-group'); groupBox.replaceChildren();
+    for (const g of GROUPS) {
+      const b = el('button', { type: 'button', 'aria-pressed': String(g.id === historyGroup), text: g.label });
+      b.addEventListener('click', () => {
+        historyGroup = g.id; historyAll = false;
+        try { localStorage.setItem('historyGroup', g.id); } catch { /* storage blocked */ }
+        renderHistory(rangeStart());
+      });
+      groupBox.append(b);
+    }
+    const select = $('history-mod');
+    select.replaceChildren(el('option', { value: 'all', text: 'All mods' }), ...mods.map(m => el('option', { value: m.id, text: m.name })));
+    if (historyMod !== 'all' && !mods.some(m => m.id === historyMod)) historyMod = 'all';
+    select.value = historyMod;
+    select.onchange = () => { historyMod = select.value; renderHistory(rangeStart()); };
+
+    const chosen = historyMod === 'all' ? mods : mods.filter(m => m.id === historyMod);
+    const columns = [
+      { column: 'subscribers', title: 'Subscribers' },
+      { column: 'visitors', title: 'Unique visitors' },
+      { column: 'favorites', title: 'Favorites' },
+      { column: 'votes_up', title: 'Ratings up' },
+      { column: 'votes_down', title: 'Ratings down', worseWhenUp: true },
+      { column: 'comments', title: 'Comments' },
+    ];
+    // The total at a checkpoint sums the mods recorded then; the change sums only mods recorded at both ends,
+    // so a mod's first record does not count as growth.
+    const measure = (cp, prev, column) => {
+      let total = 0, change = 0, seen = false, compared = false;
+      for (const mod of chosen) {
+        const now = mod.byTime.get(cp.t);
+        if (!now || now[column] == null) continue;
+        total += now[column]; seen = true;
+        let before = prev ? mod.byTime.get(prev.t) : null;
+        // A day with no record of the mod before it starts from the mod's first record that day.
+        if (!before && historyGroup === 'day') before = mod.rows.find(r => r.t >= cp.first && r.t < cp.t);
+        if (before && before[column] != null) { change += now[column] - before[column]; compared = true; }
+      }
+      return { total: seen ? total : null, change: compared ? change : null };
+    };
+
+    const cps = checkpoints();
+    const rows = [];
+    for (let i = cps.length - 1; i >= 0; i--) {
+      const cp = cps[i], prev = cps[i - 1];
+      if (cp.t < from) break;
+      rows.push({ cp, prev, cells: columns.map(c => measure(cp, prev, c.column)) });
+    }
+    const table = $('history'); table.replaceChildren();
+    const lengthTitle = historyGroup === 'run' ? 'Length' : 'Records';
+    table.append(el('thead', {}, el('tr', {},
+      el('th', { scope: 'col', text: historyGroup === 'run' ? 'Period' : 'Day' }), el('th', { scope: 'col', text: lengthTitle }),
+      ...columns.map(c => el('th', { scope: 'col', text: c.title })))));
+    const body = el('tbody');
+    for (const row of historyAll ? rows : rows.slice(0, HISTORY_ROWS)) {
+      const { cp, prev } = row;
+      let period, length;
+      if (historyGroup === 'run') {
+        period = !prev ? `${fullTime.format(cp.t)} (first record)`
+          : `${fullTime.format(prev.t)} → ${sameDay(prev.t, cp.t) ? timeOnly.format(cp.t) : fullTime.format(cp.t)}`;
+        length = prev ? duration(cp.t - prev.t) : '–';
+      } else {
+        period = dayOnly.format(cp.t);
+        length = nf.format(cp.count);
+      }
+      body.append(el('tr', {},
+        el('td', { class: 'period', text: period }), el('td', { class: 'len', text: length }),
+        ...row.cells.map((c, i) => el('td', {}, deltaNode(c.change, columns[i].worseWhenUp) ?? '–', c.total == null ? null : el('span', { class: 'total', text: nf.format(c.total) })))));
+    }
+    table.append(body);
+
+    const more = $('history-more');
+    more.hidden = historyAll || rows.length <= HISTORY_ROWS;
+    more.textContent = `Show all ${nf.format(rows.length)} rows`;
+    more.onclick = () => { historyAll = true; renderHistory(rangeStart()); };
+    $('history-note').textContent = historyGroup === 'run'
+      ? 'Each row is the change from one record to the next, newest first; the small gray number is the total at the end of the row. Records are not evenly spaced because GitHub starts scheduled runs late or skips them.'
+      : 'Each row is the change from the last record of the day before to the last record of that day, in your time zone, or from the first record of the day when there is none before it; the small gray number is the total at the end of the day.';
   }
 
   let resizeTimer;
