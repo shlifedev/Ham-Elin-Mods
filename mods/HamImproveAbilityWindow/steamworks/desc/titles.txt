@@ -1,0 +1,5 @@
+english    Ham Ability Window+
+koreana    Ham Ability Window+ (한글지원)
+japanese   Ham Ability Window+ (JP Support)
+schinese   Ham Ability Window+ (CN Support)
+tchinese   Ham Ability Window+ (CN Support)

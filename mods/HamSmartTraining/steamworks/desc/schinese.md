@@ -1,4 +1,4 @@
-# Ham Smart Training
+# Ham Smart Training (CN Support)
 
 无论身在何处，都能在一个界面中学习和训练技能的模组。**智能训练**能力会列出所有训练师和他们教授的技能，不用每次都跑去找训练师。
 
@@ -29,3 +29,12 @@
 **移除**：随时可以移除，存档和学到的技能都会保留 \
 **语言**：简体中文、繁体中文、英语、日语、韩语等共12种语言（跟随游戏语言） \
 **测试版本**：Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**作者的话** \
+我非常喜欢 Elin。希望这款游戏越来越好，所以我把自己游玩时觉得不方便的地方一点点改进，做成让游戏更舒适的模组。 \
+模组今后也会持续维护。如果你喜欢，欢迎请我喝杯咖啡支持一下。 \
+[在 Ko-fi 上支持我](https://ko-fi.com/holyhampter)

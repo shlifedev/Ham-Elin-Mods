@@ -1,4 +1,4 @@
-# Ham Elin Kit - Editor & Cheat
+# Ham Elin Kit - Editor & Cheat (CN Support)
 
 可以在 Elin 游戏内直接打开的编辑器兼作弊模组。从图片列表中挑选并生成物品和怪物，重建地图，修改角色与世界的状态。可以在存档副本中试验，所以原存档很安全。
 
@@ -32,7 +32,7 @@
 
 - 任务、地区事件、信仰
 - 据点与居民、政策与研究、商店与经济、势力
-- 战斗与法术测试、制作、农业、钓鱼、迷宫、小游戏
+- 战斗与法术测试、制作、农业、钓鱼、迷宫、迷你游戏
 
 ### 存档保护
 
@@ -47,6 +47,16 @@
 
 ---
 
-**打开方式**：Esc 菜单的 Ham → Elin Kit。快捷键可在 Esc 菜单的 Ham → 第一项打开的设置窗口中，在 Elin Kit 下设定 \
+**打开方式**：Esc 菜单的 Ham → Elin Kit \
+**设置**：Esc 菜单的 Ham → 第一项 → Elin Kit，可以设定快捷键 \
 **语言**：简体中文、繁体中文、英语、日语、韩语等共12种语言（跟随游戏语言） \
 **测试版本**：Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**作者的话** \
+我非常喜欢 Elin。希望这款游戏越来越好，所以我把自己游玩时觉得不方便的地方一点点改进，做成让游戏更舒适的模组。 \
+模组今后也会持续维护。如果你喜欢，欢迎请我喝杯咖啡支持一下。 \
+[在 Ko-fi 上支持我](https://ko-fi.com/holyhampter)

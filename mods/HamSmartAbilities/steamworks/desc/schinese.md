@@ -1,4 +1,4 @@
-# Ham Smart Crafting
+# Ham Smart Crafting (CN Support)
 
 让你在一个界面中使用地图上所有制造设备的模组。新增角色始终掌握的**智能制造**能力，不用走到设备旁边，在原地就能制造。
 
@@ -28,6 +28,15 @@
 ---
 
 **使用方法**：在能力列表中使用简易制造旁边的智能制造，也可以放到快捷栏上 \
-**设置**：Esc 菜单的 Ham → 第一项会打开设置窗口，在 Smart Crafting 下 \
+**设置**：Esc 菜单的 Ham → 第一项 → Smart Crafting，可以开关过劳死确认和自动停止 \
 **语言**：简体中文、繁体中文、英语、日语、韩语等共12种语言（跟随游戏语言） \
 **测试版本**：Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**作者的话** \
+我非常喜欢 Elin。希望这款游戏越来越好，所以我把自己游玩时觉得不方便的地方一点点改进，做成让游戏更舒适的模组。 \
+模组今后也会持续维护。如果你喜欢，欢迎请我喝杯咖啡支持一下。 \
+[在 Ko-fi 上支持我](https://ko-fi.com/holyhampter)

@@ -1,0 +1,5 @@
+english    Ham Smart Crafting
+koreana    Ham Smart Crafting (한글지원)
+japanese   Ham Smart Crafting (JP Support)
+schinese   Ham Smart Crafting (CN Support)
+tchinese   Ham Smart Crafting (CN Support)

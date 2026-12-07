@@ -48,7 +48,16 @@
 ---
 
 **기본 키**: 탐험은 L, 반복은 왼쪽 Shift를 누른 채 작업 시작, 영역은 왼쪽 Alt를 누른 채 클릭이에요. 모두 바꿀 수 있어요 \
-**설정**: Esc 메뉴의 Ham → 맨 위 'Ham 설정'을 누르면 설정 창이 열려요. Auto Explore & Work 아래에 모든 기능과 키 설정이 모여 있어요 \
+**설정**: Esc 메뉴의 Ham → 맨 위 'Ham 설정' → Auto Explore & Work. 모든 기능과 키 설정이 모여 있어요 \
 **호환성**: 다음 모드들과는 동작이 겹쳐서 호환되지 않을 수 있어요: AutoExplore, AutoAct, Auto Continue Mining, AutoSow \
 **언어**: 한국어, 영어, 일본어, 중국어 등 12개 언어 (게임 언어를 따라가요) \
 **테스트 버전**: Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**만든 사람의 한마디** \
+저는 Elin을 정말 좋아해요. 이 게임이 더 잘됐으면 하는 마음으로, 직접 플레이하며 불편했던 점들을 하나씩 고치고 더 편하게 즐길 수 있는 모드를 만들고 있어요. \
+모드는 앞으로도 지속적으로 유지보수할 예정이에요. 마음에 드셨다면 커피 한 잔으로 응원해 주세요. \
+[Ko-fi에서 응원하기](https://ko-fi.com/holyhampter)

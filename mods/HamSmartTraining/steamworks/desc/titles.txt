@@ -1,0 +1,5 @@
+english    Ham Smart Training
+koreana    Ham Smart Training (한글지원)
+japanese   Ham Smart Training (JP Support)
+schinese   Ham Smart Training (CN Support)
+tchinese   Ham Smart Training (CN Support)

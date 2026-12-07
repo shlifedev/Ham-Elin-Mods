@@ -47,6 +47,16 @@ Elinの中でそのまま開けるエディター兼チートMODです。アイ�
 
 ---
 
-**開き方**：Escメニューの Ham → Elin Kit です。ショートカットは Escメニューの Ham → いちばん上の項目で開く設定ウィンドウの Elin Kit で決められます \
+**開き方**：Escメニューの Ham → Elin Kit \
+**設定**：Escメニューの Ham → いちばん上の項目 → Elin Kit。ショートカットキーを決められます \
 **言語**：日本語、英語、韓国語、中国語など全12言語（ゲームの言語設定に従います） \
 **動作確認**：Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**作者よりひとこと** \
+Elinが大好きです。このゲームがもっと盛り上がってほしいという思いで、自分で遊んで不便だったところを少しずつ直し、より快適に遊べるMODを作っています。 \
+MODはこれからも継続してメンテナンスしていきます。気に入っていただけたら、コーヒー1杯分の応援をいただけるとうれしいです。 \
+[Ko-fiで応援する](https://ko-fi.com/holyhampter)

@@ -1,0 +1,63 @@
+An editor and cheat tool that opens right inside Elin. Pick items and monsters from a visual list, rebuild the map, and change your characters and the state of the world. You can try things on a copy of your save, so the original stays safe.
+
+[h2]Features[/h2]
+
+[h3]Spawn and place[/h3]
+[list]
+[*]Search a visual list of items, characters, furniture, floors and walls, and spawn what you pick
+[*]Set the material, quantity, blessing and enhancement level
+[*]Cast spells, apply status effects, play visual effects and sounds
+[/list]
+
+[h3]Map[/h3]
+[list]
+[*]Paint and erase floors, walls and objects
+[*]An empty flat map for trying out builds
+[*]Jump straight to any zone or tile
+[/list]
+
+[h3]Characters and items[/h3]
+[list]
+[*]Edit level, HP/MP, race, job, feats, status effects and affinity
+[*]Recruit, kill or delete a character
+[*]See every character, item and bag's contents in the current zone in one list
+[/list]
+
+[h3]Cheats[/h3]
+[list]
+[*]Full heal, add Orens
+[*]Skip time, change the weather
+[*]Kill enemies only, or everyone except the player
+[/list]
+
+[h3]Inspect and change the world[/h3]
+[list]
+[*]Quests, zone events, faith
+[*]Home and residents, policies and research, shops and economy, factions
+[*]Combat and spell tests, crafting, farming, fishing, dungeons, minigames
+[/list]
+
+[h3]Save protection[/h3]
+[list]
+[*]Experiment on a clone of your save while the original stays untouched
+[*]Save checkpoints and go back to them
+[/list]
+
+[h3]Other[/h3]
+[list]
+[*]Browse the game data tables
+[*]A console that shows game warnings and exceptions
+[*]Compare rendering settings, record your actions and replay them as tests
+[/list]
+
+[hr][/hr]
+[b]How to open[/b]: Esc menu → Ham → Elin Kit
+[b]Settings[/b]: Esc menu → Ham → the first entry → Elin Kit. You can set a shortcut key there
+[b]Languages[/b]: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language)
+[b]Tested with[/b]: Elin EA 23.362 Patch 1
+
+[hr][/hr]
+[b]A word from the author[/b]
+I really love Elin. I want this game to do well, so I keep fixing the little things that bothered me while I played, to make it more comfortable for everyone.
+I will keep maintaining these mods. If you enjoy them, you can cheer me on with a coffee.
+[url=https://ko-fi.com/holyhampter]Support me on Ko-fi[/url]
