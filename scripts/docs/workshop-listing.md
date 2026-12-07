@@ -4,7 +4,9 @@ Every published mod keeps the material of its Steam Workshop page in `mods/<Mod>
 
 ```text
 mods/<Mod>/steamworks/
-  desc/<language>.md     Title and description per language: english, koreana, japanese, schinese, tchinese
+  desc/<language>.md     Title and description in the five listing languages: english, koreana, japanese, schinese, tchinese
+  desc/<language>.bbcode.txt   The same description as Steam BBCode, ready to paste; written by WorkshopListing.ps1
+  desc/titles.txt        The five titles; written by WorkshopListing.ps1
   images/                Pictures to upload to the item's gallery: gallery-1.jpg, gallery-2.jpg, ...
   preview/               Sources of the thumbnail
     preview.json         Title, subtitle, crop of the capture, chips
@@ -12,6 +14,8 @@ mods/<Mod>/steamworks/
     emblem.svg           The small emblem that tells this mod from the others
     figure.png           Optional: a character of the game for the medallion, cut from a capture
   shots.txt              Optional: the QA scenario that took the captures
+
+scripts/listing/note/<language>.md   The author's note under every description on Steam, shared by all mods
 ```
 
 ## What reaches Steam, and how
@@ -20,7 +24,7 @@ mods/<Mod>/steamworks/
 |---|---|---|
 | Thumbnail | `mods/<Mod>/package/preview.jpg`, rendered from `steamworks/preview/` | The publish workflow uploads it with every release of the mod |
 | Mod files and change note | `package/`, the DLL and `CHANGELOG.md` | The publish workflow; see [release.md](release.md) |
-| Title and description, each language | `steamworks/desc/<language>.md` | By hand on the item page |
+| Title and description, each language | `steamworks/desc/<language>.md`, as BBCode in `<language>.bbcode.txt` beside it | By hand on the item page |
 | Gallery pictures | `steamworks/images/` | By hand on the item page |
 
 The workflow never changes the title, the description or the gallery. To change those, edit the files here first and then the item page, so the repository stays the record of what is on Steam.
@@ -34,12 +38,16 @@ Do not use Elin's **Publish** menu on an item that already exists unless you mea
 ```powershell
 pwsh scripts/WorkshopPreview.ps1 [-Mod <Name>]         # Render package/preview.jpg from steamworks/preview/
 pwsh scripts/WorkshopPreview.ps1 -Mod <Name> -Draft     # Render to scripts/out/preview/ only, to look at it first
-pwsh scripts/WorkshopListing.ps1 [-Mod <Name>]         # Descriptions as Steam BBCode in scripts/out/listing/<Mod>/, with sizes
+pwsh scripts/WorkshopListing.ps1 [-Mod <Name>]         # Descriptions as Steam BBCode beside each .md, with sizes and checks
 pwsh scripts/WorkshopListing.ps1 -Mod <Name> -Clip koreana   # The same, and copy one language to the clipboard
 pwsh scripts/WorkshopListing.ps1 -UpdatePackage        # Write the English description into package/package.xml
+pwsh scripts/WorkshopListing.ps1 -Compare              # Say which titles and descriptions on Steam differ from the repository
+pwsh scripts/WorkshopListing.ps1 -Mod <Name> -Compare -Detail   # One mod, with the lines that differ
 ```
 
 `WorkshopPreview.ps1` needs Chrome or Edge, which it runs headless. Without `-Mod`, both scripts take every mod that has the folder.
+
+`WorkshopListing.ps1` writes `<language>.bbcode.txt` beside each description and `titles.txt` with the five titles, in `steamworks/desc/`. The user asked for the BBCode to be kept where the descriptions are, so these files are in the repository: never edit them by hand, edit the `.md` and run the script, which marks every file it had to write again. Those are the texts to paste on Steam. It warns when a language is missing, when a file is not one of the five languages, when a title lacks its mark, when a description names the way to the settings in other words than the script has for that language, and when `package.xml` differs from the English description. A run without warnings means the listing follows the rules below. With `-Compare` it also reads the pages on Steam and says where they differ; see [Comparing with Steam](#comparing-with-steam).
 
 ## Thumbnail
 
@@ -89,15 +97,17 @@ To make or change a thumbnail:
 
 One file per language, named after the language's Steam code:
 
-| File | Language | Title suffix on Steam |
-|---|---|---|
-| `english.md` | English, the default | none |
-| `koreana.md` | Korean | `(한글지원)` |
-| `japanese.md` | Japanese | `(JP Support)` |
-| `schinese.md` | Simplified Chinese | none |
-| `tchinese.md` | Traditional Chinese | none |
+| File | Language | Title on Steam | Way to the settings in the footer |
+|---|---|---|---|
+| `english.md` | English, the default | the title alone | `Esc menu → Ham → the first entry → <page>` |
+| `koreana.md` | Korean | the title and `(한글지원)` | `Esc 메뉴의 Ham → 맨 위 'Ham 설정' → <page>` |
+| `japanese.md` | Japanese | the title and `(JP Support)` | `Escメニューの Ham → いちばん上の項目 → <page>` |
+| `schinese.md` | Simplified Chinese | the title and `(CN Support)` | `Esc 菜单的 Ham → 第一项 → <page>` |
+| `tchinese.md` | Traditional Chinese | the title and `(CN Support)` | `Esc 選單的 Ham → 第一項 → <page>` |
 
-The listings are translated into these languages only. The mods themselves cover twelve. Traditional Chinese came with Ham Smart Training, for which the user asked for it; the four older mods have the first four files, and `WorkshopListing.ps1` converts whichever files a mod has. Write all five for a new mod.
+A listing has these five languages and no other: the user set the list on 2026-12-07. Every mod has all five files, and a new mod gets all five. The mods themselves cover twelve languages; a player of another language reads the English page. Both Chinese pages carry `(CN Support)`, which is the mark the user puts on them on Steam.
+
+`<page>` is the mod's name in the tree of the settings window, which is its title without Ham: `Auto Explore & Work`, `Smart Crafting`, `Smart Training`, `Ability Window+`, `Elin Kit`. The entry that opens the window is the first of **Ham** in the Esc menu, and the game names it in its own words (`_configOf`: `Ham 설정`, `Ham Config`, `Hamの設定`, `Ham设置`). The marks and the ways to the settings are also in the table at the top of `WorkshopListing.ps1`, which checks every description against them. When the way to the settings changes, change the table here, the one in the script and the **Settings** line of every description; the script names each file that still has the old words.
 
 A file is Markdown that `WorkshopListing.ps1` converts to Steam BBCode:
 
@@ -130,13 +140,26 @@ The user set this style for the listings. It applies to every language.
 - **Friendly and simple.** Write to the player, in short sentences. Korean uses 해요체 (`~해요`, `~할 수 있어요`), not the terse `~한다` of in-game text and not `~합니다`. Japanese uses です・ます. Chinese and English use plain, warm sentences with "you".
 - **Open with what the mod is**, in words a player of any RPG knows: "Adds a large ability window like the one you know from other RPGs", not a list of internals.
 - **Features as lists.** A mod with many features has a `## Features` section with a `### ` group per area and a few bullets in each. A small mod has one list under one heading.
-- **No key tables.** Name the default key or the way to open the mod, and where to change it: the settings window of the Ham mods, which the first entry of Ham in the Esc menu opens, under the mod's name. Do not list every operation.
+- **No key tables.** Name the default key or the way to open the mod. Do not list every operation.
 - **A short footer** after a rule, one bold label per line: how to open it or the default keys, settings, compatibility, languages, the tested game version, and for a mod that stores nothing in saves, that it can be removed at any time.
+- **One Settings line, the same for every mod.** It is a line of its own in the footer: the way to the mod's page in the words of the table above, then one short sentence about what the player finds there, such as `**Settings**: Esc menu → Ham → the first entry → Smart Training. You can switch the contract off there`. Keep the way to the settings out of the other lines, so that it stands in one place per description.
 - **Other mods.** When a mod does the work of other Workshop mods, name them and say that they may not be compatible because the behavior overlaps. Do not tell the player to turn them off.
 - **Game terms** follow the game's own localization and the mod's catalogs in `src/i18n/`: the names of abilities, windows and buttons must be the ones the player sees in that language.
 - Keep the languages in step: the same sections, bullets and facts in each.
 
 The Korean text is the one the user reads and corrects; the Japanese and Chinese texts have not been reviewed by a native speaker. The game has no Traditional Chinese of its own, so `tchinese.md` follows the mod's `ZHTW` catalog and the Simplified text.
+
+### The author's note
+
+Every description on Steam ends with the same short note of the author and a link to support the mods on Ko-fi. The user asked for it on 2026-12-07 and set its wording: why the mods exist, that they will be maintained, and the link. It makes no promise about price; the user took a sentence that said the mods stay free out of the draft.
+
+```text
+scripts/listing/note/<language>.md    One file per listing language, the same for every mod
+```
+
+`WorkshopListing.ps1` writes the note at the end of each `desc/<language>.md`, under a comment line that marks it, and at the end of each `<language>.bbcode.txt`. The user asked for the note in both, so that a description file shows the whole text of the page. What stands under the mark belongs to the script: it is written again on every run, so never edit the note in a description file. The mod's own description is what stands above the mark, and only that goes into `package.xml`: the game's mod list does not show the note, and a change to it does not publish a new version of any mod.
+
+To change the wording, edit the five files in `scripts/listing/note/`, run the script, which updates every `.md` and `.bbcode.txt`, and paste every description again: all of them changed. A note file starts with `---`, which becomes the rule above the note, and uses the Markdown of the descriptions. Keep the note to a label, two or three sentences and the link, under everything else: the page is about the mod.
 
 ## Gallery pictures
 
@@ -146,5 +169,29 @@ The Korean text is the one the user reads and corrects; the Japanese and Chinese
 
 1. Create the Workshop item as [release.md](release.md#add-a-mod) says and record its ID.
 2. Add `steamworks/` with the thumbnail sources and render `package/preview.jpg`.
-3. Write `desc/english.md`, run `WorkshopListing.ps1 -UpdatePackage`, then write the other four languages.
+3. Write `desc/english.md`, run `WorkshopListing.ps1 -UpdatePackage`, then write the other four languages and run `WorkshopListing.ps1` until it has no warning.
 4. After the first release, paste each language's title and description on the item page and upload the gallery pictures.
+
+## Changing a listing
+
+1. Change the five `.md` files under `steamworks/desc/` together, then run `pwsh scripts/WorkshopListing.ps1 -Mod <Name>`; add `-UpdatePackage` when the English text changed. Commit the `.bbcode.txt` files and `titles.txt` it wrote together with the `.md` files. A changed `package.xml` is part of the mod, so the mod gets a new version with the next merge into `main`; a change under `steamworks/` alone publishes nothing.
+2. On the item page, open **Edit title & description**, choose each language and paste its title from `steamworks/desc/titles.txt` and its description from `<language>.bbcode.txt`, or use `-Clip <language>`. Paste the `.bbcode.txt`, never the `.md`: Steam shows Markdown as it is, with its `#` and `**`. Simplified Chinese (`schinese`) and Traditional Chinese (`tchinese`) are two entries of the selector; check that each holds its own text.
+3. Run `pwsh scripts/WorkshopListing.ps1 -Compare` to see what is left. It ends with the list of mods and languages still to paste.
+
+## Comparing with Steam
+
+`WorkshopListing.ps1 -Compare` reads what Steam shows and compares it with the repository, title and description, per mod and language. The user asked for a quick way to see where the two differ, because the texts are pasted by hand and drift. It needs no key and no login, and sends nothing but the public item IDs.
+
+| Line | Meaning |
+|---|---|
+| `same` | The title and every line of the description are the ones of the repository. |
+| `DIFFERS` | The title, the description or both differ. `-Detail` lists the lines that are only on Steam and only here. |
+| `NOT SET` | The language has no text of its own on Steam, which shows the English one there. |
+| The page is NOT SHOWN to the public | Steam sends an error page for the item. It does that for a hidden item, and for a while after a title or description was changed, while it checks the new text. English is still compared; read the other languages later. |
+| Steam refuses more pages for now (429) | Too many pages were asked for. The rest is listed under "Not read"; run the command again in a few minutes, for those mods only with `-Mod`. |
+
+How it reads Steam, for the next change to it:
+
+- English comes from `ISteamRemoteStorage/GetPublishedFileDetails`, the part of Steam's Web API that needs no key: one request for every mod, with the description as BBCode. It answers for an item whose page is not shown.
+- The other languages are only on the item's public page, `https://steamcommunity.com/sharedfiles/filedetails/?id=<id>&l=<language>`, one request per mod and language. Steam allows a few dozen of these in some minutes and then answers 429 for every page for several minutes; a full run of five mods is twenty pages. Do not add retries that ask again while it refuses.
+- The comparison is by lines without their markup, so it does not see a change that is only bold, a heading level or a link target.

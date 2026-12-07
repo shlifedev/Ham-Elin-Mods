@@ -1,4 +1,4 @@
-# Ham Auto Explore & Work
+# Ham Auto Explore & Work (CN Support)
 
 替你完成探索和重复劳动的自动化模组。地图探索、重复采掘和收获、区域作业、农业帮助，一个模组全部搞定。它会始终显示正在做什么，你也可以随时让它停下。
 
@@ -48,7 +48,16 @@
 ---
 
 **默认按键**：探索按 L，重复是按住左 Shift 开始作业，区域是按住左 Alt 点击。全部都可以更改 \
-**设置**：Esc 菜单的 Ham → 第一项会打开设置窗口，所有功能和按键都在 Auto Explore & Work 下 \
+**设置**：Esc 菜单的 Ham → 第一项 → Auto Explore & Work，所有功能和按键都在这里 \
 **兼容性**：由于功能重叠，可能与以下模组不兼容：AutoExplore、AutoAct、Auto Continue Mining、AutoSow \
 **语言**：简体中文、繁体中文、英语、日语、韩语等共12种语言（跟随游戏语言） \
 **测试版本**：Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**作者的话** \
+我非常喜欢 Elin。希望这款游戏越来越好，所以我把自己游玩时觉得不方便的地方一点点改进，做成让游戏更舒适的模组。 \
+模组今后也会持续维护。如果你喜欢，欢迎请我喝杯咖啡支持一下。 \
+[在 Ko-fi 上支持我](https://ko-fi.com/holyhampter)

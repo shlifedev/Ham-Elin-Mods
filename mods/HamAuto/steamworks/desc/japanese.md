@@ -48,7 +48,16 @@
 ---
 
 **初期キー**：探索は L、繰り返しは左Shiftを押しながら作業開始、範囲は左Altを押しながらクリックです。すべて変更できます \
-**設定**：Escメニューの Ham → いちばん上の項目で設定ウィンドウが開きます。Auto Explore & Work の下にすべての機能とキー設定があります \
+**設定**：Escメニューの Ham → いちばん上の項目 → Auto Explore & Work。すべての機能とキー設定があります \
 **互換性**：次のMODとは動作が重なるため、併用できない場合があります：AutoExplore、AutoAct、Auto Continue Mining、AutoSow \
 **言語**：日本語、英語、韓国語、中国語など全12言語（ゲームの言語設定に従います） \
 **動作確認**：Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**作者よりひとこと** \
+Elinが大好きです。このゲームがもっと盛り上がってほしいという思いで、自分で遊んで不便だったところを少しずつ直し、より快適に遊べるMODを作っています。 \
+MODはこれからも継続してメンテナンスしていきます。気に入っていただけたら、コーヒー1杯分の応援をいただけるとうれしいです。 \
+[Ko-fiで応援する](https://ko-fi.com/holyhampter)

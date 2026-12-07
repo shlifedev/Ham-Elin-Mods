@@ -28,6 +28,15 @@
 ---
 
 **使い方**：アビリティ一覧で、簡易製作の隣にあるスマート製作を使います。ホットバーにも登録できます \
-**設定**：Escメニューの Ham → いちばん上の項目で設定ウィンドウが開きます。Smart Crafting の下にあります \
+**設定**：Escメニューの Ham → いちばん上の項目 → Smart Crafting。過労死の確認と自動停止をオン・オフできます \
 **言語**：日本語、英語、韓国語、中国語など全12言語（ゲームの言語設定に従います） \
 **動作確認**：Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**作者よりひとこと** \
+Elinが大好きです。このゲームがもっと盛り上がってほしいという思いで、自分で遊んで不便だったところを少しずつ直し、より快適に遊べるMODを作っています。 \
+MODはこれからも継続してメンテナンスしていきます。気に入っていただけたら、コーヒー1杯分の応援をいただけるとうれしいです。 \
+[Ko-fiで応援する](https://ko-fi.com/holyhampter)

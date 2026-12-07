@@ -48,7 +48,16 @@ A friendly automation mod for Elin. It explores the map for you and takes over t
 ---
 
 **Default keys**: L to explore, hold Left Shift to repeat, hold Left Alt and click to mark an area. You can change them all \
-**Settings**: Esc menu → Ham → the first entry opens the settings window. Every switch and key is there under Auto Explore & Work \
+**Settings**: Esc menu → Ham → the first entry → Auto Explore & Work. Every switch and key is there \
 **Compatibility**: may not be compatible with the following mods, because they do the same jobs: AutoExplore, AutoAct, Auto Continue Mining, AutoSow \
 **Languages**: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language) \
 **Tested with**: Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**A word from the author** \
+I really love Elin. I want this game to do well, so I keep fixing the little things that bothered me while I played, to make it more comfortable for everyone. \
+I will keep maintaining these mods. If you enjoy them, you can cheer me on with a coffee. \
+[Support me on Ko-fi](https://ko-fi.com/holyhampter)

@@ -1,0 +1,39 @@
+Use every crafting station on the map from one window. The mod adds the [b]Smart Craft[/b] ability, which your character always knows, so you can craft right where you stand instead of walking to each station.
+
+[h2]Features[/h2]
+
+[h3]Craft without walking[/h3]
+[list]
+[*]Shows every recipe of every crafting station on the current map in one list, together with hand crafting
+[*]Uses a station from where you stand, as long as you could walk to it
+[*]Sawmills, looms and other processing stations open from the same sidebar
+[*]Stations that are missing or walled off stay listed in red, so you can see what is missing
+[/list]
+
+[h3]Find what you can make[/h3]
+[list]
+[*]"Craftable first" moves the recipes you can make right now to the top
+[*]Search by product or ingredient name
+[*]Click a missing ingredient to jump to its recipe, then go back with one click
+[/list]
+
+[h3]Stamina warnings[/h3]
+[list]
+[*]Warns you when the chosen quantity would use up your stamina and cost HP
+[*]Warns you, and asks first, when a batch could kill your character from overwork
+[*]The "Safe" button sets the largest safe quantity
+[*]Repeated processing stops before stamina goes below zero
+[*]The warnings also appear in the game's own crafting windows
+[/list]
+
+[hr][/hr]
+[b]How to open[/b]: use the Smart Craft ability, next to Quick Craft in the ability list. You can put it on your hot bar too
+[b]Settings[/b]: Esc menu → Ham → the first entry → Smart Crafting. You can turn the overwork check and the automatic stop on or off there
+[b]Languages[/b]: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language)
+[b]Tested with[/b]: Elin EA 23.362 Patch 1
+
+[hr][/hr]
+[b]A word from the author[/b]
+I really love Elin. I want this game to do well, so I keep fixing the little things that bothered me while I played, to make it more comfortable for everyone.
+I will keep maintaining these mods. If you enjoy them, you can cheer me on with a coffee.
+[url=https://ko-fi.com/holyhampter]Support me on Ko-fi[/url]

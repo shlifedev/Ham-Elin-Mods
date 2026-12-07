@@ -1,0 +1,5 @@
+english    Ham Auto Explore & Work
+koreana    Ham Auto Explore & Work (한글지원)
+japanese   Ham Auto Explore & Work (JP Support)
+schinese   Ham Auto Explore & Work (CN Support)
+tchinese   Ham Auto Explore & Work (CN Support)

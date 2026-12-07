@@ -1,0 +1,5 @@
+english    Ham Elin Kit - Editor & Cheat
+koreana    Ham Elin Kit - Editor & Cheat (한글지원)
+japanese   Ham Elin Kit - Editor & Cheat (JP Support)
+schinese   Ham Elin Kit - Editor & Cheat (CN Support)
+tchinese   Ham Elin Kit - Editor & Cheat (CN Support)

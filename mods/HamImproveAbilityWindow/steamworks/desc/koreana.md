@@ -12,7 +12,17 @@
 
 ---
 
-**여는 키**: 기본은 K예요. Esc 메뉴의 Ham → 맨 위 'Ham 설정' 창의 Ability Window+에서 바꿀 수 있어요 \
+**여는 키**: 기본은 K예요 \
+**설정**: Esc 메뉴의 Ham → 맨 위 'Ham 설정' → Ability Window+. 여는 키를 바꿀 수 있어요 \
 **언어**: 한국어, 영어, 일본어, 중국어 등 12개 언어 (게임 언어를 따라가요) \
 **제거**: 세이브에 아무것도 저장하지 않아서 언제든 빼도 괜찮아요 \
 **테스트 버전**: Elin EA 23.362 Patch 1
+
+<!-- The author's note below comes from scripts/listing/note/ and is written by scripts/WorkshopListing.ps1. Edit it there. -->
+
+---
+
+**만든 사람의 한마디** \
+저는 Elin을 정말 좋아해요. 이 게임이 더 잘됐으면 하는 마음으로, 직접 플레이하며 불편했던 점들을 하나씩 고치고 더 편하게 즐길 수 있는 모드를 만들고 있어요. \
+모드는 앞으로도 지속적으로 유지보수할 예정이에요. 마음에 드셨다면 커피 한 잔으로 응원해 주세요. \
+[Ko-fi에서 응원하기](https://ko-fi.com/holyhampter)

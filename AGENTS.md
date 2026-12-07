@@ -81,9 +81,12 @@ Keep drafts, candidate images and one-off conversions in a task-specific directo
 
 The Workshop pages of the mods are one family, and the user wants them to stay that way. Read `scripts/docs/workshop-listing.md` before you touch a thumbnail, a description or a gallery picture.
 
-- Everything for a mod's page lives in `mods/<Mod>/steamworks/`: `desc/<language>.md` (english, koreana, japanese, schinese) with the title and description, `images/` with the pictures to upload, and `preview/` with the sources of the thumbnail. When you write or change listing text or pictures, save them there, not only under `work/`.
+- Everything for a mod's page lives in `mods/<Mod>/steamworks/`: `desc/<language>.md` with the title and description, `desc/<language>.bbcode.txt` and `desc/titles.txt` with the same as text to paste on Steam, `images/` with the pictures to upload, and `preview/` with the sources of the thumbnail. The user asked for the BBCode beside the descriptions: after a change to a `.md`, run `pwsh scripts/WorkshopListing.ps1`, which writes those files, and never edit them by hand. When you write or change listing text or pictures, save them there, not only under `work/`.
+- A listing has five languages, and the user set that list: English, Korean, Japanese, Simplified Chinese and Traditional Chinese (`english`, `koreana`, `japanese`, `schinese`, `tchinese`). Every mod has all five files and no other, also a new one. Do not add a sixth language to a listing, although the mods themselves cover twelve.
 - Thumbnails come from one layout. Never edit `package/preview.jpg` by hand or draw a new layout for one mod: change `steamworks/preview/` and run `pwsh scripts/WorkshopPreview.ps1 -Mod <Name>`. The picture is a real game capture; the user rejected generated art as the main picture.
-- Descriptions are friendly and simple, in every language: what the mod is in one or two sentences, features as lists, the default key and where to change it, no key tables. Korean uses 해요체. Change all four languages together.
+- Descriptions are friendly and simple, in every language: what the mod is in one or two sentences, features as lists, the default key and where to change it, no key tables. Korean uses 해요체. Change all five languages together.
+- The footer of every description has a **Settings** line that names the way to the mod's page in the settings window, in the same words for every mod. `scripts/WorkshopListing.ps1` holds those words per language and warns about a description that differs, a missing language and a title without its mark. When the way to the settings changes, change it there and in every description, and run the script until it is quiet.
+- Every description on Steam ends with the author's note and the Ko-fi link, which the user asked for. It is one file per language in `scripts/listing/note/`, shared by every mod, and `WorkshopListing.ps1` writes it at the end of each `desc/<language>.md`, under a comment line that marks it, and of each `.bbcode.txt`. Edit the note only in `scripts/listing/note/`, keep it out of `package.xml`, and do not change its wording without the user.
 - The publish workflow uploads the mod and its thumbnail. It does not touch the title, the description or the gallery, and it ignores `steamworks/`: those go on the item page by hand, so say in your report which texts or pictures the user still has to paste or upload.
 
 The game's `DevTools.Source` directory contains a historical copy. Edit the sources in this repository.
@@ -106,7 +109,8 @@ pwsh scripts/Build.ps1 -Install     # Build and install in the game's Package/El
 pwsh scripts/Pack.ps1               # Build dist/ElinDevTools/ and a ZIP in scripts/out/
 pwsh scripts/Build.ps1 -Mod <Name>  # Any script above except QA, for another mod in mods/
 pwsh scripts/WorkshopPreview.ps1 -Mod <Name>   # Render the Workshop thumbnail package/preview.jpg from steamworks/preview/
-pwsh scripts/WorkshopListing.ps1 -Mod <Name>   # Workshop descriptions as Steam BBCode in scripts/out/listing/, with size checks
+pwsh scripts/WorkshopListing.ps1 -Mod <Name>   # Workshop descriptions as Steam BBCode beside each steamworks/desc/<language>.md, with checks
+pwsh scripts/WorkshopListing.ps1 -Compare      # Say which titles and descriptions on Steam differ from the repository, per mod and language
 pwsh scripts/WorkshopStats.ps1 -Out <file.csv>  # Append every published mod's Workshop numbers; CI does it every hour on the workshop-stats-data branch
 ```
 
