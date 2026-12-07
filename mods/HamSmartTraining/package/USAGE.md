@@ -28,6 +28,10 @@ From then on that kind of trainer teaches you from any map, in every town and at
 
 Guild trainers teach guild members only, as in the game. Join the guild first, then make the contract with the trainer in the guild hall.
 
+## Guide
+
+Press **Esc**, open **Ham** and choose **Ham Guide**. Two short pages show how to use the window and how to make a contract, each with a short clip. The guide shows the game's language: English, Korean, Japanese, Simplified or Traditional Chinese, and English for the other languages. The menu at the top right of the window picks another language for the guides of every Ham mod. When another Ham mod you have brings a guide too, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.
+
 ## Settings
 
 Press **Esc**, open **Ham** and choose its first entry. The settings window of the Ham mods opens, which looks like the game's own settings. **Smart Training** on the left has one switch. A change applies at once, and the button under the window puts the page back to its defaults. **Ham** is a submenu that Ham mods share. The same switch is in `BepInEx/config/ham.elin.smarttraining.cfg`.

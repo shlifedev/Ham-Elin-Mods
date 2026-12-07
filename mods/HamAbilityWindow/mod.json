@@ -6,7 +6,8 @@
   "resourcePrefix": "HamAbilityWindow",
   "packageFolder": "HamImproveAbilityWindow",
   "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
+  "packageFolders": ["Guide"],
   "workshopItemId": "3851777432",
   "formerNames": ["HamImproveAbilityWindow"],
-  "shared": ["HamMenu", "HamCore", "HamOptions"]
+  "shared": ["HamMenu", "HamCore", "HamOptions", "HamMarkdown"]
 }

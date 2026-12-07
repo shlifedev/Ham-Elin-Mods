@@ -13,6 +13,9 @@ namespace HamSmartTraining {
             var p = (step ?? "").Split('|');
             switch (p[0]) {
                 case "hooks": return Plugin.HookFailures.Count == 0 ? "all hooks installed" : "ERROR failed hooks: " + string.Join(", ", Plugin.HookFailures);
+                // guide|step: the test entry of the guide window (HamGuideWindow.Automate) with this mod's guide:
+                // open[|page], close, state, books, book|id[|page], menu[|off], seen[|clear], doors, lang[|code], clips and more.
+                case "guide": return HamGuideWindow.Automate(Guide.Book, p.Length < 2 ? "state" : step.Substring(step.IndexOf('|') + 1));
                 case "sheet": {
                     // Draws every sprite of a sprite sheet into one picture, twice enlarged, and lists their names:
                     // sheet|<resource path>|<file name>. Used to check the art the ability icon is made from.

@@ -1,0 +1,3 @@
+$Elin Kit
+start,開始使用
+save,存檔始終安全

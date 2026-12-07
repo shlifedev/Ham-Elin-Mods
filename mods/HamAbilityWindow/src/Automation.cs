@@ -17,6 +17,9 @@ namespace HamAbilityWindow {
             string arg = p.Length > 1 ? p[1] : "";
             var window = AbilityWindow.Instance;
             switch (p[0]) {
+                // guide|step: the test entry of the guide window (HamGuideWindow.Automate) with this mod's guide:
+                // open[|page], close, state, books, book|id[|page], menu[|off], seen[|clear], doors, lang[|code], clips and more.
+                case "guide": return HamShared.HamGuideWindow.Automate(Guide.Book, p.Length < 2 ? "state" : step.Substring(step.IndexOf('|') + 1));
                 case "prefabs": {
                     Ui.Load();
                     string report = Ui.Report();

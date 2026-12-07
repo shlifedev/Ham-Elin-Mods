@@ -1,0 +1,53 @@
+# Records the clip of the Ham Ability Window+ guide page: the window opens with its key, a search
+# narrows the list, an arrow key selects a spell, the number key 4 puts it on the hot bar, and the
+# window closes.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ability-window-clips.txt -ExtraMod HamAbilityWindow -OnlyRepoMods -Keep
+# The record step takes the part of a 2560x1440 screen that holds the window and the hot bar under it,
+# at 12 frames a second. Encode the recording into the guide with scripts/qa/Clip.ps1:
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name window -Width 920 -Out mods/HamAbilityWindow/package/Guide/clips/window.webm
+# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
+# speed (no -Speed), so the clip plays at the game's pace. Needs a save with an owned base whose hot
+# bar slot 4 holds no tool.
+load
+language|EN
+wait|60
+# Teach the save copy more spells and abilities, so the window is full and the search finds spells.
+call|HamAbilityWindow.Automation|Run|grant|9
+zone|
+wait|600
+call|HamAbilityWindow.Automation|Run|belt
+# The window opens as the player left it; set the view once and close it, so the clip opens it plain.
+call|HamAbilityWindow.Automation|Run|open
+wait|20
+call|HamAbilityWindow.Automation|Run|tab|all
+call|HamAbilityWindow.Automation|Run|view|grid
+call|HamAbilityWindow.Automation|Run|icon|60
+wait|20
+shot|clip-before
+call|HamAbilityWindow.Automation|Run|close
+# The message log and the quest list would stand beside the window in the clip.
+widget-off|MainText
+widget-off|QuestTracker
+wait|60
+# The game draws about 100 frames a second here, so the waits below give a clip of about 9 seconds.
+record|window|12|656|330|1236|1040
+wait|60
+call|HamAbilityWindow.Automation|Run|toggle
+wait|180
+call|HamAbilityWindow.Automation|Run|search|t
+wait|14
+call|HamAbilityWindow.Automation|Run|search|te
+wait|14
+call|HamAbilityWindow.Automation|Run|search|tel
+wait|14
+call|HamAbilityWindow.Automation|Run|search|tele
+wait|110
+call|HamAbilityWindow.Automation|Run|press|RightArrow
+wait|120
+call|HamAbilityWindow.Automation|Run|press|Alpha4
+wait|220
+call|HamAbilityWindow.Automation|Run|toggle
+wait|160
+record-stop
+call|HamAbilityWindow.Automation|Run|belt
+shot|clip-after

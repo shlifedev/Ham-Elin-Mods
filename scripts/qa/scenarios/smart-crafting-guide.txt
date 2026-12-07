@@ -1,0 +1,45 @@
+# The guide of Ham Smart Crafting: each page in Korean and in English with its clip and no missing
+# picture, and the Ham Guide entry in the Esc menu.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-crafting-guide.txt -ExtraMod HamSmartCrafting -OnlyRepoMods -Keep -Speed 2
+load
+language|KR
+wait|60
+call|HamSmartCrafting.Automation|Run|guide|hooks
+call|HamSmartCrafting.Automation|Run|guide|lang|game
+call|HamSmartCrafting.Automation|Run|guide|open|start
+wait|40
+call|HamSmartCrafting.Automation|Run|guide|book|HamSmartAbilities|start
+wait|40
+call|HamSmartCrafting.Automation|Run|guide|expect|page=start lang=KR file=start-KR.md
+call|HamSmartCrafting.Automation|Run|guide|expect|missing-pictures=0
+call|HamSmartCrafting.Automation|Run|guide|clips
+shot|guide-start-KR
+call|HamSmartCrafting.Automation|Run|guide|book|HamSmartAbilities|stamina
+wait|40
+call|HamSmartCrafting.Automation|Run|guide|expect|page=stamina lang=KR file=stamina-KR.md
+call|HamSmartCrafting.Automation|Run|guide|expect|missing-pictures=0
+call|HamSmartCrafting.Automation|Run|guide|clips
+shot|guide-stamina-KR
+call|HamSmartCrafting.Automation|Run|guide|close
+language|EN
+wait|30
+call|HamSmartCrafting.Automation|Run|guide|open|start
+wait|40
+call|HamSmartCrafting.Automation|Run|guide|book|HamSmartAbilities|start
+wait|40
+call|HamSmartCrafting.Automation|Run|guide|expect|page=start lang=EN file=start.md
+call|HamSmartCrafting.Automation|Run|guide|expect|missing-pictures=0
+call|HamSmartCrafting.Automation|Run|guide|clips
+shot|guide-start-EN
+call|HamSmartCrafting.Automation|Run|guide|book|HamSmartAbilities|stamina
+wait|40
+call|HamSmartCrafting.Automation|Run|guide|expect|page=stamina lang=EN file=stamina.md
+call|HamSmartCrafting.Automation|Run|guide|expect|missing-pictures=0
+call|HamSmartCrafting.Automation|Run|guide|clips
+shot|guide-stamina-EN
+call|HamSmartCrafting.Automation|Run|guide|close
+# One Ham Guide entry under Ham, after the entry of the settings window.
+system-menu
+wait|30
+call|HamSmartCrafting.Automation|Run|guide|doors
+shot|ham-menu

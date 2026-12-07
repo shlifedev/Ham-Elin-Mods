@@ -1,0 +1,56 @@
+# The guide of Ham Ability Window+: its page in Korean and in English, with the clip and no missing picture.
+# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ability-window-guide.txt -ExtraMod HamAbilityWindow -OnlyRepoMods -Keep -Speed 2"
+load
+language|KR
+wait|60
+call|HamAbilityWindow.Automation|Run|guide|hooks
+# The guide follows the game's language, whatever the copied config file of the guide language says.
+call|HamAbilityWindow.Automation|Run|guide|lang|game
+call|HamAbilityWindow.Automation|Run|guide|open|start
+wait|40
+call|HamAbilityWindow.Automation|Run|guide|book|HamImproveAbilityWindow|start
+wait|60
+call|HamAbilityWindow.Automation|Run|guide|expect|book=HamImproveAbilityWindow page=start lang=KR
+call|HamAbilityWindow.Automation|Run|guide|expect|missing-pictures=0
+call|HamAbilityWindow.Automation|Run|guide|state
+# Let the clip play past the window fading in.
+wait|300
+call|HamAbilityWindow.Automation|Run|guide|clips
+shot|01-start-kr
+call|HamAbilityWindow.Automation|Run|guide|scroll|1
+wait|20
+shot|02-start-kr-end
+call|HamAbilityWindow.Automation|Run|guide|close
+language|EN
+wait|60
+call|HamAbilityWindow.Automation|Run|guide|open|start
+wait|40
+call|HamAbilityWindow.Automation|Run|guide|book|HamImproveAbilityWindow|start
+wait|60
+call|HamAbilityWindow.Automation|Run|guide|expect|book=HamImproveAbilityWindow page=start lang=EN
+call|HamAbilityWindow.Automation|Run|guide|expect|missing-pictures=0
+call|HamAbilityWindow.Automation|Run|guide|state
+# Let the clip play past the window fading in.
+wait|300
+call|HamAbilityWindow.Automation|Run|guide|clips
+shot|03-start-en
+call|HamAbilityWindow.Automation|Run|guide|scroll|1
+wait|20
+shot|04-start-en-end
+call|HamAbilityWindow.Automation|Run|guide|close
+# The other listing languages read their own pages.
+call|HamAbilityWindow.Automation|Run|guide|lang|JP
+call|HamAbilityWindow.Automation|Run|guide|open|start
+wait|40
+call|HamAbilityWindow.Automation|Run|guide|expect|file=start-JP.md
+shot|05-start-jp
+call|HamAbilityWindow.Automation|Run|guide|lang|CN
+wait|30
+call|HamAbilityWindow.Automation|Run|guide|expect|file=start-CN.md
+shot|06-start-cn
+call|HamAbilityWindow.Automation|Run|guide|lang|ZHTW
+wait|30
+call|HamAbilityWindow.Automation|Run|guide|expect|file=start-ZHTW.md
+shot|07-start-zhtw
+call|HamAbilityWindow.Automation|Run|guide|lang|game
+call|HamAbilityWindow.Automation|Run|guide|close

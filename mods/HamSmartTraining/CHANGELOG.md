@@ -4,6 +4,10 @@ Player-facing changes to Ham Smart Training, newest first, in one section per `<
 
 ## 1.0
 
+### Guide
+- A short guide in the game shows how to use the window and how to make a contract, with a clip of each. Press **Esc**, open **Ham** and choose **Ham Guide**. It follows the game's language in English, Korean, Japanese and Chinese, and the menu at its top right picks another.
+- When another Ham mod you have brings a guide, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.
+
 ### Smart Training
 - New ability **Smart Training**, always known, next to Quick Craft. It opens a window that lists every kind of trainer on the left and the skills of the selected trainer in the middle.
 - A trainer teaches you from any map once you have a contract. Talk to a trainer of that kind once, choose **I want to learn from you anywhere.** and pay 20 platinum coins or 10,000 orens.

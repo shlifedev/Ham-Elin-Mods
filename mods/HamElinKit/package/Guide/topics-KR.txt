@@ -1,0 +1,3 @@
+$Elin Kit
+start,처음 시작하기
+save,세이브는 안전해요

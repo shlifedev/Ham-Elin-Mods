@@ -1,0 +1,81 @@
+# Records the clips of the Ham Smart Training guide pages: the window with its trainers, and a contract.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-training-clips.txt -ExtraMod HamSmartTraining -OnlyRepoMods -Keep
+# Each record step takes the part of the screen with the training window (and the conversation), at 12 frames a second.
+# Encode each recording into the guide with scripts/qa/Clip.ps1, for example:
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name window -Width 860 -Bitrate 900k -Out mods/HamSmartTraining/package/Guide/clips/window.webm
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name contract -Width 860 -Out mods/HamSmartTraining/package/Guide/clips/contract.webm
+# 860 is about the width of the guide's page column, so the clips are drawn at their own size.
+# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
+# speed (no -Speed), so the clips play at the game's pace.
+# Needs a save with an owned base, where no trainer lives, and the town Mysilia, whose map has the weapon trainer.
+load
+wait|120
+zone|
+wait|600
+language|EN
+wait|60
+# The quest tracker stands right of the window, inside the recorded part of the screen.
+widget-off|QuestTracker
+call|HamSmartTraining.Automation|Run|hooks
+call|HamSmartTraining.Automation|Run|train-require|on
+call|HamSmartTraining.Automation|Run|train-contract|weapon|on
+call|HamSmartTraining.Automation|Run|train-contract|combat|on
+call|HamSmartTraining.Automation|Run|train-contract|general|on
+call|HamSmartTraining.Automation|Run|train-contract|craft|off
+call|HamSmartTraining.Automation|Run|train-contract|labor|off
+call|HamSmartTraining.Automation|Run|train-contract|mind|off
+call|HamSmartTraining.Automation|Run|train-contract|stealth|off
+call|HamSmartTraining.Automation|Run|train-give|plat|300
+wait|30
+# The hidden player runs at about 100 frames a second, so wait|100 holds a picture for about a second.
+# The window: the ability opens it, a trainer under contract teaches at once, one without names its town.
+# The window opens on the first kind, the Combat Trainer, in a fresh game.
+record|window|12|528|396|1048|640
+wait|60
+call|HamSmartTraining.Automation|Run|train-use
+wait|170
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+wait|120
+# 101 is the Long Sword skill.
+call|HamSmartTraining.Automation|Run|train-click|101|paid
+wait|170
+call|HamSmartTraining.Automation|Run|train-kind|craft
+wait|260
+record-stop
+shot|clip-window-end
+close-layer
+# A contract: in Mysilia the window walks to the weapon trainer, who offers the contract in conversation.
+zone|mysilia
+wait|400
+widget-off|QuestTracker
+call|HamSmartTraining.Automation|Run|train-contract|weapon|off
+call|HamSmartTraining.Automation|Run|train-open
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+# The save is Korean, and so is the name of its trainer.
+call|HamSmartTraining.Automation|Run|train-name|Kehvit
+close-layer
+wait|30
+record|contract|12|536|372|1264|688
+wait|30
+call|HamSmartTraining.Automation|Run|train-open
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+call|HamSmartTraining.Automation|Run|train-expect|button=go
+wait|200
+call|HamSmartTraining.Automation|Run|train-go
+wait|200
+call|HamSmartTraining.Automation|Run|train-talk
+wait|170
+call|HamSmartTraining.Automation|Run|train-say|pact
+wait|230
+call|HamSmartTraining.Automation|Run|train-say|plat
+wait|200
+call|HamSmartTraining.Automation|Run|train-talk-end
+wait|20
+call|HamSmartTraining.Automation|Run|train-open
+call|HamSmartTraining.Automation|Run|train-kind|weapon
+call|HamSmartTraining.Automation|Run|train-expect|state=Open
+wait|200
+record-stop
+shot|clip-contract-end
+close-layer
+wait|10

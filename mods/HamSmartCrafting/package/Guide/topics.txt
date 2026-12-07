@@ -1,0 +1,5 @@
+# The sidebar of the guide window: "$Title" starts a group, "id,Title" is the page id.md.
+# topics-<code>.txt is the sidebar in another language (KR, JP, CN, ZHTW); a language without one shows this.
+$Features
+start,Smart Craft
+stamina,Stamina warnings

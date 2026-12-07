@@ -1,0 +1,89 @@
+# Records the clips of the Elin Kit guide pages: the first change of the save, which opens a test copy,
+# and spawning, selecting and painting with the kit in that copy.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/elin-kit-clips.txt -OnlyRepoMods -Keep
+# The player of the harness runs at 2560x1440 and about 95 frames a second, so a wait of 95 frames is a
+# second of the clip. Each record step takes the same 1728x972 part of the screen at 10 frames a second,
+# the Inspector and the map with the question of the save clip, which comes to 960x540 like the clips of
+# the other guides. The quest tracker is switched off before each clip, also after the copy loads: its
+# text stands over the map.
+# The save clip is two recordings around the load of the copy, joined before encoding: put the frames of
+# save2.rgb after those of save1.rgb in save.rgb, write "1728 972 10 <frames of both>" in save.txt, then
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name save -Out mods/HamElinKit/package/Guide/clips/save.webm -Width 960
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name edit -Out mods/HamElinKit/package/Guide/clips/edit.webm -Width 960
+# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
+# speed (no -Speed), so the clips play at the game's pace.
+load
+language|EN
+wait|60
+zone|
+wait|400
+widget-off|QuestTracker
+open
+wait|60
+kind|thing
+query|barrel
+asset|thing|barrel
+tool|Place
+wait|30
+shot|c01-save-start
+record|save1|10|328|0|1728|972
+wait|90
+act|2|1
+wait|300
+dialog-press|0
+wait|15
+record-stop
+wait|900
+open
+wait|60
+assert-state|popup=-
+widget-off|QuestTracker
+shot|c02-copy
+record|save2|10|328|0|1728|972
+wait|70
+act|2|1
+wait|190
+record-stop
+close
+wait|30
+shot|c03-edit-start
+record|edit|10|328|0|1728|972
+wait|60
+open
+wait|120
+query|well
+asset|thing|well
+tool|Place
+wait|100
+act|3|0
+wait|90
+kind|chara
+query|putit
+asset|chara|putty
+wait|100
+act|1|2
+wait|80
+# The putty walks off at once, so it is selected as a creature rather than by its tile.
+tool|Select
+card|chara|putty
+wait|160
+kind|floor
+query|
+asset|floor|40
+tool|Paint
+wait|80
+act|-1|1
+wait|8
+act|-2|1
+wait|8
+act|-3|1
+wait|8
+act|-3|2
+wait|8
+act|-2|2
+wait|8
+act|-1|2
+wait|120
+record-stop
+shot|c04-edit-end
+state

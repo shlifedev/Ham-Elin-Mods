@@ -13,6 +13,9 @@ namespace HamSmartCrafting {
             var p = (step ?? "").Split('|');
             switch (p[0]) {
                 case "open": SmartCraft.Open(); return "opened";
+                // guide|step: the test entry of the guide window (HamGuideWindow.Automate) with this mod's guide:
+                // open[|page], close, state, books, book|id[|page], menu[|off], seen[|clear], doors, lang[|code], clips and more.
+                case "guide": return HamShared.HamGuideWindow.Automate(Guide.Book, p.Length < 2 ? "state" : step.Substring(step.IndexOf('|') + 1));
                 case "ability": {
                     var element = EClass.pc.elements.GetElement(SmartAbility.ElementId);
                     if (element == null) return "ERROR ability missing";

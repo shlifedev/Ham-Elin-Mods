@@ -14,6 +14,7 @@ Adds a large ability window like the one you know from other RPGs. See every spe
 
 **Key**: K by default \
 **Settings**: Esc menu → Ham → the first entry → Ability Window+. You can change the key there \
+**Guide**: Esc menu → Ham → Ham Guide. The menu at its top left lists the guides of your other Ham mods \
 **Languages**: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language) \
 **Removing it**: nothing is stored in your saves, so you can take it out at any time \
 **Tested with**: Elin EA 23.362 Patch 1

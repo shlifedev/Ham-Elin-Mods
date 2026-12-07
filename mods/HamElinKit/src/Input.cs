@@ -45,6 +45,7 @@ namespace HamElinKit {
             PatchInput(typeof(Game),"Kill",nameof(ResetRulesOnKill),null);
             // Not input either, and kept out of the all-or-none save hooks: it only labels the clone.
             PatchInput(typeof(GameIO),"WriteGame",null,nameof(MarkCloneIndex));
+            InitGuide();
             foreach(string problem in patchProblems)Logger.LogWarning("입력 연결 실패  "+problem);
             HamShared.HamLog.Guard("settings page",RegisterOptions);
         }
@@ -73,6 +74,7 @@ namespace HamElinKit {
             if(menuName!=HamShared.HamMenu.SystemMenu || !__result || !Instance)return;
             try {
                 HamShared.HamOptions.Door(__result);
+                Guide.Door(__result);
                 HamShared.HamMenu.In(__result).AddButton("Elin Kit",()=>Instance.SetVisible(true));
             }
             catch(Exception ex) { Instance.Logger.LogWarning("System menu entry failed: "+ex.GetBaseException().Message); }
@@ -120,6 +122,19 @@ namespace HamElinKit {
             if(error==null)patchCount++;
             else if(error is MissingMethodException)patchProblems.Add(type.Name+"."+name+" 메서드가 없습니다");
             else patchProblems.Add(type.Name+"."+name+" · "+error.GetBaseException().Message);
+        }
+        // The guide window (shared/HamMarkdown): its font hook and the pages beside the DLL. The hook
+        // goes through HamHooks.Patch inside the shared unit, so a failure it records there is copied
+        // into the kit's own list for the self test, and the kit still starts.
+        void InitGuide() {
+            int failed=HamShared.HamHooks.Failures.Count;
+            HamShared.HamLog.Guard("guide",()=>{
+                HamShared.HamMarkdown.Patch(harmony);
+                Guide.Init();
+            });
+            var failures=HamShared.HamHooks.Failures;
+            if(failures.Count==failed)patchCount++;
+            for(int i=failed;i<failures.Count;i++)patchProblems.Add(failures[i]+" · 가이드 창 글꼴을 연결하지 못했습니다");
         }
         static bool AllowInput() => !Capturing;
         static bool AllowPointer() => !MouseOwned;
