@@ -21,12 +21,7 @@ $folder = (Get-Item -LiteralPath "$PSScriptRoot/../dist/$($config.PackageFolder)
 if (![uint64]::TryParse($ItemId, [ref]$number)) { throw 'Invalid Steam Workshop item ID.' }
 
 # Pack.ps1 creates this directory from scratch. Never publish a checkout or a local game installation.
-$expected = @("$($config.Assembly).dll") + @($config.PackageFiles)
-$files = @(Get-ChildItem -LiteralPath $folder -Force)
-if ((Compare-Object $expected @($files.Name)) -or
-    ($files | Where-Object { $_.PSIsContainer -or $_.Length -eq 0 -or $_.LinkType })) {
-    throw 'Unexpected Workshop payload. Run scripts/Pack.ps1 before publishing.'
-}
+$files = Assert-WorkshopPayload $config $folder
 
 # The CHANGELOG entries added since the previous release become the entry on the item's Change Notes tab.
 $notes = Get-ReleaseNotes -Mod $Mod -Version $Version

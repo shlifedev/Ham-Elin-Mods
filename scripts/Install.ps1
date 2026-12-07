@@ -3,7 +3,7 @@ param(
     # Removes <game>/Package/<name>, a folder one of these mods was installed in under a former name, and exits.
     [ValidatePattern('^[A-Za-z][A-Za-z0-9]*$')][string]$RemovePackage
 )
-# Copies the built DLL and the package files of a mod into <game>/Package/<packageFolder>.
+# Copies the built DLL, the package files and the package folders of a mod into <game>/Package/<packageFolder>.
 # The game maps the DLL while it runs, so a running game keeps its loaded copy:
 # that copy is moved aside and the new build takes effect on the next launch.
 $ErrorActionPreference = 'Stop'
@@ -63,6 +63,7 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $config.Root 'package') 
     if ($file.Name -eq 'reserved-keys.txt' -and (Test-Path -LiteralPath (Join-Path $target $file.Name))) { continue }
     Copy-Item -LiteralPath $file.FullName -Destination $target -Force
 }
+Copy-PackageFolders $config $target
 Write-Output "Installed  $dest"
 Write-Output ("SHA-256    " + (Get-FileHash -LiteralPath $dest).Hash)
 if ($running) { Write-Output 'Restart the running game to load the new build.' }

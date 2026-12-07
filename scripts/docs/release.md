@@ -11,6 +11,7 @@ Every mod in `mods/<Mod>/` is built, packaged and published on its own. The scri
 | `resourcePrefix` | Prefix of embedded translation and flag resources, which `HamText` reads the catalogs by. Always the folder name | `HamElinKit` |
 | `packageFolder` | Folder name under the game's `Package/` and in `dist/` | `ElinDevTools` |
 | `packageFiles` | Files from `mods/<Mod>/package/` shipped to the Workshop | `package.xml`, `preview.jpg`, `USAGE.md`, `flag-icons-LICENSE.txt` |
+| `packageFolders` | Optional. Folders of `mods/<Mod>/package/` shipped whole, with everything under them | `Guide` |
 | `workshopItemId` | Numeric Steam Workshop item ID; public, not a secret | `3850632655` |
 | `shared` | Folders under `shared/` compiled into this mod; see "Shared code" in the root `AGENTS.md` | `HamMenu`, `HamCore` |
 | `formerNames` | Optional. The names the folder had at earlier releases; see [Rename a mod's folder](#rename-a-mods-folder) | none |
@@ -22,7 +23,7 @@ pwsh scripts/Build.ps1 -Install
 pwsh scripts/Build.ps1 -Mod <Name> -Install
 ```
 
-The installer copies `scripts/out/<assembly>.dll` and the package files to `<game>\Package\<packageFolder>`. For Elin Kit that is `scripts/out/ElinDevTools.dll` and `<game>\Package\ElinDevTools`. If the game has mapped the DLL, the installer moves that copy to `%LOCALAPPDATA%\ElinDevTools\backup\<assembly>-loaded-<timestamp>.dll` before installing the replacement. Restart the game to pick up the new build.
+The installer copies `scripts/out/<assembly>.dll`, the package files and the `packageFolders` to `<game>\Package\<packageFolder>`; an installed package folder is replaced, so a file removed from the repository goes from the game too. For Elin Kit that is `scripts/out/ElinDevTools.dll` and `<game>\Package\ElinDevTools`. If the game has mapped the DLL, the installer moves that copy to `%LOCALAPPDATA%\ElinDevTools\backup\<assembly>-loaded-<timestamp>.dll` before installing the replacement. Restart the game to pick up the new build.
 
 `reserved-keys.txt` lists keys reserved on the machine. The installer preserves an existing file. Check `<game>\BepInEx\LogOutput.log` for the plugin load and readiness lines. An example from the reference build:
 
@@ -43,7 +44,7 @@ From the repository root, run `pwsh scripts/Pack.ps1 [-Mod <Name>]`. It builds t
 | Manual-install ZIP | `scripts/out/<packageFolder>-<mod version>-for-<game version>.zip` |
 | Change note preview | `scripts/out/<Mod>/changenote.txt` |
 
-The payload contains `<assembly>.dll` and the `packageFiles` of `mod.json`. Translations and flag images are embedded in the DLL. When adding a shipped file, put it in `mods/<Mod>/package/` and add it to `packageFiles`. To repackage a verified binary, pass `-Dll <path>`. Manual installation uses the extracted `<packageFolder>` folder under the game's `Package/` directory.
+The payload contains `<assembly>.dll`, the `packageFiles` of `mod.json` and the `packageFolders` with everything under them. Translations and flag images are embedded in the DLL. When adding a shipped file, put it in `mods/<Mod>/package/` and add it to `packageFiles`; a folder of files that belong together, such as the guide pages in `Guide`, goes in `packageFolders`. `scripts/PublishWorkshop.ps1` refuses a payload with anything else in it, an empty file or a link. The game reads some folder names of a package itself (`Actor`, `Lang`, `LangMod`, `Map`, `Map Piece`, `Portrait`, `Sound`, `TalkText`, `Texture`, `Texture Replace`), so do not give a shipped folder one of those names. To repackage a verified binary, pass `-Dll <path>`. Manual installation uses the extracted `<packageFolder>` folder under the game's `Package/` directory.
 
 ## Steam Workshop
 
