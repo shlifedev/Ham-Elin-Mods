@@ -94,7 +94,7 @@ From the SteamCMD directory, the GitHub CLI can set the secret directly without 
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path 'config/config.vdf').Path)) |
-    gh secret set STEAM_CONFIG_VDF_BASE64 --repo shlifedev/Ham-Elin-Mods --env steam-workshop
+    gh secret set STEAM_CONFIG_VDF_BASE64 --repo shlifedev/HamElinMods --env steam-workshop
 ```
 
 The config contains a login token. Keep it out of Git, build artifacts and support messages. If Steam expires or revokes the session, repeat the login and replace the secret. A run that starts before setup is complete reports which settings to configure.
@@ -105,7 +105,9 @@ Valve documents `workshop_build_item` for **testing**. Confirm the end-to-end up
 
 ### Workshop stats
 
-An item page shows only the current numbers, so the **Record Workshop stats** workflow (`.github/workflows/workshop-stats.yml`) keeps the history. Every hour, and from **Actions → Record Workshop stats → Run workflow**, it runs `scripts/WorkshopStats.ps1` for every mod with a `workshopItemId` and appends one row per mod to `workshop-stats.csv` on the `workshop-stats-data` branch. The first run creates that branch without history of its own; nothing else uses it, so `main` and `dev` stay free of the data commits. The run summary shows the latest numbers and the change over the last 24 hours. GitHub runs schedules only from `main` and can start them late.
+An item page shows only the current numbers, so the **Record Workshop stats** workflow (`.github/workflows/workshop-stats.yml`) keeps the history. Every hour, and from **Actions → Record Workshop stats → Run workflow**, it runs `scripts/WorkshopStats.ps1` for every mod with a `workshopItemId` and appends one row per mod to `workshop-stats.csv` on the `workshop-stats-data` branch. The first run creates that branch without history of its own; nothing else uses it, so `main` and `dev` stay free of the data commits. The run summary shows the latest numbers and the change over the last 24 hours. GitHub runs schedules only from `main`, starts them late and, when it is busy, skips them for hours, so the rows are not evenly spaced; run the workflow by hand when you need a fresh row.
+
+Every run also copies `scripts/stats/index.html` and an empty `.nojekyll` next to the CSV, and GitHub Pages serves that branch as a dashboard at <https://shlifedev.github.io/HamElinMods/>: totals over a chosen range, a table per mod with the change in that range, conversion (lifetime subscribers per unique visitor) and unsubscribes, and charts of subscribers, unique visitors and favorites on a real time axis. The page reads the CSV in the browser, so it shows every new row without a rebuild; a change to the page reaches Pages with the first run after it is merged into `main`. It keys each mod by `item_id` and names it after the `mod` of its newest row. Pages is set up once under **Settings → Pages** with the source `workshop-stats-data`, folder `/`. To try a change to the page, put a copy of the CSV beside it (`git show origin/workshop-stats-data:workshop-stats.csv`) and serve the folder over HTTP; the page cannot read the CSV from a `file://` address.
 
 | Column | Item page | Steam field |
 |---|---|---|
@@ -119,7 +121,7 @@ An item page shows only the current numbers, so the **Record Workshop stats** wo
 The first three come from `ISteamRemoteStorage/GetPublishedFileDetails`, which needs no key. The rest come from `IPublishedFileService/GetDetails`, which needs a Steam Web API key from <https://steamcommunity.com/dev/apikey> in the repository secret `STEAM_WEB_API_KEY`. Without it, or when that call fails, those columns stay empty and the other numbers are still recorded. The **Check Workshop listings** workflow reads the titles and descriptions with the same key; see [The check on GitHub](workshop-listing.md#the-check-on-github). Set the secret without printing it:
 
 ```powershell
-gh secret set STEAM_WEB_API_KEY --repo shlifedev/Ham-Elin-Mods
+gh secret set STEAM_WEB_API_KEY --repo shlifedev/HamElinMods
 ```
 
 To record into a local file, run `pwsh scripts/WorkshopStats.ps1 -Out work/workshop-stats/workshop-stats.csv`.

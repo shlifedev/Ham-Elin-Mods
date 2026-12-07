@@ -6,7 +6,8 @@
 # Unique visitors, subscribers and favorites come from ISteamRemoteStorage/GetPublishedFileDetails, which needs
 # no key. Ratings, followers and comments come from IPublishedFileService/GetDetails, which needs a Steam Web
 # API key in the STEAM_WEB_API_KEY environment variable; without the key those columns stay empty.
-# The Record Workshop stats workflow runs this every hour and commits the file to the workshop-stats-data branch.
+# The Record Workshop stats workflow runs this hourly, when GitHub starts the schedule, and commits the file to the
+# workshop-stats-data branch, where scripts/stats/index.html shows it as a dashboard on GitHub Pages.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Out
