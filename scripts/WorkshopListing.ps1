@@ -51,12 +51,13 @@ $languages = [ordered]@{
     schinese = @{ Number = 6;  Mark = '(CN Support)'; Settings = 'Esc 菜单的 Ham → 第一项 → ' }
     tchinese = @{ Number = 7;  Mark = '(CN Support)'; Settings = 'Esc 選單的 Ham → 第一項 → ' }
 }
-# The name of each language in the issue of the listing check.
-$languages.english.Name = 'English'
-$languages.koreana.Name = 'Korean'
-$languages.japanese.Name = 'Japanese'
-$languages.schinese.Name = 'Simplified Chinese'
-$languages.tchinese.Name = 'Traditional Chinese'
+# The name of each language in the issue of the listing check, as Steam's language list shows it in Korean.
+# The user reads the issue in Korean, so its body is Korean; its title stays English.
+$languages.english.Name = '영어'
+$languages.koreana.Name = '한국어'
+$languages.japanese.Name = '일본어'
+$languages.schinese.Name = '중국어 간체'
+$languages.tchinese.Name = '중국어 번체'
 # Steam's languages by number, to name a text that Steam holds in a language the repository does not keep.
 # A run of the Web API on 2026-12-07 confirmed the five above and german; the others follow Steam's list.
 $steamLanguages = @('english', 'german', 'french', 'italian', 'koreana', 'spanish', 'schinese', 'tchinese', 'russian', 'thai',
@@ -261,30 +262,31 @@ function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign,
     $differing = @($rows | Where-Object { $_.State -in 'differs', 'notset' })
     $out = [Collections.Generic.List[string]]::new()
     $out.Add('> [!IMPORTANT]')
-    $out.Add("> **$($config.Name)**: $($differing.Count) of $($rows.Count) languages on the Workshop differ from the repository" + $(if ($commit) { ' (commit `' + $commit + '`)' }) + '.')
-    $out.Add("> Open the [item page](https://steamcommunity.com/sharedfiles/filedetails/?id=$($config.WorkshopItemId)), choose **Edit title & description**, pick the language and paste its 🟢 blocks.")
+    $out.Add("> **$($config.Name)**: 워크숍의 $($rows.Count)개 언어 중 $($differing.Count)개가 저장소와 달라요" + $(if ($commit) { ' (커밋 `' + $commit + '` 기준)' }) + '.')
+    $out.Add("> [아이템 페이지](https://steamcommunity.com/sharedfiles/filedetails/?id=$($config.WorkshopItemId))에서 **제목 및 설명 편집**을 누르고, 언어를 고른 다음 🟢 블록을 붙여넣어 주세요.")
     $out.Add('')
-    $out.Add('| | Language | Title | Description |')
+    $out.Add('| | 언어 | 제목 | 설명 |')
     $out.Add('|:-:|---|---|---|')
     foreach ($row in $rows) {
         $heading = "$($languages[$row.Language].Name) ($($row.Language))"
         # GitHub's link to a heading: its text in lower case without punctuation, with a hyphen for a space.
-        $anchor = ($heading.ToLowerInvariant() -replace '[^a-z0-9 -]', '') -replace ' ', '-'
+        # Letters of any script stay.
+        $anchor = ($heading.ToLowerInvariant() -replace '[^\p{L}\p{N} -]', '') -replace ' ', '-'
         $out.Add($(switch ($row.State) {
-            'same' { "| ✅ | $heading | same | same |" }
-            'notset' { "| ❌ | [$heading](#$anchor) | not set | not set |" }
-            default { "| ❌ | [$heading](#$anchor) | $(if ($row.SameTitle) { 'same' } else { '**differs**' }) | $(if ($row.SameText) { 'same' } else { '**differs**' }) |" }
+            'same' { "| ✅ | $heading | 같음 | 같음 |" }
+            'notset' { "| ❌ | [$heading](#$anchor) | 없음 | 없음 |" }
+            default { "| ❌ | [$heading](#$anchor) | $(if ($row.SameTitle) { '같음' } else { '**다름**' }) | $(if ($row.SameText) { '같음' } else { '**다름**' }) |" }
         }))
     }
     if ($check -ge 50) {
         $out.Add('')
         $out.Add('> [!WARNING]')
-        $out.Add("> Steam's automatic check of the item's text gave the result $check; the items whose pages are shown have 5. The page may be hidden from the public until Steam has looked at it.")
+        $out.Add("> Steam의 자동 문구 검사 결과가 $($check)예요. 공개로 보이는 아이템은 5예요. Steam이 확인할 때까지 페이지가 공개로 보이지 않을 수 있어요.")
     }
     if ($foreign) {
         $out.Add('')
         $out.Add('> [!NOTE]')
-        $out.Add("> The Workshop also holds a text of its own in: $($foreign -join ', '). The repository does not keep these languages, so they are not compared.")
+        $out.Add("> 워크숍에는 다음 언어의 문구도 따로 남아 있어요: $($foreign -join ', '). 저장소에서 관리하지 않는 언어라 비교하지 않아요.")
     }
     foreach ($row in $differing) {
         while ($out.Count -and $out[$out.Count - 1] -eq '') { $out.RemoveAt($out.Count - 1) }
@@ -296,48 +298,48 @@ function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign,
         $set = $row.State -ne 'notset'
         if (!$set) {
             $out.Add('> [!NOTE]')
-            $out.Add('> The Workshop has no text for this language and shows the English one.')
+            $out.Add('> 워크숍에 이 언어의 문구가 없어서 영어 문구가 보여요.')
             $out.Add('')
         }
         if (!$row.SameTitle) {
-            $out.Add('### Title')
+            $out.Add('### 제목')
             $out.Add('')
             if ($set) {
-                $out.Add('🔴 **On the Workshop now** (-) and what it should be (+)')
+                $out.Add('🔴 **지금 워크숍** (-) 과 바꿔야 할 제목 (+)')
                 $out.Add('')
                 $out.Add((ConvertTo-Fence "- $($row.SteamTitle)`n+ $($row.Title)" 'diff'))
                 $out.Add('')
             }
-            $out.Add('🟢 **Title to paste**')
+            $out.Add('🟢 **붙여넣을 제목**')
             $out.Add('')
             $out.Add((ConvertTo-Fence $row.Title))
             $out.Add('')
         }
         if (!$row.SameText) {
-            $out.Add('### Description')
+            $out.Add('### 설명')
             $out.Add('')
             if ($set) {
                 $diff = ConvertTo-DiffBlock $row.There $row.Here
                 if ($diff.Any) {
-                    $out.Add("🟡 **Difference**: $($diff.Minus) lines are only on the Workshop (-), $($diff.Plus) only in the text to paste (+)")
+                    $out.Add("🟡 **차이**: 워크숍에만 있는 줄 $($diff.Minus)개 (-), 붙여넣을 문구에만 있는 줄 $($diff.Plus)개 (+)")
                     $out.Add('')
                     $out.Add((ConvertTo-Fence $diff.Text 'diff'))
-                    if ($diff.More) { $out.Add(''); $out.Add("And $($diff.More) more lines.") }
+                    if ($diff.More) { $out.Add(''); $out.Add("외 $($diff.More)줄.") }
                 } else {
-                    $out.Add('🟡 **Difference**: the lines are the same, and only the blank lines between them differ.')
+                    $out.Add('🟡 **차이**: 줄은 같고, 사이의 빈 줄만 달라요.')
                 }
                 $out.Add('')
                 if ($level -ge 1) {
-                    $out.Add('🔴 **On the Workshop now** is left out: the issue would be too long.')
+                    $out.Add('🔴 **지금 워크숍에 올라가 있는 것**은 이슈가 너무 길어져서 뺐어요.')
                 } else {
                     # A page shows the text without its tags; the Web API returns the BBCode itself.
-                    $out.Add("🔴 **On the Workshop now**$(if ($row.FromPage) { ', as the page shows it without its markup' })")
+                    $out.Add("🔴 **지금 워크숍에 올라가 있는 것**$(if ($row.FromPage) { ' (페이지에 보이는 글 기준, 태그 없음)' })")
                     $out.Add('')
                     $out.Add((ConvertTo-Fence $row.SteamText))
                 }
                 $out.Add('')
             }
-            $out.Add('🟢 **Description to paste**, from `' + "mods/$name/steamworks/desc/$($row.Language).bbcode.txt" + '`')
+            $out.Add('🟢 **붙여넣을 설명** (`' + "mods/$name/steamworks/desc/$($row.Language).bbcode.txt" + '`)')
             $out.Add('')
             $out.Add((ConvertTo-Fence $row.Text))
         }
@@ -347,7 +349,7 @@ function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign,
         $out.Add('')
         $out.Add('---')
         $out.Add('')
-        $out.Add('## Korean text, to read')
+        $out.Add('## 한국어 원문')
         $out.Add('')
         # The description as Markdown, which the issue shows as a page: headings two levels down, under the
         # heading above, a rule that cannot turn the line before it into a heading, and no comment line.
@@ -360,7 +362,7 @@ function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign,
     $out.Add('')
     $out.Add('---')
     $out.Add('')
-    $out.Add('<sub>The Check Workshop listings workflow keeps this issue up to date and closes it when the Workshop shows what the repository has.</sub>')
+    $out.Add('<sub>Check Workshop listings 워크플로가 이 이슈를 최신으로 유지하고, 워크숍이 저장소와 같아지면 닫아요.</sub>')
     $out -join "`n"
 }
 

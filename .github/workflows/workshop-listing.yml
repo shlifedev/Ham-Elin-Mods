@@ -99,7 +99,7 @@ jobs:
               } elseif ($mod.state -eq 'same' -and $issue) {
                   if ($dry) { $note = "would close #$($issue.number)" }
                   else {
-                      gh issue close $issue.number --repo $env:GITHUB_REPOSITORY --reason completed --comment 'Steam shows what the repository has.' | Out-Null
+                      gh issue close $issue.number --repo $env:GITHUB_REPOSITORY --reason completed --comment '워크숍이 저장소와 같아졌어요.' | Out-Null
                       if ($LASTEXITCODE) { throw "Could not close #$($issue.number)." }
                       $note = "closed #$($issue.number)"
                   }
