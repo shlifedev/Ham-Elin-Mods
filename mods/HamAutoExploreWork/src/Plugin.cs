@@ -21,7 +21,7 @@ namespace HamAutoExploreWork {
         internal ConfigEntry<RepeatTrigger> Trigger;
         internal ConfigEntry<KeyCode> HoldKey, StopKey, AreaKey;
         internal ConfigEntry<KeyboardShortcut> ExploreKey, ExploreModeKey, PickUpKey, StairsDownKey, StairsUpKey;
-        internal ConfigEntry<int> Range, StopStaminaPercent, AreaMaxSide, ExploreRestHpPercent, ExploreRestManaPercent, ExploreStopHpPercent;
+        internal ConfigEntry<int> Range, StopStaminaPercent, AreaMaxSide, ExploreRestHpPercent, ExploreRestManaPercent, ExploreStopHpPercent, ExploreStopManaPercent;
         internal ConfigEntry<bool> StopOnDanger, StopWhenOverweight, ProtectOwned, ShowStatus, SimilarTargets, FightBack, UnseenTargets;
         internal ConfigEntry<bool> ExplorePickUp, ExploreAtHome, ExploreFight, ExploreChests, ExploreTraps, ExploreShrines, ExploreGather, ExploreMine, ExploreEat, ExploreDescend;
         internal ConfigEntry<bool> GrowthInfo, ExamineCrop, RegrowFruitTrees;
@@ -69,7 +69,8 @@ namespace HamAutoExploreWork {
             ExploreDescend = Config.Bind("Explore", "Descend", false, "When a floor is explored, take the stairs down and continue there.");
             ExploreRestHpPercent = Config.Bind("Explore", "RestHpPercent", 50, new ConfigDescription("Rest when no enemy is near and health is below this share of its maximum. 0 turns it off.", new AcceptableValueRange<int>(0, 100)));
             ExploreRestManaPercent = Config.Bind("Explore", "RestManaPercent", 0, new ConfigDescription("Rest when no enemy is near and mana is below this share of its maximum. 0 turns it off.", new AcceptableValueRange<int>(0, 100)));
-            ExploreStopHpPercent = Config.Bind("Explore", "StopHpPercent", 25, new ConfigDescription("Stop exploring when health falls below this share of its maximum. 0 turns it off.", new AcceptableValueRange<int>(0, 90)));
+            ExploreStopHpPercent = Config.Bind("Explore", "StopHpPercent", 25, new ConfigDescription("Stop exploring when health falls below this share of its maximum. 0 turns it off. With the Mana Body feat, which takes a hit on mana once health is gone, health and mana count together, as in the game's own rule for a critical wound.", new AcceptableValueRange<int>(0, 90)));
+            ExploreStopManaPercent = Config.Bind("Explore", "StopManaPercent", 0, new ConfigDescription("Stop exploring when mana falls below this share of its maximum. 0 turns it off.", new AcceptableValueRange<int>(0, 90)));
             ExploreIgnore = Config.Bind("Explore", "Ignore", "", "Item ids, item category ids and plant aliases that exploring never picks up or gathers, separated by commas.");
             IgnoreMenu = Config.Bind("Explore", "IgnoreMenu", true, "The menu of an item in the bag (right-click) has an entry that puts that kind of item on the Ignore list, or takes it off.");
             SkipOverload = Config.Bind("Explore", "SkipOverload", true, "Exploring leaves an item on the floor when picking it up would make the character overweight.");

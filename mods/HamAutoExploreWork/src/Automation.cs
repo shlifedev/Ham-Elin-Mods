@@ -54,6 +54,17 @@ namespace HamAutoExploreWork {
                 // open[|path], close, state, rows, parts, select|path, fold|modId, press|label, slide|label|value, reset,
                 // reset-ask, expect|text and expect-row|label|value.
                 case "options": return HamShared.HamOptions.Automate(p.Length < 2 ? "state" : step.Substring(step.IndexOf('|') + 1));
+                // options-scroll|position: scroll the page of the open settings window, 1 at the top and 0 at the bottom.
+                case "options-scroll": {
+                    var window = GameObject.Find("HamOptionsWindow");
+                    if (!window) return "ERROR the settings window is not open";
+                    foreach (var scroll in window.GetComponentsInChildren<UnityEngine.UI.ScrollRect>()) {
+                        if (scroll.name != "Page") continue;
+                        scroll.verticalNormalizedPosition = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
+                        return "page at " + scroll.verticalNormalizedPosition;
+                    }
+                    return "ERROR the settings window has no page";
+                }
                 // guide|step: the test entry of the guide window (HamGuideWindow.Automate) with this mod's guide:
                 // open[|page], close, state, books, book|id[|page], menu[|off], seen[|clear], doors, lang[|code], clips and more.
                 case "guide": return HamShared.HamGuideWindow.Automate(Guide.Book, p.Length < 2 ? "state" : step.Substring(step.IndexOf('|') + 1));
@@ -520,7 +531,7 @@ namespace HamAutoExploreWork {
                     pc.hunger.value = 30;
                     pc.sleepiness.value = 0;
                     return "hp=" + pc.hp + " mana=" + pc.mana.value + " stamina=" + pc.stamina.value + " hunger=" + pc.hunger.GetPhase()
-                        + " sleepy=" + pc.sleepiness.GetPhase() + " can-sleep=" + pc.CanSleep();
+                        + " sleepy=" + pc.sleepiness.GetPhase() + " can-sleep=" + pc.CanSleep() + " manabody=" + pc.Evalue(1421);
                 }
                 // tidy: exploring leaves alone everything that lies on the map of the save now, loose or in a container,
                 // and does not stop at a locked container of the save, so a scenario only meets what it puts down itself.
@@ -536,6 +547,10 @@ namespace HamAutoExploreWork {
                 }
                 // hurt|percent: set the character's health to a share of its maximum.
                 case "hurt": pc.hp = Mathf.Max(1, pc.MaxHP * int.Parse(p[1]) / 100); return "hp=" + pc.hp + "/" + pc.MaxHP;
+                // drain|percent: set the character's mana to a share of its maximum.
+                case "drain": pc.mana.value = pc.mana.max * int.Parse(p[1]) / 100; return "mana=" + pc.mana.value + "/" + pc.mana.max;
+                // manabody|0·1: take the Mana Body feat away or give it, on the save copy of the test.
+                case "manabody": pc.SetFeat(1421, int.Parse(p[1])); return "manabody=" + Safety.ManaBody() + " hp=" + pc.hp + "/" + pc.MaxHP + " mana=" + pc.mana.value + "/" + pc.mana.max;
                 // expect-living|charaId|count: creatures with this id alive on the map.
                 case "expect-living": {
                     int count = map.charas.Count(c => c.id == p[1] && !c.isDead);

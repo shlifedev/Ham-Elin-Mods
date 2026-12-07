@@ -75,9 +75,29 @@ namespace HamAutoExploreWork {
         // Too hurt to start or go on with a fight: the game's own line for a critical wound, or the
         // player's stop line for exploring.
         internal static bool TooHurt() {
+            return EClass.pc.IsCriticallyWounded() || LowHealth();
+        }
+
+        // The Mana Body feat (featManaMeat): a hit that health cannot take lands on mana, so the
+        // character lives on until both are gone.
+        internal static bool ManaBody() { return EClass.pc.Evalue(1421) > 0; }
+
+        // Health below the player's stop line for exploring (StopHpPercent). With Mana Body the line
+        // measures health and mana together, as the game's own rule for a critical wound does.
+        internal static bool LowHealth() {
             var pc = EClass.pc;
             int stop = Plugin.Instance.ExploreStopHpPercent.Value;
-            return pc.IsCriticallyWounded() || (stop > 0 && pc.hp * 100 < pc.MaxHP * stop);
+            if (stop <= 0) return false;
+            long left = pc.hp, max = pc.MaxHP;
+            if (ManaBody()) { left += pc.mana.value; max += pc.mana.max; }
+            return left * 100 < max * stop;
+        }
+
+        // Mana below the player's stop line for exploring (StopManaPercent).
+        internal static bool LowMana() {
+            var pc = EClass.pc;
+            int stop = Plugin.Instance.ExploreStopManaPercent.Value;
+            return stop > 0 && pc.mana.max > 0 && (long)pc.mana.value * 100 < (long)pc.mana.max * stop;
         }
 
         // Stamina is below the player's line (StopStaminaPercent). Below zero the game takes health
@@ -94,10 +114,11 @@ namespace HamAutoExploreWork {
             return pc.HasCondition<ConPoison>() || pc.HasCondition<ConBleed>() || pc.HasCondition<ConBurning>();
         }
 
-        // What the game's auto combat measures the "half health" rule with.
+        // What is left of the character's life: health, and with Mana Body mana as well. The game's
+        // auto combat measures its "half health" rule with it, and a drop in it is a hit.
         internal static int Vital() {
             var pc = EClass.pc;
-            return pc.Evalue(1421) > 0 ? pc.hp + pc.mana.value : pc.hp;
+            return ManaBody() ? pc.hp + pc.mana.value : pc.hp;
         }
 
         // Why the game's own rules ended a fight whose enemy still lives, or null when none of them

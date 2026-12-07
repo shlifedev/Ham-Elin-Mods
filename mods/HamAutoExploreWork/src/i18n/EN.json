@@ -1,4 +1,7 @@
 {
+ "탐험을 멈추는 마나 %": "Stop exploring below mana %",
+ "마나가 낮다": "mana is low",
+ "{0}: 체력과 마나를 합쳐서 잰다": "{0}: health and mana count together",
  "일반": "General",
  "포인터 옆의 안내와 캐릭터의 말풍선으로 모드가 하는 일을 알린다": "Shows what the mod is doing with a cue beside the pointer and the character's speech bubble",
  "탐험하며 하는 일": "While exploring",

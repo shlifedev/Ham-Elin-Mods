@@ -13,7 +13,7 @@ namespace HamAutoExploreWork {
         int foeHp, fightVital, fightAllies;
         bool dumped;                            // the dump was tried since the bag got too heavy
 
-        protected LaborJob() { Hp = EClass.pc.hp; }
+        protected LaborJob() { Hp = Safety.Vital(); }
 
         // A fight and putting things away are the moments of these jobs worth a speech bubble.
         internal override string Moment() { return InFight && Foe != null ? "fight " + Foe.uid : Unloading ? "unload" : null; }
@@ -42,7 +42,7 @@ namespace HamAutoExploreWork {
                 InFight = false;
                 Foe = null;
                 Current = null;
-                Hp = pc.hp;
+                Hp = Safety.Vital();
                 if (ended != null) { Auto.Stop(ended); return true; }
                 Resume();
             } else if (Unloading) {
@@ -63,8 +63,10 @@ namespace HamAutoExploreWork {
         bool Threat() {
             var plugin = Plugin.Instance;
             var pc = EClass.pc;
-            bool hurt = pc.hp < Hp;
-            Hp = pc.hp;
+            // With Mana Body a hit can land on mana alone.
+            int vital = Safety.Vital();
+            bool hurt = vital < Hp;
+            Hp = vital;
             // Poison, bleeding and burning hurt without an enemy, and say nothing about who is near.
             if (hurt && plugin.IgnoreDamageOverTime.Value && Safety.Suffering()) hurt = false;
             // After a hit any hostile in sight counts: the one that hit may not have the party as its target yet.

@@ -7,6 +7,8 @@ wait|600
 call|HamAutoExploreWork.Automation|Run|hooks
 call|HamAutoExploreWork.Automation|Run|center
 call|HamAutoExploreWork.Automation|Run|fit
+# The health lines below are for a character without Mana Body, whatever the save's character has.
+call|HamAutoExploreWork.Automation|Run|manabody|0
 call|HamAutoExploreWork.Automation|Run|scripted
 call|HamAutoExploreWork.Automation|Run|tidy
 wait|30
@@ -97,6 +99,33 @@ call|HamAutoExploreWork.Automation|Run|hurt|10
 call|HamAutoExploreWork.Automation|Run|explore
 wait|30
 call|HamAutoExploreWork.Automation|Run|expect|last=체력이 낮다
+call|HamAutoExploreWork.Automation|Run|hurt|100
+# Mana below its stop line ends the job.
+call|HamAutoExploreWork.Automation|Run|config|Explore.StopManaPercent|30
+call|HamAutoExploreWork.Automation|Run|drain|10
+call|HamAutoExploreWork.Automation|Run|explore
+wait|30
+call|HamAutoExploreWork.Automation|Run|expect|last=마나가 낮다
+call|HamAutoExploreWork.Automation|Run|drain|100
+call|HamAutoExploreWork.Automation|Run|config|Explore.StopManaPercent|0
+# With Mana Body a hit lands on mana once health is gone, so the health line counts both:
+# almost no health with full mana goes on, and both low stops.
+call|HamAutoExploreWork.Automation|Run|manabody|1
+call|HamAutoExploreWork.Automation|Run|config|Explore.StopHpPercent|5
+call|HamAutoExploreWork.Automation|Run|hurt|1
+call|HamAutoExploreWork.Automation|Run|explore
+wait|8
+call|HamAutoExploreWork.Automation|Run|expect|running explore
+call|HamAutoExploreWork.Automation|Run|stop
+wait|60
+call|HamAutoExploreWork.Automation|Run|hurt|1
+call|HamAutoExploreWork.Automation|Run|drain|1
+call|HamAutoExploreWork.Automation|Run|explore
+wait|30
+call|HamAutoExploreWork.Automation|Run|expect|last=체력이 낮다
+call|HamAutoExploreWork.Automation|Run|manabody|0
+call|HamAutoExploreWork.Automation|Run|config|Explore.StopHpPercent|25
+call|HamAutoExploreWork.Automation|Run|drain|100
 call|HamAutoExploreWork.Automation|Run|hurt|100
 call|HamAutoExploreWork.Automation|Run|fog|off
 # A strong enemy in sight: exploring stops once and names it. Started again, it is an enemy like any other.
