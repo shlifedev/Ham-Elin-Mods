@@ -1,0 +1,8 @@
+$入门
+start,开始使用
+$功能
+explore,自动探索
+repeat,重复采掘与收获
+area,区域作业
+farming,农业帮助
+fishing,钓鱼与动物

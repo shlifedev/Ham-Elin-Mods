@@ -1,0 +1,8 @@
+$시작하기
+start,처음 시작하기
+$기능
+explore,자동 탐험
+repeat,반복 채굴과 수확
+area,영역 작업
+farming,농사 도움
+fishing,낚시와 동물

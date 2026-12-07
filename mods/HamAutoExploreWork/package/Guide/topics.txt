@@ -1,0 +1,10 @@
+# The sidebar of the guide window: "$Title" starts a group, "id,Title" is the page id.md.
+# topics-<code>.txt is the sidebar in another language (KR, JP, CN, ZHTW); a language without one shows this.
+$Getting started
+start,Getting started
+$Features
+explore,Auto explore
+repeat,Repeat mining and harvesting
+area,Area work
+farming,Farming help
+fishing,Fishing and animals

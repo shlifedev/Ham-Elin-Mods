@@ -208,6 +208,18 @@ public sealed class UiFixture : BaseUnityPlugin {
                     Report(step+"  =>  "+answer);
                     waitUntil=Time.frameCount+3;break;
                 }
+                // until|Namespace.Type|Method|argument|text|maxFrames: the same call every 10 frames until its answer
+                // contains the text, such as a job that ends, for a recording that should stop with it.
+                case "until": {
+                    var type=AccessTools.TypeByName(p[1]);
+                    var method=type==null?null:AccessTools.Method(type,p[2],new[]{typeof(string)});
+                    if(method==null)throw new Exception("Missing "+p[1]+"."+p[2]+"(string)");
+                    string want=p[p.Length-2];int max=int.Parse(p[p.Length-1]);
+                    string answer=(string)method.Invoke(null,new object[]{string.Join("|",p.Skip(3).Take(p.Length-5))});
+                    if(answer!=null&&answer.Contains(want)){Report(step+"  =>  "+answer+"  after "+untilFrames+" frames");untilFrames=0;break;}
+                    if(untilFrames>=max){Report(step+"  =>  ERROR not reached after "+untilFrames+" frames: "+answer);untilFrames=0;break;}
+                    untilFrames+=10;line--;waitUntil=Time.frameCount+10;break;
+                }
                 // place|thingId|dx|dz installs a thing next to the player; give|thingId|count adds items to the backpack.
                 case "place": {
                     var thing=ThingGen.Create(p[1]);
@@ -255,6 +267,22 @@ public sealed class UiFixture : BaseUnityPlugin {
                     break;
                 }
                 case "shot": busy=true;StartCoroutine(Capture(p[1]));break;
+                // record|name|fps|x|y|w|h captures a part of the screen (x, y from the top left) while the
+                // next steps run, until record-stop. The frames go raw to name.rgb and their size to
+                // name.txt; scripts/qa/Clip.ps1 turns them into a video.
+                case "record": {
+                    if(recording)throw new Exception("Already recording "+recName);
+                    int x=int.Parse(p[3]),y=int.Parse(p[4]),w=int.Parse(p[5]),h=int.Parse(p[6]);
+                    if(x<0||y<0||w<=0||h<=0||x+w>Screen.width||y+h>Screen.height)throw new Exception("Record area outside the screen "+Screen.width+"x"+Screen.height);
+                    recName=p[1];recording=true;recFrames=0;
+                    recFile=new FileStream(Path.Combine(root,recName+".rgb"),FileMode.Create,FileAccess.Write,FileShare.None,1<<20);
+                    StartCoroutine(Record(new Rect(x,Screen.height-y-h,w,h),float.Parse(p[2],System.Globalization.CultureInfo.InvariantCulture)));
+                    Report("RECORD "+recName+"  "+w+"x"+h+" at "+x+","+y);break;
+                }
+                case "record-stop": {
+                    if(!recording)throw new Exception("Not recording");
+                    recording=false;busy=true;break;
+                }
                 case "mouse": Mouse(p[1],int.Parse(p[2]),int.Parse(p[3]),p.Length>4?int.Parse(p[4]):0,p.Length>5?int.Parse(p[5]):0);break;
                 case "key": {
                     int vk=int.Parse(p[1]),flags=1|((int)MapVirtualKey((uint)vk,0)<<16);
@@ -392,5 +420,33 @@ public sealed class UiFixture : BaseUnityPlugin {
             RenderTexture.active=null;texture.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);texture.Apply();
             File.WriteAllBytes(Path.Combine(root,name+".png"),texture.EncodeToPNG());Report("SHOT "+name+"  "+Screen.width+"x"+Screen.height);
         } finally { RenderTexture.active=prior;Destroy(texture);busy=false; }
+    }
+    int untilFrames;
+    bool recording;
+    string recName;
+    FileStream recFile;
+    int recFrames;
+    // One frame every 1/fps seconds of real time, read at the end of the frame so the interface is in it.
+    // The rows come bottom up, as ReadPixels gives them.
+    IEnumerator Record(Rect area,float fps) {
+        var texture=new Texture2D((int)area.width,(int)area.height,TextureFormat.RGB24,false);
+        var end=new WaitForEndOfFrame();
+        float next=0;
+        try {
+            while(recording) {
+                yield return end;
+                float now=Time.unscaledTime;
+                if(now<next)continue;
+                next=next==0||next+1/fps<now?now+1/fps:next+1/fps;
+                var prior=RenderTexture.active;
+                RenderTexture.active=null;texture.ReadPixels(area,0,0,false);RenderTexture.active=prior;
+                var bytes=texture.GetRawTextureData();recFile.Write(bytes,0,bytes.Length);recFrames++;
+            }
+        } finally {
+            recFile.Dispose();Destroy(texture);
+            File.WriteAllText(Path.Combine(root,recName+".txt"),(int)area.width+" "+(int)area.height+" "+fps.ToString(System.Globalization.CultureInfo.InvariantCulture)+" "+recFrames);
+            Report("RECORDED "+recName+"  "+recFrames+" frames");
+            busy=false;
+        }
     }
 }

@@ -22,6 +22,8 @@ These rules apply to `mods/HamAutoExploreWork/` and add to the repository instru
 | `src/Settings.cs` | The mod's pages in the settings window the Ham mods share, the entry in the Esc menu that opens it, and the key guide |
 | `shared/HamMenu/` | The `Ham` submenu of the Esc menu, shared with Elin Kit |
 | `shared/HamOptions/` | The settings window, shared with the other Ham mods that have settings |
+| `src/Guide.cs` | The player guide: the book of `package/Guide`, its words in the language the guide shows, and the **Ham Guide** entry in the Esc menu |
+| `shared/HamMarkdown/` | The guide window, shared with the other Ham mods that have a guide |
 | `shared/HamCore/` | Translation lookup, guarded patches, the log and the READY line, shared with every mod. `Plugin.Hook`, `Plugin.Hooked`, `Plugin.Guard`, `Plugin.Warn` and `Plugin.Note` forward to it |
 | `src/Indicator.cs` | The cue beside the pointer, and the notices of the keys |
 | `src/Speech.cs` | What the character says in its speech bubble: notices, a job starting, its moments and how it ended |
@@ -85,6 +87,10 @@ Every phase of the first plan is in 0.1: repeat, explore, area work with protect
 ## Text
 
 Korean is the source language. Write in-game text in the plain style of the game's Korean localization (`~한다`, `~했다`). A status line becomes a speech bubble over the character, so keep it short in every language, and keep the parts of a status line joined by " · ": `Speech` paints the first part as the headline and the last part of a summary as the reason. Take the names of acts and targets from the game (`AIAct.Name`, `Cell.GetBlockName`), not from our catalogs. Add strings with `scripts/AddTranslations.ps1 -Mod HamAutoExploreWork -File <entries.json>`.
+
+## Guide
+
+`package/Guide/` holds the player guide. The mod carries the guide window (`shared/HamMarkdown`), and `src/Guide.cs` adds the **Ham Guide** entry under Ham in the Esc menu after the settings entry, unless another Ham mod with a guide added it first (root `AGENTS.md`). The user asked for the guide to ship with this mod, without another mod to install. It ships with the mod through `packageFolders` in `mod.json`, so a change to a page or a clip publishes a new version. The guide is in the five listing languages (the rule of the root `AGENTS.md`): `<page>.md` is the English page, which every other language falls back to, and `<page>-KR.md` (해요체), `<page>-JP.md`, `<page>-CN.md` and `<page>-ZHTW.md` the same page in Korean, Japanese, Simplified and Traditional Chinese, with `topics.txt` and `topics-<code>.txt` as their sidebars. Item names follow the game's own localization (つるはし, 镐子, 鎬子 for the pickaxe), and setting names follow `src/i18n/`. `Guide/clips/` holds short silent clips of the features, recorded in the isolated player with the game in English and referenced as `clips/<name>.webm` from every language; a picture goes in `Guide/images/` the same way. `scripts/qa/scenarios/ham-auto-clips-work.txt`, `ham-auto-clips-fishing.txt` and `ham-auto-clips-farming.txt` record the clips and `scripts/qa/Clip.ps1` encodes them (`scripts/docs/qa.md`, Record a clip): record them again when what they show changes. The user asked for a short guide that explains the features and nothing else: one page per feature, how to use it and what it does. Leave out what a player sees for themselves or finds in the settings window, such as the reasons a job stops, tables of settings and defaults, the colors of the bubbles, a FAQ and edge cases. When player-visible behavior changes, change the guide pages in all five languages together with `package/USAGE.md`. Check the pages with the `guide|book|HamAuto|<page>` step of this mod's test entry, and the entry and the window with `scripts/qa/scenarios/ham-guide-entry.txt`.
 
 ## Checks
 

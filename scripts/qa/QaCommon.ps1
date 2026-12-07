@@ -80,7 +80,7 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
         New-Item -ItemType Junction -Path "$player/$n" -Target "$Game/$n" | Out-Null
     }
     # Packages are linked one by one so the build under test can replace the installed one.
-    # Other mods of this repository under test: their freshly built DLL and package.xml are copied in.
+    # Other mods of this repository under test: their freshly built DLL, package.xml and package folders are copied in.
     $extras = @($ExtraMods | Where-Object { $_ } | ForEach-Object { Get-ModConfig $_ })
     $replaced = @('ElinDevTools') + @($extras | ForEach-Object PackageFolder)
     $builtin = '_Elona', '_Lang_Chinese', '_ModdingKit', 'Mod_Slot'
@@ -94,6 +94,11 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
         New-Item -ItemType Directory -Force $target | Out-Null
         Copy-Item -LiteralPath $built -Destination $target
         Copy-Item -LiteralPath (Join-Path $extra.Root 'package/package.xml') -Destination $target
+        # Its Workshop thumbnail, which the guide window shows on the mod's card, and the folders it
+        # ships, such as its guide pages, go with it.
+        $preview = Join-Path $extra.Root 'package/preview.jpg'
+        if (Test-Path -LiteralPath $preview) { Copy-Item -LiteralPath $preview -Destination $target }
+        Copy-PackageFolders $extra $target
     }
     Get-ChildItem -LiteralPath "$Game/Package" -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination "$player/Package" }
     Copy-Item -LiteralPath $Dll -Destination "$player/Package/ElinDevTools/ElinDevTools.dll"

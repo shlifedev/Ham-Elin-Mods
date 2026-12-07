@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Meta>
+  <title>Ham Guide</title>
+  <id>HamGuide</id>
+  <author>HolyHamster</author>
+  <version>0.23.362</version>
+  <loadPriority>100</loadPriority>
+  <tags>Utility</tags>
+  <description>Prototype, not published. Shows guide pages written in Markdown in a window that looks like a web page, with the guides of other installed mods.</description>
+</Meta>

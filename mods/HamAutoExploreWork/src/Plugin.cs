@@ -117,6 +117,11 @@ namespace HamAutoExploreWork {
             Hook(typeof(TraitFertilizer), "OnSimulateHour", typeof(Farming), prefix: "Regrow");
             Hook(typeof(UIContextMenuManager), "Create", typeof(Settings), postfix: "SystemMenu");
             Guard("settings pages", Settings.Register);
+            // The guide window: its font hook, and the pages beside the DLL.
+            Guard("guide", () => {
+                HamMarkdown.Patch(harmony);
+                Guide.Init();
+            });
             HamMod.Ready();
         }
 

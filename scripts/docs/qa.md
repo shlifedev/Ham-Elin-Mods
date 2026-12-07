@@ -53,6 +53,8 @@ Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates 
 | `close-layer` | Close the top game window or dialog. |
 | `widget-off\|id` | Close a widget of the game's screen, such as `QuestTracker`, whose text would stand beside a window in a capture. It fails when the widget is not shown. |
 | `call\|Namespace.Type\|Method\|argument…` | Call `public static string Method(string)` of another loaded mod and log its answer. See [Test another mod](#test-another-mod). |
+| `until\|Namespace.Type\|Method\|argument…\|text\|maxFrames` | Make the same call every 10 frames until its answer contains the text. It fails after `maxFrames`. Use it to wait for a job to end, such as `until\|HamAutoExploreWork.Automation\|Run\|state\|idle\|6000`. |
+| `record\|name\|fps\|x\|y\|w\|h`, `record-stop` | Capture a part of the screen, in pixels from its top left, at `fps` frames a second until `record-stop`, as raw frames in `name.rgb` and their size in `name.txt`. See [Record a clip](#record-a-clip). |
 
 | Mod verb | Effect |
 |---|---|
@@ -105,9 +107,21 @@ Most window scenarios click fixed positions of the 1600×900 player with the win
 
 `mouse` coordinates depend on window size. The `gesture` steps calculate coordinates from the current dock or map-tool position before sending mouse messages.
 
+## Record a clip
+
+A guide page can show a short silent clip (see `mods/HamGuide/AGENTS.md`). The harness records one from a scenario: `record|name|fps|x|y|w|h` starts capturing a part of the screen at the end of each frame, and `record-stop` ends it. The capture is raw and large (about 1.5 MB a frame for 960×540), so keep the clip short and the frame rate low; 15 frames a second is enough for the game's moves. Record with the game in English (`language|EN`), the language every guide falls back to; the user asked for clips in English. Run a recording scenario without `-Speed`, so the clip plays at the game's pace, and with `-Keep`, so the frames stay in the QA directory. The run stops after 420 seconds, which limits one scenario to a few clips.
+
+`scripts/qa/Clip.ps1` turns a recording into a WebM video with VP8 and no sound, which Unity's video player decodes on every platform:
+
+```powershell
+pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name repeat -Out mods/HamAutoExploreWork/package/Guide/clips/repeat.webm
+```
+
+`-Width` scales it down, `-Start` and `-Duration` cut it in seconds, `-Speed` plays it faster, and `-Bitrate` (700k) caps its size: a clip of ten seconds at 960×540 comes to about 600 KB. The script needs ffmpeg on PATH or installed with `winget install Gyan.FFmpeg`. `ham-auto-clips-work.txt`, `ham-auto-clips-fishing.txt` and `ham-auto-clips-farming.txt` record the clips of Ham Auto's guide.
+
 ## Test another mod
 
-The harness always drives Elin Kit. `UiShots.ps1 -ExtraMod <Name>` also copies another mod from `mods/` into the isolated player: its built DLL from `scripts/out/` and its `package/package.xml`. Build both mods first. Pass several names to load several mods.
+The harness always drives Elin Kit. `UiShots.ps1 -ExtraMod <Name>` also copies another mod from `mods/` into the isolated player: its built DLL from `scripts/out/`, its `package/package.xml` and, when it has one, its `package/Guide` folder of guide pages. Build both mods first. Pass several names to load several mods.
 
 ```powershell
 pwsh scripts/Build.ps1
@@ -277,7 +291,9 @@ Run the scenarios with `-ExtraMod HamAutoExploreWork -OnlyRepoMods`. `-Speed 2` 
 | `ham-auto-labor.txt` | Fishing watched without a word, eating when hungry and casting again, the stop at the stamina line with the fishing job and with the plain watch, fishing that ends by itself, shearing round three animals and brushing round the player's own |
 | `ham-auto-keys.txt` | The **Keys** page of the settings window, the key dialog with its two buttons, a combination with Shift, Cancel keeping the key, a held key taking a modifier, and a plain key |
 | `ham-auto-speech.txt` | The speech bubbles with their colors: the mode key, the pickup key, the mode key pressed three times leaving one bubble, an explore job starting and ending, a repeat starting and its fight, the stop at low stamina, the stairs key without stairs, and the colors without the balloon |
+| `ham-auto-clips-work.txt`, `ham-auto-clips-fishing.txt`, `ham-auto-clips-farming.txt` | Not checks: they record the clips of the guide pages (a repeat, an area, exploring, fishing, shearing, plowing and sowing). See [Record a clip](#record-a-clip). |
 | `ham-options.txt` | The settings window with every mod in it: run with `-ExtraMod HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods`. The entry in the Esc menu, the tree, switches, sliders, the reset question, a choice, the keys and the key dialog, the pages of the other mods, a folded mod, a button that opens another window, the window opening again on the page it showed last, and Elin Kit's page with its shortcut chosen in the game's key dialog and the button that opens the kit. The `hit` step runs on every page |
+| `ham-guide-entry.txt` | The guide entry under Ham with every mod in it: run with `-ExtraMod HamGuide,HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods`. One **Ham Guide** entry after the settings entry, the window from Ham Auto's copy on the home with a card per guide, Ham Auto's picture and the **New** badges, a page opened from the home with the home first in the breadcrumb, the menu of guides with its home row, the home in Japanese, and the window opened on a page |
 | `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods`. One entry for the settings window however many mods ask for it, the key of the ability window changed on its page, the ability window opened from the menu, and Elin Kit opened from the menu. Run it without `-Speed 2`: at double speed the key dialog of the ability window got none of the key messages of the `key` step in two runs of two, and every step after a key dialog failed |
 
 ## Run only the mods of this repository

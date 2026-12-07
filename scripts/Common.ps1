@@ -34,6 +34,11 @@ function Get-ModConfig([string]$Mod = 'HamElinKit') {
     if ($config.workshopItemId -and $config.workshopItemId -notmatch '^[1-9][0-9]*$') { throw "mods/$Mod/mod.json has an invalid workshopItemId." }
     $files = @($config.packageFiles | Where-Object { $_ })
     if ($files.Count -eq 0) { throw "mods/$Mod/mod.json must list packageFiles." }
+    # Folders of package/ that ship whole, with everything under them, such as the guide pages in Guide.
+    $folders = @($config.packageFolders | Where-Object { $_ } | ForEach-Object { [string]$_ })
+    foreach ($name in $folders) {
+        if ($name -notmatch '^[A-Za-z][A-Za-z0-9_-]*$' -or $name -in $files) { throw "mods/$Mod/mod.json has an invalid entry in packageFolders: $name" }
+    }
     # The names the folder had at earlier releases. Their release tags and CHANGELOG are this mod's.
     $former = @($config.formerNames | Where-Object { $_ } | ForEach-Object { [string]$_ })
     foreach ($old in $former) {
@@ -50,9 +55,39 @@ function Get-ModConfig([string]$Mod = 'HamElinKit') {
         ResourcePrefix = [string]$config.resourcePrefix
         PackageFolder  = [string]$config.packageFolder
         PackageFiles   = $files
+        PackageFolders = $folders
         WorkshopItemId = [string]$config.workshopItemId
         Shared         = @($config.shared | Where-Object { $_ })
     }
+}
+
+# Copies the folders a mod ships whole (packageFolders in mod.json) from its package/ into a target folder.
+# What the target had under those names is replaced, so a file removed from the repository leaves it too.
+# A link in the target is removed as a link, never written through.
+function Copy-PackageFolders($Config, [string]$Target) {
+    foreach ($name in $Config.PackageFolders) {
+        $source = Join-Path $Config.Root "package/$name"
+        if (!(Test-Path -LiteralPath $source -PathType Container)) { throw "mods/$($Config.Mod)/package/$name is in packageFolders but missing." }
+        $dest = Join-Path $Target $name
+        $existing = Get-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
+        if ($existing -and $existing.LinkType) { [IO.Directory]::Delete($dest, $false) }
+        elseif ($existing) { Remove-Item -LiteralPath $dest -Recurse -Force }
+        Copy-Item -LiteralPath $source -Destination $Target -Recurse
+    }
+}
+
+# Returns the top entries of a mod's Workshop payload, and throws unless it holds exactly the DLL, the
+# packageFiles and the packageFolders of mod.json, with no empty file and no link anywhere in it.
+# Pack.ps1 makes the payload from scratch: never publish a checkout or a game installation.
+function Assert-WorkshopPayload($Config, [string]$Folder) {
+    $expected = @("$($Config.Assembly).dll") + @($Config.PackageFiles) + @($Config.PackageFolders)
+    $top = @(Get-ChildItem -LiteralPath $Folder -Force)
+    $bad = @($top | Where-Object { $_.LinkType -or ($_.PSIsContainer -ne ($_.Name -in $Config.PackageFolders)) -or (!$_.PSIsContainer -and $_.Length -eq 0) })
+    foreach ($dir in @($top | Where-Object { $_.PSIsContainer -and !$_.LinkType })) {
+        $bad += @(Get-ChildItem -LiteralPath $dir.FullName -Recurse -Force | Where-Object { $_.LinkType -or (!$_.PSIsContainer -and $_.Length -eq 0) })
+    }
+    if ((Compare-Object $expected @($top.Name)) -or $bad) { throw 'Unexpected Workshop payload. Run scripts/Pack.ps1 before publishing.' }
+    $top
 }
 
 # Runs git in the repository and returns its output lines decoded as UTF-8. Returns $null when git fails.

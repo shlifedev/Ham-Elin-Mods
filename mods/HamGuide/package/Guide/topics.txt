@@ -1,0 +1,11 @@
+# The sidebar of the guide window: "$Title" starts a group, "id,Title" is the page id.md.
+# topics-<code>.txt is the sidebar in another language, such as topics-KR.txt.
+$Markdown test
+overview,About this test
+text,Text and paragraphs
+lists,Lists
+callouts,Quotes and callouts
+code-tables,Code and tables
+pictures,Pictures and links
+$Guide example
+sample,Gene synthesis

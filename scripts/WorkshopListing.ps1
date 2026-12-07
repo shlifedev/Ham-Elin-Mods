@@ -41,15 +41,16 @@ if ($Report -and !$Compare) { throw '-Report goes with -Compare.' }
 
 # The languages of a listing. Every mod has these five files and no other. Mark ends the title of that
 # language on Steam, and Settings is the way to the mod's page in the settings window, which every
-# description names in the same words. When the way to the settings changes, change it here: the script
+# description names in the same words. Guide is the way to the guide window, which every description of a
+# mod with package/Guide names in the same words. When either way changes, change it here: the script
 # then names every description that still has the old one. See "Descriptions" in
 # scripts/docs/workshop-listing.md. Number is Steam's number of the language, which its Web API takes.
 $languages = [ordered]@{
-    english  = @{ Number = 0;  Mark = '';             Settings = 'Esc menu → Ham → the first entry → ' }
-    koreana  = @{ Number = 4;  Mark = '(한글지원)';    Settings = "Esc 메뉴의 Ham → 맨 위 'Ham 설정' → " }
-    japanese = @{ Number = 10; Mark = '(JP Support)'; Settings = 'Escメニューの Ham → いちばん上の項目 → ' }
-    schinese = @{ Number = 6;  Mark = '(CN Support)'; Settings = 'Esc 菜单的 Ham → 第一项 → ' }
-    tchinese = @{ Number = 7;  Mark = '(CN Support)'; Settings = 'Esc 選單的 Ham → 第一項 → ' }
+    english  = @{ Number = 0;  Mark = '';             Settings = 'Esc menu → Ham → the first entry → '; Guide = 'Esc menu → Ham → Ham Guide' }
+    koreana  = @{ Number = 4;  Mark = '(한글지원)';    Settings = "Esc 메뉴의 Ham → 맨 위 'Ham 설정' → "; Guide = "Esc 메뉴의 Ham → 'Ham 가이드'" }
+    japanese = @{ Number = 10; Mark = '(JP Support)'; Settings = 'Escメニューの Ham → いちばん上の項目 → '; Guide = 'Escメニューの Ham → Ham ガイド' }
+    schinese = @{ Number = 6;  Mark = '(CN Support)'; Settings = 'Esc 菜单的 Ham → 第一项 → '; Guide = 'Esc 菜单的 Ham → Ham 指南' }
+    tchinese = @{ Number = 7;  Mark = '(CN Support)'; Settings = 'Esc 選單的 Ham → 第一項 → '; Guide = 'Esc 選單的 Ham → Ham 指南' }
 }
 # The name of each language in the issue of the listing check, as Steam's language list shows it in Korean.
 # The user reads the issue in Korean, so its body is Korean; its title stays English.
@@ -532,6 +533,9 @@ foreach ($name in $Mod) {
         }
         if (!$listing.Description.Contains($languages[$language].Settings)) {
             Write-Warning "${name}: desc/$language.md does not name the way to the settings as '$($languages[$language].Settings)<the mod's page>'."
+        }
+        if ((Test-Path -LiteralPath (Join-Path $repo "mods/$name/package/Guide/topics.txt")) -and !$listing.Description.Contains($languages[$language].Guide)) {
+            Write-Warning "${name}: the mod has a guide, and desc/$language.md does not name the way to it as '$($languages[$language].Guide)'."
         }
         if ($file.BaseName -eq 'english') {
             $packagePath = Join-Path $repo "mods/$name/package/package.xml"

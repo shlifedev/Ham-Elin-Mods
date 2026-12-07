@@ -16,6 +16,7 @@ The mod always shows what it is about to do and what it is doing, in the places 
 | **Left Shift** + mine or harvest | Repeat on the same kind of target |
 | **Left Alt** + left-click | Mark an area |
 | **Esc**, then **Ham** and its first entry | Open the settings window |
+| **Esc**, then **Ham** and **Ham Guide** | Open the guide |
 
 Every key above can be changed on the **Keys** page of the settings window. Click the button beside a key and press the new key. The keys that start something take a combination too: hold Shift, Ctrl or Alt and press a key, such as **Shift+L**. The dialog has a button that clears the key and one that cancels; Esc cancels as well. A key answers only while exactly its modifiers are held, so **L** does nothing while Shift is down. The keys do nothing while you type or while a window is open.
 
@@ -136,6 +137,10 @@ Esc that stops a job does not open the game's menu.
 - **Growth information.** Point at a plant to see its growth stage, about how many days remain until harvest, and whether it is watered.
 - **Examine a crop.** The game's examine key on a plant you sowed shows the seed it grew from.
 - **Fruit trees bear again.** A fruit tree on a field stays bare once it is picked. With this mod, fertilizer sets it one stage back so it grows fruit again. This changes a rule of the game and can be switched off.
+
+## Guide
+
+Press **Esc**, open **Ham** and choose **Ham Guide**. The guide explains each feature on a page of its own, with a short clip of it at work. It shows the game's language: English, Korean, Japanese, Simplified or Traditional Chinese, and English for the other languages. The menu at the top right of the window picks another language for the guides of every Ham mod. When another Ham mod you have brings a guide too, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.
 
 ## Settings
 

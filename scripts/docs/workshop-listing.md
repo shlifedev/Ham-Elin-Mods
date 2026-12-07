@@ -110,6 +110,18 @@ A listing has these five languages and no other: the user set the list on 2026-1
 
 `<page>` is the mod's name in the tree of the settings window, which is its title without Ham: `Auto Explore & Work`, `Smart Crafting`, `Smart Training`, `Ability Window+`, `Elin Kit`. The entry that opens the window is the first of **Ham** in the Esc menu, and the game names it in its own words (`_configOf`: `Ham 설정`, `Ham Config`, `Hamの設定`, `Ham设置`). The marks and the ways to the settings are also in the table at the top of `WorkshopListing.ps1`, which checks every description against them. When the way to the settings changes, change the table here, the one in the script and the **Settings** line of every description; the script names each file that still has the old words.
 
+A mod with a guide (`package/Guide/topics.txt`) has a **Guide** line under the **Settings** line, which names the entry that opens the guide window in the same words for every mod, and one short section among the features. The script checks the words:
+
+| File | Way to the guide in the footer |
+|---|---|
+| `english.md` | `Esc menu → Ham → Ham Guide` |
+| `koreana.md` | `Esc 메뉴의 Ham → 'Ham 가이드'` |
+| `japanese.md` | `Escメニューの Ham → Ham ガイド` |
+| `schinese.md` | `Esc 菜单的 Ham → Ham 指南` |
+| `tchinese.md` | `Esc 選單的 Ham → Ham 指南` |
+
+The entry's name comes from the catalogs of the mod that adds it (`Ham 가이드`), so every mod with a guide translates it with these words.
+
 A file is Markdown that `WorkshopListing.ps1` converts to Steam BBCode:
 
 ```markdown

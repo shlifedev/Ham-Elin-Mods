@@ -1,0 +1,45 @@
+# Records the clips of the Ham Auto guide page on fishing and animals: fishing with a meal, and shearing a flock.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-clips-fishing.txt -ExtraMod HamAutoExploreWork -OnlyRepoMods -Keep
+# Each record step takes a 960x540 part of the screen around the character at 15 frames a second.
+# Encode each recording into the guide with scripts/qa/Clip.ps1, for example:
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name fishing -Out mods/HamAutoExploreWork/package/Guide/clips/fishing.webm
+# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
+# speed (no -Speed), so the clips play at the game's pace.
+load
+language|EN
+wait|60
+zone|
+wait|500
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|config|range|8
+wait|30
+call|HamAutoExploreWork.Automation|Run|water|2|0|3|3
+call|HamAutoExploreWork.Automation|Run|food|3
+wait|30
+record|fishing|15|580|432|960|540
+wait|20
+call|HamAutoExploreWork.Automation|Run|fish|0|0
+wait|500
+call|HamAutoExploreWork.Automation|Run|hungry
+wait|60
+until|HamAutoExploreWork.Automation|Run|expect-fed|ok hunger|3000
+wait|500
+record-stop
+call|HamAutoExploreWork.Automation|Run|hold|none
+wait|120
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+wait|30
+call|HamAutoExploreWork.Automation|Run|clear-hostiles
+call|HamAutoExploreWork.Automation|Run|animals|2|1|3|sheep|1
+wait|30
+record|animals|15|580|432|960|540
+wait|30
+call|HamAutoExploreWork.Automation|Run|shear|0
+wait|30
+until|HamAutoExploreWork.Automation|Run|state|idle|6000
+wait|80
+record-stop

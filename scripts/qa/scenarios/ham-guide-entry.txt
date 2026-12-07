@@ -1,0 +1,45 @@
+# The guide entry under Ham in the Esc menu: one entry for every mod with a guide, after the entry of the
+# settings window. With more than one guide the window opens on the home, a card per guide with its pages,
+# and a guide the player has not seen carries a badge there and in the menu of guides.
+# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-guide-entry.txt -ExtraMod HamGuide,HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods -Speed 2"
+load
+language|KR
+wait|40
+call|HamAutoExploreWork.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|guide|hooks
+call|HamAutoExploreWork.Automation|Run|guide|seen|clear
+call|HamAutoExploreWork.Automation|Run|system-menu
+wait|30
+call|HamAutoExploreWork.Automation|Run|guide|doors
+shot|01-ham-menu
+call|HamAutoExploreWork.Automation|Run|menu-click|Ham 가이드
+wait|40
+call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=HamGuideWindow
+call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home cards=2 pictures=1
+call|HamAutoExploreWork.Automation|Run|guide|expect|seen=[HamAuto,HamGuide]
+shot|02-home
+# A page link of a card opens that page, and the breadcrumb starts with the home.
+call|HamAutoExploreWork.Automation|Run|guide|book|HamAuto|area
+wait|30
+call|HamAutoExploreWork.Automation|Run|guide|expect|book=HamAuto page=area
+call|HamAutoExploreWork.Automation|Run|guide|expect|crumb=Ham 가이드
+shot|03-page
+call|HamAutoExploreWork.Automation|Run|guide|menu
+wait|10
+shot|04-menu
+call|HamAutoExploreWork.Automation|Run|guide|menu|off
+call|HamAutoExploreWork.Automation|Run|guide|home
+wait|20
+call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home
+call|HamAutoExploreWork.Automation|Run|guide|lang|JP
+wait|20
+call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home cards=2 pictures=1 lang=JP
+shot|05-home-jp
+call|HamAutoExploreWork.Automation|Run|guide|lang|game
+close-layer
+wait|20
+# With a page the window opens on it.
+call|HamAutoExploreWork.Automation|Run|guide|open|start
+wait|30
+call|HamAutoExploreWork.Automation|Run|guide|expect|book=HamAuto page=start lang=KR
+call|HamAutoExploreWork.Automation|Run|guide|close

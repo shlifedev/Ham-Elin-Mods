@@ -1,0 +1,41 @@
+# Records the clip of the Ham Auto guide page on farming: plowing a field and sowing it with area work.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-clips-farming.txt -ExtraMod HamAutoExploreWork -OnlyRepoMods -Keep
+# The record step takes a 960x540 part of the screen around the character at 15 frames a second.
+# Encode the recording into the guide with scripts/qa/Clip.ps1:
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name farming -Out mods/HamAutoExploreWork/package/Guide/clips/farming.webm
+# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
+# speed (no -Speed), so the clips play at the game's pace.
+load
+language|EN
+wait|60
+zone|
+wait|500
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|scripted
+wait|30
+call|HamAutoExploreWork.Automation|Run|hold|hoe
+call|HamAutoExploreWork.Automation|Run|soil|2|-1|4|3
+wait|30
+record|farming|15|580|432|960|540
+wait|40
+call|HamAutoExploreWork.Automation|Run|area|0|0|0|0
+wait|100
+call|HamAutoExploreWork.Automation|Run|area|0|0|1|1
+wait|100
+call|HamAutoExploreWork.Automation|Run|area|0|0|3|2
+wait|200
+call|HamAutoExploreWork.Automation|Run|area-confirm
+wait|30
+until|HamAutoExploreWork.Automation|Run|state|idle|6000
+wait|60
+call|HamAutoExploreWork.Automation|Run|hold|seed|12
+wait|30
+call|HamAutoExploreWork.Automation|Run|area|0|0|3|2
+wait|200
+call|HamAutoExploreWork.Automation|Run|area-confirm
+wait|30
+until|HamAutoExploreWork.Automation|Run|state|idle|6000
+wait|80
+record-stop

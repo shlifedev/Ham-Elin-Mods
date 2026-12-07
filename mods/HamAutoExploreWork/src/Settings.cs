@@ -30,6 +30,7 @@ namespace HamAutoExploreWork {
                 shown = __result;
                 shownFrame = Time.frameCount;
                 HamOptions.Door(__result);
+                Guide.Door(__result);
                 // Esc that stopped a job earlier in this frame has reached the game as well. Its menu goes again.
                 if (Time.frameCount == Safety.EscFrame) {
                     var menu = __result;

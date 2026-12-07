@@ -35,6 +35,7 @@ try {
     foreach ($name in $config.PackageFiles) {
         Copy-Item -LiteralPath (Join-Path $config.Root "package/$name") -Destination $payload
     }
+    Copy-PackageFolders $config $payload
     $gameVersion = (Get-GameInfo $game).Version
     $zip = Join-Path $out "$($config.PackageFolder)-$Version-for-$gameVersion.zip"
     $archive = Join-Path $stage 'package.zip'
