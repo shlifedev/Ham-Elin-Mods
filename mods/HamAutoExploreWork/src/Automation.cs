@@ -54,6 +54,9 @@ namespace HamAutoExploreWork {
                 // open[|path], close, state, rows, parts, select|path, fold|modId, press|label, slide|label|value, reset,
                 // reset-ask, expect|text and expect-row|label|value.
                 case "options": return HamShared.HamOptions.Automate(p.Length < 2 ? "state" : step.Substring(step.IndexOf('|') + 1));
+                // guide|step: the test entry of the guide window (HamGuideWindow.Automate) with this mod's guide:
+                // open[|page], close, state, books, book|id[|page], menu[|off], seen[|clear], doors, lang[|code], clips and more.
+                case "guide": return HamShared.HamGuideWindow.Automate(Guide.Book, p.Length < 2 ? "state" : step.Substring(step.IndexOf('|') + 1));
                 // ui-dump: where the game draws its own hints, for laying out the mod's cues beside them.
                 case "ui-dump": {
                     var text = new System.Text.StringBuilder();

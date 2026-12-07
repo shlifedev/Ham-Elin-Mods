@@ -49,9 +49,16 @@ A friendly automation mod for Elin. It explores the map for you and takes over t
 [*]Never carries on into a crime
 [/list]
 
+[h3]In-game guide[/h3]
+[list]
+[*]Every feature is explained in the game, with a short clip of it at work
+[*]The guides of your other Ham mods open in the same window
+[/list]
+
 [hr][/hr]
 [b]Default keys[/b]: L to explore, hold Left Shift to repeat, hold Left Alt and click to mark an area. You can change them all
 [b]Settings[/b]: Esc menu → Ham → the first entry → Auto Explore & Work. Every switch and key is there
+[b]Guide[/b]: Esc menu → Ham → Ham Guide. The menu at its top left lists the guides of your other Ham mods
 [b]Compatibility[/b]: may not be compatible with the following mods, because they do the same jobs: AutoExplore, AutoAct, Auto Continue Mining, AutoSow
 [b]Languages[/b]: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language)
 [b]Tested with[/b]: Elin EA 23.362 Patch 1

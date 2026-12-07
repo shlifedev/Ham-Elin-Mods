@@ -1,0 +1,43 @@
+# The guide entry under Ham in the Esc menu: one entry for every mod with a guide, after the entry of the
+# settings window. A player who opens the window for the first time sees the menu of guides at the top left
+# pulse until the menu is opened, and the guides not seen yet carry a badge in it.
+# Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-guide-entry.txt -ExtraMod HamGuide,HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods -Speed 2"
+load
+language|KR
+wait|40
+call|HamAutoExploreWork.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|guide|hooks
+call|HamAutoExploreWork.Automation|Run|guide|seen|clear
+call|HamAutoExploreWork.Automation|Run|system-menu
+wait|30
+call|HamAutoExploreWork.Automation|Run|guide|doors
+shot|01-ham-menu
+call|HamAutoExploreWork.Automation|Run|menu-click|Ham 가이드
+wait|40
+call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=HamGuideWindow
+call|HamAutoExploreWork.Automation|Run|guide|books
+call|HamAutoExploreWork.Automation|Run|guide|state
+shot|02-pulse-a
+wait|14
+shot|02-pulse-b
+wait|14
+shot|02-pulse-c
+call|HamAutoExploreWork.Automation|Run|guide|menu
+wait|10
+call|HamAutoExploreWork.Automation|Run|guide|seen
+shot|03-menu-new
+call|HamAutoExploreWork.Automation|Run|guide|menu|off
+wait|5
+call|HamAutoExploreWork.Automation|Run|guide|state
+shot|04-after-menu
+close-layer
+wait|20
+# The second time the menu is quiet: every guide in it was seen.
+call|HamAutoExploreWork.Automation|Run|guide|open
+wait|30
+call|HamAutoExploreWork.Automation|Run|guide|state
+call|HamAutoExploreWork.Automation|Run|guide|book|HamAuto|start
+wait|30
+call|HamAutoExploreWork.Automation|Run|guide|state
+shot|05-reopen
+call|HamAutoExploreWork.Automation|Run|guide|close

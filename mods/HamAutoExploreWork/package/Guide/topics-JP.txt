@@ -1,0 +1,8 @@
+$はじめに
+start,はじめに
+$機能
+explore,自動探索
+repeat,繰り返し採掘と収穫
+area,範囲作業
+farming,農業の手助け
+fishing,釣りと動物

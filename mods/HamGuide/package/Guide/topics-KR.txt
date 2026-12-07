@@ -1,0 +1,10 @@
+# The sidebar of the guide window in Korean: "$Title" starts a group, "id,Title" is the page id-KR.md, or id.md where there is none.
+$마크다운 시험
+overview,이 시험에 대해
+text,글자와 문단
+lists,목록
+callouts,인용과 알림
+code-tables,코드와 표
+pictures,그림과 링크
+$가이드 예시
+sample,유전자 합성

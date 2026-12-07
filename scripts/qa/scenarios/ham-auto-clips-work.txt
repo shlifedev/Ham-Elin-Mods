@@ -1,0 +1,64 @@
+# Records the clips of the Ham Auto guide pages: a repeat, an area with a protected row, and exploring.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-clips-work.txt -ExtraMod HamAutoExploreWork -OnlyRepoMods -Keep
+# Each record step takes a 960x540 part of the screen around the character at 15 frames a second.
+# Encode each recording into the guide with scripts/qa/Clip.ps1, for example:
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name repeat -Out mods/HamAutoExploreWork/package/Guide/clips/repeat.webm
+# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
+# speed (no -Speed), so the clips play at the game's pace.
+load
+language|EN
+wait|60
+zone|
+wait|500
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|config|range|8
+wait|30
+call|HamAutoExploreWork.Automation|Run|hold|pickaxe
+call|HamAutoExploreWork.Automation|Run|walls|2|-1|4|2|granite|0
+wait|30
+record|repeat|15|580|432|960|540
+wait|30
+call|HamAutoExploreWork.Automation|Run|aim|0
+wait|300
+call|HamAutoExploreWork.Automation|Run|aim|off
+call|HamAutoExploreWork.Automation|Run|mine|0|1|1
+wait|30
+until|HamAutoExploreWork.Automation|Run|state|idle|9000
+wait|60
+record-stop
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+wait|30
+call|HamAutoExploreWork.Automation|Run|walls|2|-1|3|1|granite|0
+call|HamAutoExploreWork.Automation|Run|walls|2|0|3|1|granite|1
+call|HamAutoExploreWork.Automation|Run|site|2|-1
+wait|500
+record|area|15|580|432|960|540
+wait|40
+call|HamAutoExploreWork.Automation|Run|area|0|0|0|0
+wait|120
+call|HamAutoExploreWork.Automation|Run|area|0|0|1|1
+wait|120
+call|HamAutoExploreWork.Automation|Run|area|0|0|2|1
+wait|260
+call|HamAutoExploreWork.Automation|Run|area-confirm
+wait|30
+until|HamAutoExploreWork.Automation|Run|state|idle|6000
+wait|80
+record-stop
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|tidy
+call|HamAutoExploreWork.Automation|Run|hold|none
+call|HamAutoExploreWork.Automation|Run|fog|5|12
+call|HamAutoExploreWork.Automation|Run|unseen
+wait|30
+record|explore|15|580|432|960|540
+wait|30
+call|HamAutoExploreWork.Automation|Run|explore
+wait|30
+until|HamAutoExploreWork.Automation|Run|state|idle|9000
+wait|80
+record-stop

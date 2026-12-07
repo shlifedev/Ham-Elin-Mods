@@ -6,7 +6,8 @@
   "resourcePrefix": "HamAutoExploreWork",
   "packageFolder": "HamAuto",
   "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
+  "packageFolders": ["Guide"],
   "workshopItemId": "3851782292",
   "formerNames": ["HamAuto"],
-  "shared": ["HamMenu", "HamCore", "HamOptions"]
+  "shared": ["HamMenu", "HamCore", "HamOptions", "HamMarkdown"]
 }

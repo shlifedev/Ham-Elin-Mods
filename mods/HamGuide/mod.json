@@ -1,0 +1,11 @@
+{
+  "name": "Ham Guide",
+  "version": "0.1",
+  "assembly": "HamGuide",
+  "namespace": "HamGuide",
+  "resourcePrefix": "HamGuide",
+  "packageFolder": "HamGuide",
+  "packageFiles": ["package.xml", "USAGE.md"],
+  "packageFolders": ["Guide"],
+  "shared": ["HamCore", "HamMenu", "HamMarkdown"]
+}
