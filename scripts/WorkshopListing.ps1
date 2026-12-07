@@ -198,13 +198,17 @@ function ConvertTo-Fence([string]$text, [string]$kind = '') {
     "$fence$kind`n$text`n$fence"
 }
 
-# The body of the issue for one mod: what differs per language and the texts to paste.
-function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign, [int]$check) {
+# The body of the issue for one mod. The user asked for these parts: per language that differs the lines
+# that differ, what is on the Workshop now and what to paste there, and at the end the Korean text of the
+# commit, to read. $korean holds the lines of desc/koreana.md and $commit the commit the texts are from.
+# GitHub takes 65,536 characters: $level 1 leaves out what is on the Workshop now, 2 the Korean text too.
+function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign, [int]$check, [string[]]$korean, [string]$commit, [int]$level = 0) {
     $differing = @($rows | Where-Object { $_.State -in 'differs', 'notset' })
     $out = [Collections.Generic.List[string]]::new()
     $out.Add("The Workshop page of **$($config.Name)** differs from the repository in $($differing.Count) of $($rows.Count) languages. " +
         "Open the [item page](https://steamcommunity.com/sharedfiles/filedetails/?id=$($config.WorkshopItemId)), choose **Edit title & description**, " +
-        'and paste the texts below, one language at a time. The Check Workshop listings workflow keeps this issue up to date and closes it when Steam shows what the repository has.')
+        'and paste what stands under **To paste**, one language at a time. ' + $(if ($commit) { 'The texts are those of commit `' + $commit + '`. ' }) +
+        'The Check Workshop listings workflow keeps this issue up to date and closes it when Steam shows what the repository has.')
     $out.Add('')
     $out.Add('| Language | Title | Description |')
     $out.Add('|---|---|---|')
@@ -229,32 +233,66 @@ function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign,
         $out.Add('')
         $out.Add("## $($row.Language)")
         $out.Add('')
-        if ($row.State -eq 'notset') { $out.Add('Steam has no text for this language and shows the English one.'); $out.Add('') }
+        $set = $row.State -ne 'notset'
+        if (!$set) { $out.Add('The Workshop has no text for this language and shows the English one.'); $out.Add('') }
         if (!$row.SameTitle) {
-            $out.Add($(if ($row.State -eq 'notset') { 'Title:' } else { "Title on Steam: ``$($row.SteamTitle)``. It should be:" }))
+            $out.Add('### Title')
+            $out.Add('')
+            if ($set) {
+                $out.Add('On the Workshop now:')
+                $out.Add('')
+                $out.Add((ConvertTo-Fence $row.SteamTitle))
+                $out.Add('')
+            }
+            $out.Add('To paste:')
             $out.Add('')
             $out.Add((ConvertTo-Fence $row.Title))
             $out.Add('')
         }
         if (!$row.SameText) {
-            if ($row.State -ne 'notset') {
+            $out.Add('### Description')
+            $out.Add('')
+            if ($set) {
                 if ($row.OnlySteam.Count -or $row.OnlyHere.Count) {
-                    $out.Add("Description: $($row.OnlySteam.Count) lines are only on Steam (-), $($row.OnlyHere.Count) only in the repository (+).")
+                    $out.Add("$($row.OnlySteam.Count) lines are only on the Workshop (-), $($row.OnlyHere.Count) only in the text to paste (+).")
                     $out.Add('')
                     $shown = @($row.OnlySteam | Select-Object -First 15 | ForEach-Object { "- $_" }) + @($row.OnlyHere | Select-Object -First 15 | ForEach-Object { "+ $_" })
                     $more = [Math]::Max(0, $row.OnlySteam.Count - 15) + [Math]::Max(0, $row.OnlyHere.Count - 15)
                     $out.Add((ConvertTo-Fence ($shown -join "`n") 'diff'))
                     if ($more) { $out.Add(''); $out.Add("And $more more lines.") }
                 } else {
-                    $out.Add('Description: the lines are the same, and their order or the blank lines between them differ.')
+                    $out.Add('The lines are the same, and their order or the blank lines between them differ.')
+                }
+                $out.Add('')
+                if ($level -ge 1) {
+                    $out.Add('What is on the Workshop now is left out: the issue would be too long.')
+                } else {
+                    # A page shows the text without its tags; the Web API returns the BBCode itself.
+                    $out.Add("<details><summary>On the Workshop now$(if ($row.FromPage) { ', as the page shows it without its markup' })</summary>")
+                    $out.Add('')
+                    $out.Add((ConvertTo-Fence $row.SteamText))
+                    $out.Add('')
+                    $out.Add('</details>')
                 }
                 $out.Add('')
             }
-            $out.Add("<details><summary>Description to paste: <code>mods/$name/steamworks/desc/$($row.Language).bbcode.txt</code></summary>")
+            $out.Add("<details><summary>To paste: <code>mods/$name/steamworks/desc/$($row.Language).bbcode.txt</code></summary>")
             $out.Add('')
             $out.Add((ConvertTo-Fence $row.Text))
             $out.Add('')
             $out.Add('</details>')
+        }
+    }
+    if ($korean -and $level -lt 2) {
+        while ($out.Count -and $out[$out.Count - 1] -eq '') { $out.RemoveAt($out.Count - 1) }
+        $out.Add('')
+        $out.Add('## Korean text' + $(if ($commit) { ' of commit `' + $commit + '`' }) + ', to read')
+        $out.Add('')
+        # The description as Markdown, which the issue shows as a page: headings two levels down, under the
+        # heading above, a rule that cannot turn the line before it into a heading, and no comment line.
+        foreach ($line in $korean) {
+            if ($line -match '^<!--.*-->\s*$') { continue }
+            $out.Add($(if ($line -match '^(#{1,3}) (.+)$') { "##$($Matches[1]) $($Matches[2])" } elseif ($line -match '^-{3,}\s*$') { '***' } else { $line }))
         }
     }
     while ($out.Count -and $out[$out.Count - 1] -eq '') { $out.RemoveAt($out.Count - 1) }
@@ -498,6 +536,8 @@ foreach ($name in $Mod) {
             $row = [pscustomobject]@{
                 Language = $language; State = 'differs'; SteamTitle = $steam.Title; Title = $wanted.Title; Text = $wanted.Description
                 SameTitle = $steam.Title -ceq $wanted.Title; SameText = $false; OnlySteam = @(); OnlyHere = @()
+                # What is on the Workshop now, for the report: the BBCode, or the lines of the page.
+                SteamText = $(if ($null -ne $steam.Text) { $steam.Text } else { $steam.Lines -join "`n" }); FromPage = $null -eq $steam.Text
             }
             $rows.Add($row)
             if ($null -ne $steam.Text) {
@@ -559,7 +599,16 @@ foreach ($name in $Mod) {
         if ($Report) {
             $bodyPath = Join-Path $Report "$name.md"
             if ($state -eq 'differs') {
-                Set-Content -LiteralPath $bodyPath -Value (ConvertTo-ReportBody $config $name $rows $foreign $check) -Encoding utf8NoBOM
+                $korean = @(Get-Content -LiteralPath "$folder/desc/koreana.md" -Encoding utf8 -ErrorAction SilentlyContinue)
+                # The commit that last changed these texts, so the issue stays the same until they change.
+                # It needs the history: a checkout of one commit names that commit for every path.
+                $commit = ''
+                try { $commit = [string](git -C $repo log -1 --format=%h -- "mods/$name/steamworks/desc" 'scripts/listing/note' 2>$null) } catch { }
+                foreach ($level in 0..2) {
+                    $body = ConvertTo-ReportBody $config $name $rows $foreign $check $korean $commit $level
+                    if ($body.Length -le 60000) { break }
+                }
+                Set-Content -LiteralPath $bodyPath -Value $body -Encoding utf8NoBOM
             } elseif (Test-Path -LiteralPath $bodyPath) { Remove-Item -LiteralPath $bodyPath }
         }
     }
