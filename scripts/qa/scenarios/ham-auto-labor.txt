@@ -1,76 +1,76 @@
-# Ham Auto, fishing and animals. Run with: UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-labor.txt -ExtraMod HamAuto -OnlyRepoMods
+# Ham Auto, fishing and animals. Run with: UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-labor.txt -ExtraMod HamAutoExploreWork -OnlyRepoMods
 # Needs a save with an owned base. The test entry makes the water, the animals, the tools and the food.
 load
 wait|120
 zone|
 wait|600
-call|HamAuto.Automation|Run|hooks
-call|HamAuto.Automation|Run|center
-call|HamAuto.Automation|Run|fit
-call|HamAuto.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|scripted
 wait|30
 # Fishing the player started: the job only watches it, and says nothing.
-call|HamAuto.Automation|Run|water|2|0|2|2
-call|HamAuto.Automation|Run|fish|0|0
+call|HamAutoExploreWork.Automation|Run|water|2|0|2|2
+call|HamAutoExploreWork.Automation|Run|fish|0|0
 wait|30
-call|HamAuto.Automation|Run|expect|running fishing step=Fish quiet=True
-call|HamAuto.Automation|Run|expect|ai=AI_Fish
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect|running fishing step=Fish quiet=True
+call|HamAutoExploreWork.Automation|Run|expect|ai=AI_Fish
+call|HamAutoExploreWork.Automation|Run|status
 shot|01-fishing
 # Hungry while fishing: the character eats and casts again at the same water.
-call|HamAuto.Automation|Run|food|3
-call|HamAuto.Automation|Run|hungry
+call|HamAutoExploreWork.Automation|Run|food|3
+call|HamAutoExploreWork.Automation|Run|hungry
 wait|20
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|status
 wait|600
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect-fed
-call|HamAuto.Automation|Run|expect|running fishing step=Fish
-call|HamAuto.Automation|Run|expect|ai=AI_Fish
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect-fed
+call|HamAutoExploreWork.Automation|Run|expect|running fishing step=Fish
+call|HamAutoExploreWork.Automation|Run|expect|ai=AI_Fish
 # Stamina at the player's line ends the fishing, and the character says why.
-call|HamAuto.Automation|Run|stamina|5
+call|HamAutoExploreWork.Automation|Run|stamina|5
 wait|60
-call|HamAuto.Automation|Run|expect|last=스태미나가 부족하다
-call|HamAuto.Automation|Run|summary
-call|HamAuto.Automation|Run|said
-call|HamAuto.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|expect|last=스태미나가 부족하다
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|said
+call|HamAutoExploreWork.Automation|Run|fit
 # With the fishing job switched off, the stamina rule alone still watches the fishing.
-call|HamAuto.Automation|Run|config|Fishing.Continue|false
-call|HamAuto.Automation|Run|fish|0|0
+call|HamAutoExploreWork.Automation|Run|config|Fishing.Continue|false
+call|HamAutoExploreWork.Automation|Run|fish|0|0
 wait|30
-call|HamAuto.Automation|Run|expect|running watch
-call|HamAuto.Automation|Run|stamina|5
+call|HamAutoExploreWork.Automation|Run|expect|running watch
+call|HamAutoExploreWork.Automation|Run|stamina|5
 wait|60
-call|HamAuto.Automation|Run|expect|last=스태미나가 부족하다
-call|HamAuto.Automation|Run|config|Fishing.Continue|true
-call|HamAuto.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|expect|last=스태미나가 부족하다
+call|HamAutoExploreWork.Automation|Run|config|Fishing.Continue|true
+call|HamAutoExploreWork.Automation|Run|fit
 # Fishing the game ends by itself, here for want of a rod, leaves no job behind.
-call|HamAuto.Automation|Run|fish|0|0
+call|HamAutoExploreWork.Automation|Run|fish|0|0
 wait|30
-call|HamAuto.Automation|Run|expect|running fishing
-call|HamAuto.Automation|Run|hold|none
+call|HamAutoExploreWork.Automation|Run|expect|running fishing
+call|HamAutoExploreWork.Automation|Run|hold|none
 wait|120
-call|HamAuto.Automation|Run|expect|idle
+call|HamAutoExploreWork.Automation|Run|expect|idle
 # Shearing with the repeat armed goes round every animal that can be sheared.
-call|HamAuto.Automation|Run|animals|-6|-3|3|sheep|1
-call|HamAuto.Automation|Run|shear|0
+call|HamAutoExploreWork.Automation|Run|animals|-6|-3|3|sheep|1
+call|HamAutoExploreWork.Automation|Run|shear|0
 wait|20
-call|HamAuto.Automation|Run|expect|running animals
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect|running animals
+call|HamAutoExploreWork.Automation|Run|status
 shot|02-shearing
 wait|1800
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
-call|HamAuto.Automation|Run|expect-sheared|3
-call|HamAuto.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-sheared|3
+call|HamAutoExploreWork.Automation|Run|summary
 # Brushing goes round the player's own animals until none of them wants more.
-call|HamAuto.Automation|Run|brush|0
+call|HamAutoExploreWork.Automation|Run|brush|0
 wait|20
-call|HamAuto.Automation|Run|expect|running animals
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect|running animals
+call|HamAutoExploreWork.Automation|Run|status
 wait|3000
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
-call|HamAuto.Automation|Run|summary
-call|HamAuto.Automation|Run|disarm
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|disarm

@@ -1,0 +1,12 @@
+{
+  "name": "Ham Auto Explore & Work",
+  "version": "0.1",
+  "assembly": "HamAuto",
+  "namespace": "HamAutoExploreWork",
+  "resourcePrefix": "HamAutoExploreWork",
+  "packageFolder": "HamAuto",
+  "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
+  "workshopItemId": "3851782292",
+  "formerNames": ["HamAuto"],
+  "shared": ["HamMenu", "HamCore", "HamOptions"]
+}

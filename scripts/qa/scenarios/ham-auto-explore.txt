@@ -1,202 +1,202 @@
-# Ham Auto, exploring. Run with: UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-explore.txt -ExtraMod HamAuto -OnlyRepoMods
+# Ham Auto, exploring. Run with: UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-explore.txt -ExtraMod HamAutoExploreWork -OnlyRepoMods
 # Needs a save with an owned base. The owned base has no fog, containers or enemies of its own, so the test entry makes them.
 load
 wait|120
 zone|
 wait|600
-call|HamAuto.Automation|Run|hooks
-call|HamAuto.Automation|Run|center
-call|HamAuto.Automation|Run|fit
-call|HamAuto.Automation|Run|scripted
-call|HamAuto.Automation|Run|tidy
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|tidy
 wait|30
-call|HamAuto.Automation|Run|hold|none
-call|HamAuto.Automation|Run|have|crystal_earth
-call|HamAuto.Automation|Run|have|casino_coin
+call|HamAutoExploreWork.Automation|Run|hold|none
+call|HamAutoExploreWork.Automation|Run|have|crystal_earth
+call|HamAutoExploreWork.Automation|Run|have|casino_coin
 # Pickup switched off: exploring leaves a loose item where it lies.
-call|HamAuto.Automation|Run|pickup
-call|HamAuto.Automation|Run|site|3|0
-call|HamAuto.Automation|Run|drop|3|0|casino_coin|2
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|pickup
+call|HamAutoExploreWork.Automation|Run|site|3|0
+call|HamAutoExploreWork.Automation|Run|drop|3|0|casino_coin|2
+call|HamAutoExploreWork.Automation|Run|explore
 wait|120
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
-call|HamAuto.Automation|Run|expect-things|0|0|1|1|casino_coin|1
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|expect-things|0|0|1|1|casino_coin|1
+call|HamAutoExploreWork.Automation|Run|status
 # Pickup switched on: both loose items are picked up, and the job ends when nothing is left.
-call|HamAuto.Automation|Run|pickup
-call|HamAuto.Automation|Run|drop|-4|2|crystal_earth|3
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|pickup
+call|HamAutoExploreWork.Automation|Run|drop|-4|2|crystal_earth|3
+call|HamAutoExploreWork.Automation|Run|explore
 wait|20
-call|HamAuto.Automation|Run|expect|running explore
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect|running explore
+call|HamAutoExploreWork.Automation|Run|status
 shot|01-explore-running
 wait|600
-call|HamAuto.Automation|Run|expect-have|casino_coin|2
-call|HamAuto.Automation|Run|expect-have|crystal_earth|3
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
-call|HamAuto.Automation|Run|summary
-call|HamAuto.Automation|Run|expect-summary|주운 것 5개
+call|HamAutoExploreWork.Automation|Run|expect-have|casino_coin|2
+call|HamAutoExploreWork.Automation|Run|expect-have|crystal_earth|3
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|expect-summary|주운 것 5개
 # A container away from home: opened and emptied by the pickup rules.
-call|HamAuto.Automation|Run|away|1
-call|HamAuto.Automation|Run|have|figure3
-call|HamAuto.Automation|Run|chest|4|-3|figure3
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|away|1
+call|HamAutoExploreWork.Automation|Run|have|figure3
+call|HamAutoExploreWork.Automation|Run|chest|4|-3|figure3
+call|HamAutoExploreWork.Automation|Run|explore
 wait|400
-call|HamAuto.Automation|Run|expect-have|figure3|1
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
-call|HamAuto.Automation|Run|away|0
+call|HamAutoExploreWork.Automation|Run|expect-have|figure3|1
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|away|0
 # Fog: the character walks until the hidden ring around it is seen again.
-call|HamAuto.Automation|Run|fog|5|12
-call|HamAuto.Automation|Run|unseen
+call|HamAutoExploreWork.Automation|Run|fog|5|12
+call|HamAutoExploreWork.Automation|Run|unseen
 wait|10
 shot|02-fog
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|explore
 wait|60
-call|HamAuto.Automation|Run|expect|running explore
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect|running explore
+call|HamAutoExploreWork.Automation|Run|status
 wait|2400
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|unseen
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|unseen
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
 shot|03-fog-explored
 # A hostile creature: the explore job fights it with the game's auto combat and goes on.
-call|HamAuto.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|center
 wait|10
-call|HamAuto.Automation|Run|hostile|2|1|putty
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|hostile|2|1|putty
+call|HamAutoExploreWork.Automation|Run|explore
 wait|20
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|status
 wait|600
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect-living|putty|0
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect-living|putty|0
 # With fighting off a hostile in sight stops the job and the status line names it.
-call|HamAuto.Automation|Run|config|Explore.Fight|false
-call|HamAuto.Automation|Run|hostile|2|1|putty
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|config|Explore.Fight|false
+call|HamAutoExploreWork.Automation|Run|hostile|2|1|putty
+call|HamAutoExploreWork.Automation|Run|explore
 wait|60
-call|HamAuto.Automation|Run|expect|last=적이 나타났다
-call|HamAuto.Automation|Run|summary
-call|HamAuto.Automation|Run|config|Explore.Fight|true
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|expect|last=적이 나타났다
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|config|Explore.Fight|true
+call|HamAutoExploreWork.Automation|Run|explore
 wait|600
-call|HamAuto.Automation|Run|expect-living|putty|0
+call|HamAutoExploreWork.Automation|Run|expect-living|putty|0
 # Low health: the job rests before it goes on.
-call|HamAuto.Automation|Run|fog|5|8
-call|HamAuto.Automation|Run|hurt|40
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|fog|5|8
+call|HamAutoExploreWork.Automation|Run|hurt|40
+call|HamAutoExploreWork.Automation|Run|explore
 wait|8
-call|HamAuto.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|state
 shot|04-resting
 # The rest can be over within a few frames, so the check reads what the character said.
 wait|20
-call|HamAuto.Automation|Run|expect-said|휴식|recent
-call|HamAuto.Automation|Run|stop
+call|HamAutoExploreWork.Automation|Run|expect-said|휴식|recent
+call|HamAutoExploreWork.Automation|Run|stop
 wait|60
 # Health below the stop line ends the job.
-call|HamAuto.Automation|Run|hurt|10
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|hurt|10
+call|HamAutoExploreWork.Automation|Run|explore
 wait|30
-call|HamAuto.Automation|Run|expect|last=체력이 낮다
-call|HamAuto.Automation|Run|hurt|100
-call|HamAuto.Automation|Run|fog|off
+call|HamAutoExploreWork.Automation|Run|expect|last=체력이 낮다
+call|HamAutoExploreWork.Automation|Run|hurt|100
+call|HamAutoExploreWork.Automation|Run|fog|off
 # A strong enemy in sight: exploring stops once and names it. Started again, it is an enemy like any other.
-call|HamAuto.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|center
 wait|10
-call|HamAuto.Automation|Run|hostile|4|1|putty|strong
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|hostile|4|1|putty|strong
+call|HamAutoExploreWork.Automation|Run|explore
 wait|30
-call|HamAuto.Automation|Run|expect|last=강한 적을 발견했다
-call|HamAuto.Automation|Run|summary
-call|HamAuto.Automation|Run|config|Explore.Fight|false
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|expect|last=강한 적을 발견했다
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|config|Explore.Fight|false
+call|HamAutoExploreWork.Automation|Run|explore
 wait|30
-call|HamAuto.Automation|Run|expect|last=적이 나타났다
-call|HamAuto.Automation|Run|config|Explore.Fight|true
-call|HamAuto.Automation|Run|clear-hostiles
+call|HamAutoExploreWork.Automation|Run|expect|last=적이 나타났다
+call|HamAutoExploreWork.Automation|Run|config|Explore.Fight|true
+call|HamAutoExploreWork.Automation|Run|clear-hostiles
 # A weak enemy that has not noticed the party is left alone when the player set a level line.
-call|HamAuto.Automation|Run|config|Safety.IgnoreWeakPercent|50
-call|HamAuto.Automation|Run|hostile|4|1|putty|weak
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|config|Safety.IgnoreWeakPercent|50
+call|HamAutoExploreWork.Automation|Run|hostile|4|1|putty|weak
+call|HamAutoExploreWork.Automation|Run|explore
 wait|80
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
-call|HamAuto.Automation|Run|expect-living|putty|1
-call|HamAuto.Automation|Run|config|Safety.IgnoreWeakPercent|0
-call|HamAuto.Automation|Run|clear-hostiles
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|expect-living|putty|1
+call|HamAutoExploreWork.Automation|Run|config|Safety.IgnoreWeakPercent|0
+call|HamAutoExploreWork.Automation|Run|clear-hostiles
 # A member of the party that becomes critically wounded stops the job.
-call|HamAuto.Automation|Run|ally|1|1|putty
-call|HamAuto.Automation|Run|fog|5|12
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|ally|1|1|putty
+call|HamAutoExploreWork.Automation|Run|fog|5|12
+call|HamAutoExploreWork.Automation|Run|explore
 wait|40
-call|HamAuto.Automation|Run|expect|running explore
-call|HamAuto.Automation|Run|ally-hurt
+call|HamAutoExploreWork.Automation|Run|expect|running explore
+call|HamAutoExploreWork.Automation|Run|ally-hurt
 wait|40
-call|HamAuto.Automation|Run|expect|last=동료가 위험하다
-call|HamAuto.Automation|Run|summary
-call|HamAuto.Automation|Run|ally-leave
-call|HamAuto.Automation|Run|fog|off
+call|HamAutoExploreWork.Automation|Run|expect|last=동료가 위험하다
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|ally-leave
+call|HamAutoExploreWork.Automation|Run|fog|off
 # Away from home: a legendary item that exploring does not pick up stops it once, beside the item.
-call|HamAuto.Automation|Run|away|1
-call|HamAuto.Automation|Run|config|Explore.PickUp|false
-call|HamAuto.Automation|Run|drop|3|2|casino_coin|1|rare
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|away|1
+call|HamAutoExploreWork.Automation|Run|config|Explore.PickUp|false
+call|HamAutoExploreWork.Automation|Run|drop|3|2|casino_coin|1|rare
+call|HamAutoExploreWork.Automation|Run|explore
 wait|200
-call|HamAuto.Automation|Run|expect|last=희귀한 아이템을 발견했다
-call|HamAuto.Automation|Run|summary
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|expect|last=희귀한 아이템을 발견했다
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|explore
 wait|80
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
-call|HamAuto.Automation|Run|config|Explore.PickUp|true
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|config|Explore.PickUp|true
 # A lock beyond the character's skill does the same when the player asked for it.
-call|HamAuto.Automation|Run|config|Explore.StopAtHardLock|true
-call|HamAuto.Automation|Run|chest|-3|-3|figure3|999
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|config|Explore.StopAtHardLock|true
+call|HamAutoExploreWork.Automation|Run|chest|-3|-3|figure3|999
+call|HamAutoExploreWork.Automation|Run|explore
 wait|400
-call|HamAuto.Automation|Run|expect|last=열 수 없는 자물쇠를 발견했다
+call|HamAutoExploreWork.Automation|Run|expect|last=열 수 없는 자물쇠를 발견했다
 # Started again it leaves the chest. The locked containers of the save do not count: the tidy step set them aside.
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|explore
 wait|40
-call|HamAuto.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|state
 wait|400
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
-call|HamAuto.Automation|Run|config|Explore.StopAtHardLock|false
-call|HamAuto.Automation|Run|away|0
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|config|Explore.StopAtHardLock|false
+call|HamAutoExploreWork.Automation|Run|away|0
 # The ignore list: an item put on it from its menu in the bag stays on the floor, and is picked up again when taken off.
-call|HamAuto.Automation|Run|hooks
-call|HamAuto.Automation|Run|expect-have|casino_coin|1
-call|HamAuto.Automation|Run|bag|1
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|expect-have|casino_coin|1
+call|HamAutoExploreWork.Automation|Run|bag|1
 wait|30
-call|HamAuto.Automation|Run|item-menu|casino_coin
-call|HamAuto.Automation|Run|item-menu|casino_coin|탐험 중 줍지 않기
-call|HamAuto.Automation|Run|expect-ignored|casino_coin|1
-call|HamAuto.Automation|Run|bag|0
-call|HamAuto.Automation|Run|site|3|-2
-call|HamAuto.Automation|Run|drop|3|-2|casino_coin|2
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|item-menu|casino_coin
+call|HamAutoExploreWork.Automation|Run|item-menu|casino_coin|탐험 중 줍지 않기
+call|HamAutoExploreWork.Automation|Run|expect-ignored|casino_coin|1
+call|HamAutoExploreWork.Automation|Run|bag|0
+call|HamAutoExploreWork.Automation|Run|site|3|-2
+call|HamAutoExploreWork.Automation|Run|drop|3|-2|casino_coin|2
+call|HamAutoExploreWork.Automation|Run|explore
 wait|120
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
-call|HamAuto.Automation|Run|expect-things|0|0|1|1|casino_coin|1
-call|HamAuto.Automation|Run|config|Explore.Ignore|
-call|HamAuto.Automation|Run|expect-ignored|casino_coin|0
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|expect-things|0|0|1|1|casino_coin|1
+call|HamAutoExploreWork.Automation|Run|config|Explore.Ignore|
+call|HamAutoExploreWork.Automation|Run|expect-ignored|casino_coin|0
+call|HamAutoExploreWork.Automation|Run|explore
 wait|300
-call|HamAuto.Automation|Run|expect-things|0|0|1|1|casino_coin|0
+call|HamAutoExploreWork.Automation|Run|expect-things|0|0|1|1|casino_coin|0
 # Overweight at home: the character puts things away with the game's dump command and goes on.
-call|HamAuto.Automation|Run|burden|log
-call|HamAuto.Automation|Run|dump-chest|-2|2
-call|HamAuto.Automation|Run|site|4|3
-call|HamAuto.Automation|Run|drop|4|3|casino_coin|1
-call|HamAuto.Automation|Run|explore
+call|HamAutoExploreWork.Automation|Run|burden|log
+call|HamAutoExploreWork.Automation|Run|dump-chest|-2|2
+call|HamAutoExploreWork.Automation|Run|site|4|3
+call|HamAutoExploreWork.Automation|Run|drop|4|3|casino_coin|1
+call|HamAutoExploreWork.Automation|Run|explore
 wait|5
-call|HamAuto.Automation|Run|expect-said|짐 정리|recent
+call|HamAutoExploreWork.Automation|Run|expect-said|짐 정리|recent
 shot|05-putting-away
 wait|1500
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
-call|HamAuto.Automation|Run|expect-unloaded
-call|HamAuto.Automation|Run|expect-things|0|0|1|1|casino_coin|0
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAutoExploreWork.Automation|Run|expect-unloaded
+call|HamAutoExploreWork.Automation|Run|expect-things|0|0|1|1|casino_coin|0
 # No stairs on this map: the key says so.
-call|HamAuto.Automation|Run|stairs
+call|HamAutoExploreWork.Automation|Run|stairs
 wait|10
-call|HamAuto.Automation|Run|expect-status|계단
-call|HamAuto.Automation|Run|explore-mode
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect-status|계단
+call|HamAutoExploreWork.Automation|Run|explore-mode
+call|HamAutoExploreWork.Automation|Run|status

@@ -1,128 +1,128 @@
-# Ham Auto. Run with: UiShots.ps1 -Script scripts/qa/scenarios/ham-auto.txt -ExtraMod HamAuto -OnlyRepoMods
+# Ham Auto. Run with: UiShots.ps1 -Script scripts/qa/scenarios/ham-auto.txt -ExtraMod HamAutoExploreWork -OnlyRepoMods
 # Needs a save with an owned base. The test entry builds small wall sites next to the player.
 load
 wait|120
 zone|
 # Zone entry messages cover the left of the screen for a few seconds.
 wait|600
-call|HamAuto.Automation|Run|center
-call|HamAuto.Automation|Run|fit
-call|HamAuto.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|scripted
 # A short range keeps the jobs on the sites this scenario builds.
-call|HamAuto.Automation|Run|config|range|8
+call|HamAutoExploreWork.Automation|Run|config|range|8
 wait|30
-call|HamAuto.Automation|Run|hold|pickaxe
+call|HamAutoExploreWork.Automation|Run|hold|pickaxe
 # Without the hold key the game mines one wall and the mod stays out of it.
-call|HamAuto.Automation|Run|walls|2|-1|3|2|granite|0
-call|HamAuto.Automation|Run|mine|0|0|0
+call|HamAutoExploreWork.Automation|Run|walls|2|-1|3|2|granite|0
+call|HamAutoExploreWork.Automation|Run|mine|0|0|0
 wait|300
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect-walls|0|0|3|2|5
-call|HamAuto.Automation|Run|expect|idle last=none
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect-walls|0|0|3|2|5
+call|HamAutoExploreWork.Automation|Run|expect|idle last=none
 # With the hold key the job continues until the site is gone.
-call|HamAuto.Automation|Run|mine|0|1|1
+call|HamAutoExploreWork.Automation|Run|mine|0|1|1
 wait|20
-call|HamAuto.Automation|Run|expect|running
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect|running
+call|HamAutoExploreWork.Automation|Run|status
 shot|01-running
 wait|1200
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect-walls|0|0|3|2|0
-call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect-walls|0|0|3|2|0
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|status
 shot|02-finished
 # Protection: a job that starts on natural walls leaves the walls the player built. The built row touches the natural one.
-call|HamAuto.Automation|Run|walls|2|3|3|1|granite|0
-call|HamAuto.Automation|Run|mine|0|0|1
-call|HamAuto.Automation|Run|walls|2|4|3|1|granite|1
+call|HamAutoExploreWork.Automation|Run|walls|2|3|3|1|granite|0
+call|HamAutoExploreWork.Automation|Run|mine|0|0|1
+call|HamAutoExploreWork.Automation|Run|walls|2|4|3|1|granite|1
 wait|900
-call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
-call|HamAuto.Automation|Run|expect-walls|0|0|3|1|3
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-walls|0|0|3|1|3
 # Starting on a built wall works on the built ones.
-call|HamAuto.Automation|Run|mine|0|0|1
+call|HamAutoExploreWork.Automation|Run|mine|0|0|1
 wait|20
 # A stop request ends the job: at once while walking, or after the wall in progress.
-call|HamAuto.Automation|Run|stop
+call|HamAutoExploreWork.Automation|Run|stop
 wait|300
-call|HamAuto.Automation|Run|expect|last=직접 멈췄다
-call|HamAuto.Automation|Run|count-walls|0|0|3|1
+call|HamAutoExploreWork.Automation|Run|expect|last=직접 멈췄다
+call|HamAutoExploreWork.Automation|Run|count-walls|0|0|3|1
 # Low stamina stops the job after one wall of a fresh site.
-call|HamAuto.Automation|Run|walls|-4|0|1|3|granite|0
+call|HamAutoExploreWork.Automation|Run|walls|-4|0|1|3|granite|0
 set-pc|stamina|2
-call|HamAuto.Automation|Run|mine|0|1|1
+call|HamAutoExploreWork.Automation|Run|mine|0|1|1
 wait|400
-call|HamAuto.Automation|Run|expect|last=스태미나가 부족하다
-call|HamAuto.Automation|Run|expect-status|1회
-call|HamAuto.Automation|Run|expect-walls|0|0|1|3|2
+call|HamAutoExploreWork.Automation|Run|expect|last=스태미나가 부족하다
+call|HamAutoExploreWork.Automation|Run|expect-status|1회
+call|HamAutoExploreWork.Automation|Run|expect-walls|0|0|1|3|2
 shot|03-stopped
 # Harvesting continues along a row of the same plant. The short range keeps the job away from the wild weeds of the map.
-call|HamAuto.Automation|Run|fit
-call|HamAuto.Automation|Run|scripted
-call|HamAuto.Automation|Run|config|range|4
-call|HamAuto.Automation|Run|plants|2|-2|4
-call|HamAuto.Automation|Run|harvest|0|1
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|scripted
+call|HamAutoExploreWork.Automation|Run|config|range|4
+call|HamAutoExploreWork.Automation|Run|plants|2|-2|4
+call|HamAutoExploreWork.Automation|Run|harvest|0|1
 wait|20
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|status
 wait|900
-call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
-call|HamAuto.Automation|Run|expect-plants|4|0
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-plants|4|0
+call|HamAutoExploreWork.Automation|Run|status
 shot|04-summary-on-gauge
 
 # Similar targets: a repeat that starts on one tree continues with the trees of another species.
-call|HamAuto.Automation|Run|center
-call|HamAuto.Automation|Run|fit
-call|HamAuto.Automation|Run|hold|axe
-call|HamAuto.Automation|Run|trees|2|2|4
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|axe
+call|HamAutoExploreWork.Automation|Run|trees|2|2|4
 # Before the click, the cue beside the pointer counts the trees the repeat would take, and their tiles are marked.
-call|HamAuto.Automation|Run|aim|0
+call|HamAutoExploreWork.Automation|Run|aim|0
 wait|10
-call|HamAuto.Automation|Run|expect-status|대상
+call|HamAutoExploreWork.Automation|Run|expect-status|대상
 shot|05-armed-cue-at-pointer
-call|HamAuto.Automation|Run|aim|off
-call|HamAuto.Automation|Run|harvest|0|1
+call|HamAutoExploreWork.Automation|Run|aim|off
+call|HamAutoExploreWork.Automation|Run|harvest|0|1
 wait|20
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|status
 wait|2400
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect-objs|4|0
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect-objs|4|0
 # With similar targets off only the species of the first tree is worked on.
-call|HamAuto.Automation|Run|config|Repeat.SimilarTargets|false
-call|HamAuto.Automation|Run|fit
-call|HamAuto.Automation|Run|trees|2|2|4
-call|HamAuto.Automation|Run|harvest|0|1
+call|HamAutoExploreWork.Automation|Run|config|Repeat.SimilarTargets|false
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|trees|2|2|4
+call|HamAutoExploreWork.Automation|Run|harvest|0|1
 wait|2400
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect-objs|4|2
-call|HamAuto.Automation|Run|config|Repeat.SimilarTargets|true
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect-objs|4|2
+call|HamAutoExploreWork.Automation|Run|config|Repeat.SimilarTargets|true
 # An enemy that comes at the character is fought, and the work goes on afterwards.
-call|HamAuto.Automation|Run|center
-call|HamAuto.Automation|Run|fit
-call|HamAuto.Automation|Run|hold|pickaxe
-call|HamAuto.Automation|Run|walls|2|-1|3|2|granite|0
-call|HamAuto.Automation|Run|hostile|-2|1|putty|aggro
-call|HamAuto.Automation|Run|mine|0|1|1
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|pickaxe
+call|HamAutoExploreWork.Automation|Run|walls|2|-1|3|2|granite|0
+call|HamAutoExploreWork.Automation|Run|hostile|-2|1|putty|aggro
+call|HamAutoExploreWork.Automation|Run|mine|0|1|1
 wait|40
-call|HamAuto.Automation|Run|status
+call|HamAutoExploreWork.Automation|Run|status
 wait|2400
-call|HamAuto.Automation|Run|state
-call|HamAuto.Automation|Run|expect-fights|1
-call|HamAuto.Automation|Run|expect-living|putty|0
-call|HamAuto.Automation|Run|expect-walls|0|0|3|2|0
-call|HamAuto.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|state
+call|HamAutoExploreWork.Automation|Run|expect-fights|1
+call|HamAutoExploreWork.Automation|Run|expect-living|putty|0
+call|HamAutoExploreWork.Automation|Run|expect-walls|0|0|3|2|0
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
 # With fighting back off the same enemy stops the work.
-call|HamAuto.Automation|Run|config|Safety.FightBack|false
-call|HamAuto.Automation|Run|center
-call|HamAuto.Automation|Run|fit
-call|HamAuto.Automation|Run|walls|2|-1|3|2|granite|0
-call|HamAuto.Automation|Run|hostile|-2|1|putty|aggro
-call|HamAuto.Automation|Run|mine|0|1|1
+call|HamAutoExploreWork.Automation|Run|config|Safety.FightBack|false
+call|HamAutoExploreWork.Automation|Run|center
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|walls|2|-1|3|2|granite|0
+call|HamAutoExploreWork.Automation|Run|hostile|-2|1|putty|aggro
+call|HamAutoExploreWork.Automation|Run|mine|0|1|1
 wait|120
-call|HamAuto.Automation|Run|summary
-call|HamAuto.Automation|Run|expect|last=적이 나타났다
-call|HamAuto.Automation|Run|config|Safety.FightBack|true
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|expect|last=적이 나타났다
+call|HamAutoExploreWork.Automation|Run|config|Safety.FightBack|true
 # The settings are in the window every Ham mod shares. Its entry is in the game's Esc menu under Ham, beside Elin Kit.
-call|HamAuto.Automation|Run|hooks
-call|HamAuto.Automation|Run|system-menu
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|system-menu
 wait|30
 shot|06-settings-in-esc-menu

@@ -111,13 +111,13 @@ The harness always drives Elin Kit. `UiShots.ps1 -ExtraMod <Name>` also copies a
 
 ```powershell
 pwsh scripts/Build.ps1
-pwsh scripts/Build.ps1 -Mod HamSmartAbilities
-pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-crafting.txt -ExtraMod HamSmartAbilities -Keep
+pwsh scripts/Build.ps1 -Mod HamSmartCrafting
+pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-crafting.txt -ExtraMod HamSmartCrafting -Keep
 ```
 
 A scenario reaches the other mod through `call`. The mod exposes one public test entry, `public static string Run(string step)`, which runs the same handlers as the player's clicks. The text after `=>` in `ui.log` is its answer, and an answer that starts with `ERROR` fails the run.
 
-Ham Smart Crafting steps, each written as `call|HamSmartAbilities.Automation|Run|<step>`:
+Ham Smart Crafting steps, each written as `call|HamSmartCrafting.Automation|Run|<step>`:
 
 | Step | Effect |
 |---|---|
@@ -158,7 +158,7 @@ Ham Smart Training steps, each written as `call|HamSmartTraining.Automation|Run|
 
 | Scenario | Coverage |
 |---|---|
-| `smart-crafting.txt` | Run with `-ExtraMod HamSmartAbilities`. The hot bar ability around a save, opening through the ability, the sidebar, favorites added and removed, one station, the order toggle, the stamina warning and safe quantity, a craft at a station three tiles away, a search without a result and the next opening, the confirmation for a lethal batch, a walled-in station and a craft refused for its stale recipe, the ingredient jump and back, search, the processing window with its stop at zero stamina and no first round at zero, and English labels |
+| `smart-crafting.txt` | Run with `-ExtraMod HamSmartCrafting`. The hot bar ability around a save, opening through the ability, the sidebar, favorites added and removed, one station, the order toggle, the stamina warning and safe quantity, a craft at a station three tiles away, a search without a result and the next opening, the confirmation for a lethal batch, a walled-in station and a craft refused for its stale recipe, the ingredient jump and back, search, the processing window with its stop at zero stamina and no first round at zero, and English labels |
 | `smart-training.txt` | Run with `-ExtraMod HamSmartTraining`. The ability and its icon, the towns of the trainer table, the hot bar ability around a save, a trainer without a contract with its town and faded skills, a guild trainer for members only, the contract rule switched off and a paid lesson, the trainer on the map with the walk button, the contract conversation refused for want of orens and paid in platinum coins, a lesson from the contracted trainer, the choice gone from the conversation, and English labels |
 
 The scenarios need a save with an owned base, because abilities do not work on the world map. Crafting and processing advance in `smart-crafting.txt` without `capture|1`. `smart-training.txt` also enters Mysilia for its weapon trainer.
@@ -166,12 +166,12 @@ The scenarios need a save with an owned base, because abilities do not work on t
 Ham Ability Window+ is tested with Ham Smart Crafting beside it, which supplies a mod ability for the source tag. Pass both names through `pwsh -Command`, so that the comma reaches the script as a list:
 
 ```powershell
-pwsh scripts/Build.ps1 -Mod HamSmartAbilities
-pwsh scripts/Build.ps1 -Mod HamImproveAbilityWindow
-pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ability-window.txt -ExtraMod HamImproveAbilityWindow,HamSmartAbilities -Keep"
+pwsh scripts/Build.ps1 -Mod HamSmartCrafting
+pwsh scripts/Build.ps1 -Mod HamAbilityWindow
+pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ability-window.txt -ExtraMod HamAbilityWindow,HamSmartCrafting -Keep"
 ```
 
-Its steps, each written as `call|HamImproveAbilityWindow.Automation|Run|<step>`. The first group works with the window closed; the second needs it open.
+Its steps, each written as `call|HamAbilityWindow.Automation|Run|<step>`. The first group works with the window closed; the second needs it open.
 
 | Step | Effect |
 |---|---|
@@ -206,7 +206,7 @@ The scenario needs a save with an owned base, an axe on hot bar slot 1 and a hot
 - Posted key messages (`key|vk`) reach the isolated player only while its window has focus, which it does not have. Drive keys through the mod's own handlers (`toggle`, `press`, `back`) and check the physical keys in a live game.
 - `close-layer` closes the game's UI root when no window is open, and every later frame then throws in `UI.OnUpdate`. Confirm a window is open first, for example with `expect-layer`.
 
-Ham Auto steps, each written as `call|HamAuto.Automation|Run|<step>`:
+Ham Auto steps, each written as `call|HamAutoExploreWork.Automation|Run|<step>`:
 
 | Step | Effect |
 |---|---|
@@ -251,7 +251,7 @@ Ham Auto steps, each written as `call|HamAuto.Automation|Run|<step>`:
 | `ui-dump` | Log where the game draws its act hints at the pointer and its progress gauge, with fonts and sizes. The cues of the mod are laid out from these, so compare after a game update. |
 | `summary`, `expect-summary\|text` | Log the line the last job left when it stopped, or fail unless it contains the text. The character says that line in its speech bubble. |
 
-Steps of the settings window, written as `call|HamAuto.Automation|Run|options|<step>`:
+Steps of the settings window, written as `call|HamAutoExploreWork.Automation|Run|options|<step>`:
 
 | Step | Effect |
 |---|---|
@@ -267,7 +267,7 @@ Steps of the settings window, written as `call|HamAuto.Automation|Run|options|<s
 
 A label is the row's text in the game's language or its beginning. When two rows of a page share a label, put the kind before it: `press|key:어빌리티 창 열기` or `press|button:어빌리티 창 열기` (`toggle`, `slider`, `choice`, `key`, `button`, `note`).
 
-Run the scenarios with `-ExtraMod HamAuto -OnlyRepoMods`. `-Speed 2` runs the game at its double speed and shortens a run; leave it out for a scenario that fails only then.
+Run the scenarios with `-ExtraMod HamAutoExploreWork -OnlyRepoMods`. `-Speed 2` runs the game at its double speed and shortens a run; leave it out for a scenario that fails only then.
 
 | Scenario | Coverage |
 |---|---|
@@ -277,8 +277,8 @@ Run the scenarios with `-ExtraMod HamAuto -OnlyRepoMods`. `-Speed 2` runs the ga
 | `ham-auto-labor.txt` | Fishing watched without a word, eating when hungry and casting again, the stop at the stamina line with the fishing job and with the plain watch, fishing that ends by itself, shearing round three animals and brushing round the player's own |
 | `ham-auto-keys.txt` | The **Keys** page of the settings window, the key dialog with its two buttons, a combination with Shift, Cancel keeping the key, a held key taking a modifier, and a plain key |
 | `ham-auto-speech.txt` | The speech bubbles with their colors: the mode key, the pickup key, the mode key pressed three times leaving one bubble, an explore job starting and ending, a repeat starting and its fight, the stop at low stamina, the stairs key without stairs, and the colors without the balloon |
-| `ham-options.txt` | The settings window with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods`. The entry in the Esc menu, the tree, switches, sliders, the reset question, a choice, the keys and the key dialog, the pages of the other mods, a folded mod, a button that opens another window, the window opening again on the page it showed last, and Elin Kit's page with its shortcut chosen in the game's key dialog and the button that opens the kit. The `hit` step runs on every page |
-| `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamSmartTraining,HamImproveAbilityWindow -OnlyRepoMods`. One entry for the settings window however many mods ask for it, the key of the ability window changed on its page, the ability window opened from the menu, and Elin Kit opened from the menu. Run it without `-Speed 2`: at double speed the key dialog of the ability window got none of the key messages of the `key` step in two runs of two, and every step after a key dialog failed |
+| `ham-options.txt` | The settings window with every mod in it: run with `-ExtraMod HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods`. The entry in the Esc menu, the tree, switches, sliders, the reset question, a choice, the keys and the key dialog, the pages of the other mods, a folded mod, a button that opens another window, the window opening again on the page it showed last, and Elin Kit's page with its shortcut chosen in the game's key dialog and the button that opens the kit. The `hit` step runs on every page |
+| `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods`. One entry for the settings window however many mods ask for it, the key of the ability window changed on its page, the ability window opened from the menu, and Elin Kit opened from the menu. Run it without `-Speed 2`: at double speed the key dialog of the ability window got none of the key messages of the `key` step in two runs of two, and every step after a key dialog failed |
 
 ## Run only the mods of this repository
 
@@ -292,7 +292,7 @@ A save that used the disabled mods shows the game's missing-mod warning on load.
 
 ```powershell
 pwsh scripts/Build.ps1
-pwsh scripts/Build.ps1 -Mod HamAuto
+pwsh scripts/Build.ps1 -Mod HamAutoExploreWork
 pwsh scripts/qa/Play.ps1
 ```
 
