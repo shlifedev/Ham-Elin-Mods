@@ -268,14 +268,13 @@ function ConvertTo-ReportBody($config, [string]$name, $rows, [string[]]$foreign,
     $out.Add('| | 언어 | 제목 | 설명 |')
     $out.Add('|:-:|---|---|---|')
     foreach ($row in $rows) {
+        # No links to the sections below: GitHub gives the headings of an issue no anchors, and its page
+        # scrolls back to the top after the browser follows a link to an anchor written here.
         $heading = "$($languages[$row.Language].Name) ($($row.Language))"
-        # GitHub's link to a heading: its text in lower case without punctuation, with a hyphen for a space.
-        # Letters of any script stay.
-        $anchor = ($heading.ToLowerInvariant() -replace '[^\p{L}\p{N} -]', '') -replace ' ', '-'
         $out.Add($(switch ($row.State) {
             'same' { "| ✅ | $heading | 같음 | 같음 |" }
-            'notset' { "| ❌ | [$heading](#$anchor) | 없음 | 없음 |" }
-            default { "| ❌ | [$heading](#$anchor) | $(if ($row.SameTitle) { '같음' } else { '**다름**' }) | $(if ($row.SameText) { '같음' } else { '**다름**' }) |" }
+            'notset' { "| ❌ | **$heading** | 없음 | 없음 |" }
+            default { "| ❌ | **$heading** | $(if ($row.SameTitle) { '같음' } else { '**다름**' }) | $(if ($row.SameText) { '같음' } else { '**다름**' }) |" }
         }))
     }
     if ($check -ge 50) {
