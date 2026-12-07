@@ -1,6 +1,9 @@
 {
   "about": "Named game members used by Harmony patches and reflection. Update this manifest when a target changes. scripts/ApiCheck.ps1 verifies member names, named patch parameters (params), and single-overload lookups (unique). Prefab and child names the mod reads are listed in AGENTS.md.",
   "entries": [
-    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Plugin.cs SystemMenu", "why": "Add the entry that opens the ability window, and the entry of the shared settings window, to Ham in the game's Esc menu" }
+    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Plugin.cs SystemMenu", "why": "Add the entry that opens the ability window, the entry of the shared settings window and the entry of the guide to Ham in the game's Esc menu" },
+    { "assembly": "UnityEngine.TextCoreFontEngineModule", "type": "UnityEngine.TextCore.LowLevel.FontEngine", "member": "LoadFontFace", "kind": "method", "usedIn": "shared/HamMarkdown/HamWebFonts.cs HamWebFonts.BeforeLoadFontFace", "why": "Load the file of a system font when TextMeshPro asks for the face of its placeholder Font in the guide window" },
+    { "assembly": "Unity.TextMeshPro", "type": "TMPro.ShaderUtilities", "member": "k_ShaderRef_MobileSDF", "kind": "field", "usedIn": "shared/HamMarkdown/HamWebFonts.cs HamWebFonts.Shaders", "why": "Give new font assets of the guide window the desktop SDF shader when the mobile one is not in the build" },
+    { "assembly": "Unity.TextMeshPro", "type": "TMPro.TMP_SpriteAsset", "member": "m_Version", "kind": "field", "usedIn": "shared/HamMarkdown/HamInlineIcons.cs HamInlineIcons.Make", "why": "Mark a sprite asset of a game icon in the guide made at run time as current, or TextMeshPro rebuilds it from its empty legacy list" }
   ]
 }

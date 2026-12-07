@@ -87,6 +87,10 @@ While you type in the search box, the keys go into the box. Press **Enter** or *
 
 **Enter**, the arrow keys, the number keys, **F**, **Page Up** and **Page Down** answer when you press them alone. With **Shift**, **Ctrl** or **Alt** held they do nothing, so **Alt+Enter** does not use an ability.
 
+## Guide
+
+Press **Esc**, open **Ham** and choose **Ham Guide**. A short page explains the window, with a clip of it at work. It shows the game's language: English, Korean, Japanese, Simplified or Traditional Chinese, and English for the other languages. The menu at the top right of the window picks another language for the guides of every Ham mod. When another Ham mod you have brings a guide too, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.
+
 ## Settings
 
 Press **Esc** and open **Ham**, a submenu that Ham mods share. **Open the ability window** opens the window without the key. The first entry of **Ham** opens the settings window of the Ham mods, which looks like the game's own settings: choose **Ability Window+** on the left, click the button beside **Open the ability window** under **Key** and press the new key, alone or with Shift, Ctrl or Alt held. The dialog has a button that clears the key and one that cancels. The button under the window puts the key back to **K**.

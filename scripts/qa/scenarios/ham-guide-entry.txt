@@ -15,9 +15,16 @@ shot|01-ham-menu
 call|HamAutoExploreWork.Automation|Run|menu-click|Ham 가이드
 wait|40
 call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=HamGuideWindow
-call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home cards=2 pictures=1
-call|HamAutoExploreWork.Automation|Run|guide|expect|seen=[HamAuto,HamGuide]
+# The copy of the first mod that reached the menu drew this window, with the New badges. Which one that is
+# follows the load order, so the steps below ask Ham Auto's copy, which shows the same home.
 shot|02-home
+call|HamAutoExploreWork.Automation|Run|guide|seen
+close-layer
+wait|20
+call|HamAutoExploreWork.Automation|Run|guide|open
+wait|40
+call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home cards=6 pictures=5
+call|HamAutoExploreWork.Automation|Run|guide|expect|seen=[ElinKit,HamAuto,HamGuide,HamImproveAbilityWindow,HamSmartAbilities,HamSmartTraining]
 # A page link of a card opens that page, and the breadcrumb starts with the home.
 call|HamAutoExploreWork.Automation|Run|guide|book|HamAuto|area
 wait|30
@@ -33,7 +40,7 @@ wait|20
 call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home
 call|HamAutoExploreWork.Automation|Run|guide|lang|JP
 wait|20
-call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home cards=2 pictures=1 lang=JP
+call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home cards=6 pictures=5 lang=JP
 shot|05-home-jp
 call|HamAutoExploreWork.Automation|Run|guide|lang|game
 close-layer

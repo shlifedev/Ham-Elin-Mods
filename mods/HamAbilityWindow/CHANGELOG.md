@@ -4,6 +4,9 @@ Player-facing changes to Ham Ability Window+, newest first, in one section per `
 
 ## 1.0
 
+### Guide
+- A short guide in the game shows how to open the window, look up and use an ability and put it on the hot bar, with a clip of it at work. Press **Esc**, open **Ham** and choose **Ham Guide**. It follows the game's language in English, Korean, Japanese and Chinese, and the menu at its top right picks another. With the guides of other Ham mods, it shows them all as cards.
+
 ### Settings
 - The key is changed in the settings window of the Ham mods, which looks like the game's settings. Press **Esc**, open **Ham** and choose its first entry, then **Ability Window+** on the left. **Open the ability window** stands in **Ham** itself now, and the submenu **Ham > Ability Window+** is gone.
 

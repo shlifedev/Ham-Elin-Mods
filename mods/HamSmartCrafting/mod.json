@@ -6,7 +6,8 @@
   "resourcePrefix": "HamSmartCrafting",
   "packageFolder": "HamSmartAbilities",
   "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
+  "packageFolders": ["Guide"],
   "workshopItemId": "3851607576",
   "formerNames": ["HamSmartAbilities"],
-  "shared": ["HamMenu", "HamCore", "HamOptions", "HamAbility"]
+  "shared": ["HamMenu", "HamCore", "HamOptions", "HamAbility", "HamMarkdown"]
 }

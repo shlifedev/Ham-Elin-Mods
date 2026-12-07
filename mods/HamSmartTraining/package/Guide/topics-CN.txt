@@ -1,0 +1,3 @@
+$智能训练
+start,开始使用
+contract,签约

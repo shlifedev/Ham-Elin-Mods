@@ -450,10 +450,11 @@ namespace HamSmartCrafting {
                 .Toggle(() => SmartText.T("스태미나가 바닥나기 전에 가공 멈추기"), plugin.StopBeforeExhaustion);
         }
 
-        // The menu the game opens with Esc gets the entry that opens the settings window, under Ham.
+        // The menu the game opens with Esc gets the entries that open the settings window and the guide, under Ham.
         static void AfterCreateMenu(string menuName, UIContextMenu __result) {
             if (menuName != HamShared.HamMenu.SystemMenu || !__result || !Plugin.Instance) return;
             Plugin.Guard("system menu", () => HamShared.HamOptions.Door(__result));
+            Plugin.Guard("guide entry", () => Guide.Door(__result));
         }
 
         static void AfterRefreshProduct(LayerCraft __instance) {

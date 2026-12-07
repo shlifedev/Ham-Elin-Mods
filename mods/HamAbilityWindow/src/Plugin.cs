@@ -9,9 +9,10 @@ using UnityEngine;
 namespace HamAbilityWindow {
     // Entry point. Opens the ability window with a key (K by default) and records which element rows
     // the game had before any mod added its own, so the window can name the mod behind an ability.
-    // The mod adds a game window (AbilityWindow) and reads game state. Its one Harmony patch puts
-    // an entry that opens the window in the game's Esc menu, under Ham. The key is changed in the
-    // settings window the Ham mods share.
+    // The mod adds a game window (AbilityWindow) and reads game state. Its one Harmony patch of the
+    // game puts an entry that opens the window in the game's Esc menu, under Ham, beside the entries
+    // of the settings window and of the guide; the guide window (shared/HamMarkdown) adds a font hook
+    // of its own. The key is changed in the settings window the Ham mods share.
     [BepInPlugin(Id, "Ham Ability Window+", BuildInfo.ModVersion)]
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.improveabilitywindow";
@@ -41,6 +42,11 @@ namespace HamAbilityWindow {
             harmony = new Harmony(Id);
             Hook(typeof(UIContextMenuManager), "Create", postfix: nameof(SystemMenu));
             Guard("settings page", RegisterOptions);
+            // The guide window: its font hook, and the pages beside the DLL.
+            Guard("guide", () => {
+                HamMarkdown.Patch(harmony);
+                Guide.Init();
+            });
             HamMod.Ready("key=" + ToggleKey.Value);
         }
 
@@ -73,11 +79,13 @@ namespace HamAbilityWindow {
         }
 
         // Harmony postfix on UIContextMenuManager.Create: the menu the game opens with Esc gets,
-        // under Ham, the entry of the settings window and one that opens the ability window.
+        // under Ham, the entry of the settings window, the entry of the guide and one that opens
+        // the ability window.
         static void SystemMenu(string menuName, UIContextMenu __result) {
             if (menuName != HamMenu.SystemMenu || !__result || !Instance) return;
             Guard("system menu", () => {
                 HamOptions.Door(__result);
+                Guide.Door(__result);
                 var ham = HamMenu.In(__result);
                 // The window opens on the next frame: it refuses to open while a menu is still up.
                 ham.AddButton(Tr.T("어빌리티 창 열기"), () => {

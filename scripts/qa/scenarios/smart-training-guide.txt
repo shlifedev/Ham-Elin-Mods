@@ -1,0 +1,53 @@
+# The guide of Ham Smart Training: each page in Korean and in English with its clip and no missing
+# picture, and the Ham Guide entry in the Esc menu.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-training-guide.txt -ExtraMod HamSmartTraining -OnlyRepoMods -Keep -Speed 2
+load
+language|KR
+wait|60
+call|HamSmartTraining.Automation|Run|guide|hooks
+call|HamSmartTraining.Automation|Run|guide|lang|game
+call|HamSmartTraining.Automation|Run|guide|open|start
+wait|40
+call|HamSmartTraining.Automation|Run|guide|book|HamSmartTraining|start
+wait|40
+call|HamSmartTraining.Automation|Run|guide|expect|page=start lang=KR file=start-KR.md
+call|HamSmartTraining.Automation|Run|guide|expect|missing-pictures=0
+# The clip plays a little before the shot, past the window that fades in at its start.
+wait|200
+call|HamSmartTraining.Automation|Run|guide|clips
+shot|guide-start-KR
+call|HamSmartTraining.Automation|Run|guide|book|HamSmartTraining|contract
+wait|40
+call|HamSmartTraining.Automation|Run|guide|expect|page=contract lang=KR file=contract-KR.md
+call|HamSmartTraining.Automation|Run|guide|expect|missing-pictures=0
+# The clip plays a little before the shot, past the window that fades in at its start.
+wait|200
+call|HamSmartTraining.Automation|Run|guide|clips
+shot|guide-contract-KR
+call|HamSmartTraining.Automation|Run|guide|close
+language|EN
+wait|30
+call|HamSmartTraining.Automation|Run|guide|open|start
+wait|40
+call|HamSmartTraining.Automation|Run|guide|book|HamSmartTraining|start
+wait|40
+call|HamSmartTraining.Automation|Run|guide|expect|page=start lang=EN file=start.md
+call|HamSmartTraining.Automation|Run|guide|expect|missing-pictures=0
+# The clip plays a little before the shot, past the window that fades in at its start.
+wait|200
+call|HamSmartTraining.Automation|Run|guide|clips
+shot|guide-start-EN
+call|HamSmartTraining.Automation|Run|guide|book|HamSmartTraining|contract
+wait|40
+call|HamSmartTraining.Automation|Run|guide|expect|page=contract lang=EN file=contract.md
+call|HamSmartTraining.Automation|Run|guide|expect|missing-pictures=0
+# The clip plays a little before the shot, past the window that fades in at its start.
+wait|200
+call|HamSmartTraining.Automation|Run|guide|clips
+shot|guide-contract-EN
+call|HamSmartTraining.Automation|Run|guide|close
+# One Ham Guide entry under Ham, after the entry of the settings window.
+system-menu
+wait|30
+call|HamSmartTraining.Automation|Run|guide|doors
+shot|ham-menu

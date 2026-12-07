@@ -26,6 +26,7 @@ Learn and train your skills from one window, wherever you are. The **Smart Train
 
 **How to open**: use Smart Training, next to Quick Craft in the ability list. You can put it on your hot bar too \
 **Settings**: Esc menu → Ham → the first entry → Smart Training. You can switch the contract off there \
+**Guide**: Esc menu → Ham → Ham Guide. The menu at its top left lists the guides of your other Ham mods \
 **Removing**: remove it at any time. Your saves and what you learned stay \
 **Languages**: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language) \
 **Tested with**: Elin EA 23.362 Patch 1

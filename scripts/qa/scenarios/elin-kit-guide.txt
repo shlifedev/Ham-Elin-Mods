@@ -1,0 +1,72 @@
+# The Elin Kit guide: the Ham Guide entry the kit adds under Ham in the Esc menu, and each page of the
+# guide with its clip in Korean and English, and the first page in Japanese and both Chinese scripts.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/elin-kit-guide.txt -OnlyRepoMods -Keep -Speed 2
+load
+language|KR
+wait|40
+guide|hooks
+guide|lang|game
+system-menu
+wait|30
+guide|doors
+open-ham-menu
+wait|20
+shot|00-ham-menu
+click-kit-entry
+wait|20
+close
+wait|10
+guide|open|start
+wait|80
+guide|expect|book=ElinKit page=start lang=KR file=start-KR.md
+guide|expect|missing-pictures=0
+guide|clips
+shot|01-kr-start
+guide|scroll|1
+wait|20
+shot|02-kr-start-end
+guide|book|ElinKit|save
+wait|80
+guide|expect|book=ElinKit page=save lang=KR file=save-KR.md
+guide|expect|missing-pictures=0
+guide|clips
+shot|03-kr-save
+guide|scroll|1
+wait|20
+shot|04-kr-save-end
+guide|close
+language|EN
+wait|40
+guide|open|start
+wait|80
+guide|expect|book=ElinKit page=start lang=EN file=start.md
+guide|expect|missing-pictures=0
+guide|clips
+shot|05-en-start
+guide|scroll|1
+wait|20
+shot|06-en-start-end
+guide|book|ElinKit|save
+wait|80
+guide|expect|book=ElinKit page=save lang=EN file=save.md
+guide|expect|missing-pictures=0
+guide|clips
+shot|07-en-save
+guide|scroll|1
+wait|20
+shot|08-en-save-end
+guide|book|ElinKit|start
+guide|lang|JP
+wait|40
+guide|expect|page=start lang=JP file=start-JP.md
+shot|09-jp-start
+guide|lang|CN
+wait|40
+guide|expect|page=start lang=CN file=start-CN.md
+shot|10-cn-start
+guide|lang|ZHTW
+wait|40
+guide|expect|page=start lang=ZHTW file=start-ZHTW.md
+shot|11-zhtw-start
+guide|lang|game
+guide|close

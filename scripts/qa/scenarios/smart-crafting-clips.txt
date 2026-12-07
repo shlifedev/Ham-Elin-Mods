@@ -1,0 +1,65 @@
+# Records the clips of the Ham Smart Crafting guide pages: the Smart Craft window, and the stamina warning.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-crafting-clips.txt -ExtraMod HamSmartCrafting -OnlyRepoMods -Keep
+# The first record step takes the part of the 2560x1440 screen that holds the crafting window, the second
+# the lower part of its product panel, at 12 frames a second.
+# The player runs at about 100 frames a second, which the waits count.
+# Encode each recording into the guide with scripts/qa/Clip.ps1, the window scaled to the width of a guide page:
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name smart-craft -Out mods/HamSmartCrafting/package/Guide/clips/smart-craft.webm -Width 960
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name stamina -Out mods/HamSmartCrafting/package/Guide/clips/stamina.webm
+# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
+# speed (no -Speed), so the clips play at the game's pace. Needs a save with an owned base.
+load
+language|EN
+wait|60
+zone|
+# Zone entry messages cover the left of the screen for a few seconds.
+wait|600
+place|workbench|3|0
+give|log|30
+give|grass|30
+call|HamSmartCrafting.Automation|Run|favorites|
+call|HamSmartCrafting.Automation|Run|hooks
+call|HamSmartCrafting.Automation|Run|have|log
+wait|300
+call|HamSmartCrafting.Automation|Run|have|log
+# The ability opens the window with every station of the map; a station row, its star, a recipe at
+# that station a few tiles away, and a category.
+record|smart-craft|12|470|362|1452|750
+wait|90
+call|HamSmartCrafting.Automation|Run|use-ability
+wait|170
+call|HamSmartCrafting.Automation|Run|node|st:workbench
+wait|130
+call|HamSmartCrafting.Automation|Run|star|st:workbench
+call|HamSmartCrafting.Automation|Run|state
+wait|130
+call|HamSmartCrafting.Automation|Run|select|door_grass
+wait|130
+call|HamSmartCrafting.Automation|Run|node|cat:meal
+wait|150
+record-stop
+call|HamSmartCrafting.Automation|Run|tree
+call|HamSmartCrafting.Automation|Run|have|log
+call|HamSmartCrafting.Automation|Run|favorites|
+close-layer
+wait|30
+# The stamina warning: a larger quantity warns of HP loss, then of death, and Safe sets a safe quantity.
+call|HamSmartCrafting.Automation|Run|open
+wait|30
+call|HamSmartCrafting.Automation|Run|node|st:workbench
+call|HamSmartCrafting.Automation|Run|select|door_grass
+set-pc|stamina|7
+call|HamSmartCrafting.Automation|Run|count|1
+wait|30
+record|stamina|12|1352|690|544|372
+wait|110
+call|HamSmartCrafting.Automation|Run|count|2
+wait|90
+call|HamSmartCrafting.Automation|Run|count|4
+wait|160
+call|HamSmartCrafting.Automation|Run|count|7
+wait|170
+call|HamSmartCrafting.Automation|Run|safe
+wait|170
+record-stop
+call|HamSmartCrafting.Automation|Run|state

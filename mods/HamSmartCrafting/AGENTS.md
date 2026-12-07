@@ -18,6 +18,8 @@ Smart Training began here and is a mod of its own now, `mods/HamSmartTraining/`:
 | `src/Ui.cs` | Small uGUI builders that borrow the game's font and sprites |
 | `src/SmartText.cs` | The mod's name for the translation lookup (`HamText` in `shared/HamCore`); catalogs in `src/i18n/` |
 | `src/Automation.cs` | Test entry for the QA harness |
+| `src/Guide.cs` | The player guide: the book of `package/Guide`, its words in the language the guide shows, and the **Ham Guide** entry in the Esc menu |
+| `shared/HamMarkdown/` | The guide window, shared with the other Ham mods that have a guide |
 
 The row of the ability, the pixels of the game's icons, the grant and the care for hot bar slots in save files come from `shared/HamAbility`, which Ham Smart Training uses too.
 
@@ -37,7 +39,7 @@ The user approved these. Keep them unless the user asks for a change.
 ## Game integration
 
 - Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the mod start. Wrap callbacks from the game in `Plugin.Guard`. Both forward to `shared/HamCore`, as `Plugin.Warn` and `Plugin.Note` do.
-- The mod's switches stand in the settings window the Ham mods share, on the one page of **Smart Crafting** (`Hooks.RegisterOptions`, with `shared/HamOptions`). `Hooks.AfterCreateMenu` only calls `HamOptions.Door`, which adds the entry of that window to Ham in the game's Esc menu. A new setting the player should reach goes on that page, as the root `AGENTS.md` says; `ham-options.txt` checks the page with every Ham mod loaded.
+- The mod's switches stand in the settings window the Ham mods share, on the one page of **Smart Crafting** (`Hooks.RegisterOptions`, with `shared/HamOptions`). `Hooks.AfterCreateMenu` only calls `HamOptions.Door`, which adds the entry of that window to Ham in the game's Esc menu, and `Guide.Door` for the guide (see Guide). A new setting the player should reach goes on that page, as the root `AGENTS.md` says; `ham-options.txt` checks the page with every Ham mod loaded.
 - The stamina forecast mirrors `StatsStamina.Mod` and `AI_UseCrafter`. Compare both after a game update. The check before the first round of a processing window (`SmartCraft.AllowStart`) works out the cost as `AI_UseCrafter` does, from what lies in the slots (`TraitCrafter.GetSource`).
 - A check that throws lets the game go on (`Hooks.BeforeCraft`, `AfterRepeatAI`, `BeforeStartCraft`): the mod must never be what stops a station from working. In `SmartCraft.BeforeCraft` the station check therefore comes first and reads only the mod's own state, so a forecast that fails cannot let a craft through at a station that is not ready.
 - The window crafts at `LayerCraft.factory`, and by hand without one. `SmartCraft.picked` is the station that was set with the picked recipe, and `BeforeCraft` checks that one, never a station worked out again from the sidebar. When the `LayerCraft.OnClickCraft` patch failed, `SmartCraft.Scan` leaves out every station that is not ready, because nothing would refuse a craft there.
@@ -50,6 +52,12 @@ The user approved these. Keep them unless the user asks for a change.
 ## Text
 
 Korean is the source language. Write in-game text in the plain style of the game's Korean localization (`~한다`, `정말로 ~할 거야?`), and take terms from the game's own tables: 제작설비 / Crafter, 가공설비 / Processor, 소재 / ingredient, 스태미나 / Stamina. Sidebar labels and buttons are narrow, so keep them short in every language.
+
+## Guide
+
+`package/Guide/` holds the player guide. The mod carries the guide window (`shared/HamMarkdown`), and `src/Guide.cs` adds the **Ham Guide** entry under Ham in the Esc menu after the settings entry, unless another Ham mod with a guide added it first (root `AGENTS.md`); `Hooks.AfterCreateMenu` calls `Guide.Door` after `HamOptions.Door`. The guide's book id is the package id, `HamSmartAbilities`. It ships with the mod through `packageFolders` in `mod.json`, so a change to a page or a clip publishes a new version. The guide is in the five listing languages (the rule of the root `AGENTS.md`): `<page>.md` is the English page, which every other language falls back to, and `<page>-KR.md` (해요체), `<page>-JP.md`, `<page>-CN.md` and `<page>-ZHTW.md` the same page in Korean, Japanese, Simplified and Traditional Chinese, with `topics.txt` and `topics-<code>.txt` as their sidebars. Names follow the game's localization and `src/i18n/` (Smart Craft is 똑똑한 제작, スマート製作, 智能制造, 智慧製造; Quick Craft is 간이 제작, 簡易製作, 简易制造, 簡易製造).
+
+The user asked for a very short guide, because the mod is intuitive: two pages, `start` (Smart Craft: how to open it and what the window does) and `stamina` (the stamina warnings), each with one clip and a few lines. Leave out what a player sees for themselves or finds in the settings window, such as sidebar states, tables of settings, colors, a FAQ and edge cases. `Guide/clips/` holds the clips, recorded in the isolated player with the game in English and referenced as `clips/<name>.webm` from every language. `scripts/qa/scenarios/smart-crafting-clips.txt` records them and `scripts/qa/Clip.ps1` encodes them (`scripts/docs/qa.md`, Record a clip): `smart-craft.webm` is the whole window scaled to 960 wide, `stamina.webm` the lower part of the product panel at its own size. Record them again when what they show changes. When player-visible behavior changes, change the guide pages in all five languages together with `package/USAGE.md`. Check the pages with `scripts/qa/scenarios/smart-crafting-guide.txt` (the `guide|book|HamSmartAbilities|<page>` step of this mod's test entry), and the entry and the window with `scripts/qa/scenarios/ham-guide-entry.txt`.
 
 ## Checks
 

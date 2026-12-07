@@ -103,6 +103,11 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
     Get-ChildItem -LiteralPath "$Game/Package" -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination "$player/Package" }
     Copy-Item -LiteralPath $Dll -Destination "$player/Package/ElinDevTools/ElinDevTools.dll"
     Copy-Item -LiteralPath (Join-Path (Get-ModRoot) 'package/package.xml') -Destination "$player/Package/ElinDevTools"
+    # Elin Kit's thumbnail and guide pages, as for the other mods above.
+    $kit = Get-ModConfig 'HamElinKit'
+    $kitPreview = Join-Path $kit.Root 'package/preview.jpg'
+    if (Test-Path -LiteralPath $kitPreview) { Copy-Item -LiteralPath $kitPreview -Destination "$player/Package/ElinDevTools" }
+    Copy-PackageFolders $kit "$player/Package/ElinDevTools"
     $reserved = Join-Path $Game 'Package/ElinDevTools/reserved-keys.txt'
     if (Test-Path -LiteralPath $reserved) { Copy-Item -LiteralPath $reserved -Destination "$player/Package/ElinDevTools" }
     Copy-Item -LiteralPath "$Game/BepInEx/config", "$Game/BepInEx/plugins" -Destination "$player/BepInEx" -Recurse

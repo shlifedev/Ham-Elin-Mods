@@ -15,7 +15,9 @@ The user asked for Smart Training as a mod and Workshop item of its own. It bega
 | `src/TrainPact.cs` | The contract choice and its payment step in a trainer's conversation |
 | `src/Ui.cs` | Small uGUI builders that borrow the game's font and parchment |
 | `src/TrainText.cs` | The mod's name for the translation lookup (`HamText` in `shared/HamCore`); catalogs in `src/i18n/` |
+| `src/Guide.cs` | The player guide: the book of `package/Guide`, its words in the language the guide shows, and the **Ham Guide** entry in the Esc menu |
 | `src/Automation.cs` | Test entry for the QA harness |
+| `shared/HamMarkdown/` | The guide window, shared with the other Ham mods that have a guide |
 
 The row of the ability, the pixels of the game's icons, the grant and the care for hot bar slots in save files come from `shared/HamAbility`, which Ham Smart Crafting uses too.
 
@@ -34,7 +36,7 @@ The user approved these. Keep them unless the user asks for a change.
 ## Game integration
 
 - Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the mod start. Wrap callbacks from the game in `Plugin.Guard`. Both forward to `shared/HamCore`, as `Plugin.Warn` and `Plugin.Note` do.
-- The mod's switch stands in the settings window the Ham mods share, on the one page of **Smart Training** (`Hooks.RegisterOptions`, with `shared/HamOptions`). `Hooks.AfterCreateMenu` only calls `HamOptions.Door`, which adds the entry of that window to Ham in the game's Esc menu. A new setting the player should reach goes on that page, as the root `AGENTS.md` says; `ham-options.txt` checks the page with every Ham mod loaded.
+- The mod's switch stands in the settings window the Ham mods share, on the one page of **Smart Training** (`Hooks.RegisterOptions`, with `shared/HamOptions`). `Hooks.AfterCreateMenu` only calls `HamOptions.Door`, which adds the entry of that window to Ham in the game's Esc menu, and then `Guide.Door` for the entry of the guide. A new setting the player should reach goes on that page, as the root `AGENTS.md` says; `ham-options.txt` checks the page with every Ham mod loaded.
 - The element id 961202 and the alias `ActSmartTrain` are stored in saves. Never change them.
 - A save must stay usable without the mod. The game drops an element id it does not know, but an ability on the hot bar is a thing that stores the alias (`c_idAbility`), and the game turns an unknown alias into self-harm (`TraitAbility.CreateAct`, `ACT.Create`). So `HamAbilitySlots` (`shared/HamAbility`) swaps the alias for Quick Craft's while the game writes a save (events `elin.game.pre_save` and `elin.game.post_save`) and keeps the own alias in `Card.mapStr` under key 961203 (`TrainAbility.OwnAliasKey`), which is stored in saves and must never change. It puts the alias back after the save, once for every loaded game, and in the next frame when a save failed. A new ability of this mod has to be passed to `HamAbilitySlots.Use` in `Plugin.Awake`.
 - A contract is the dialog flag `ham_train_<kind id>` in `Player.dialogFlags`. The kind ids in `Trainers.All` are stored in saves. Never change them.
@@ -47,6 +49,10 @@ The user approved these. Keep them unless the user asks for a change.
 ## Text
 
 Korean is the source language. Write in-game text in the plain style of the game's Korean localization (`~한다`, `정말로 ~할 거야?`), and take terms from the game's own tables: 트레이너 / Trainer, 플래티넘 코인 / platinum coin, 오렌 / oren. The Korean names of the trainer kinds all end in 트레이너, and sentences such as `{0}에 가서 {1}를 찾자.` rely on that for their particles. Sidebar labels and buttons are narrow, so keep them short in every language.
+
+## Guide
+
+`package/Guide/` holds the player guide. The mod carries the guide window (`shared/HamMarkdown`), and `src/Guide.cs` adds the **Ham Guide** entry under Ham in the Esc menu after the settings entry, unless another Ham mod with a guide added it first (root `AGENTS.md`). It ships with the mod through `packageFolders` in `mod.json`, so a change to a page or a clip publishes a new version. The guide is in the five listing languages (the rule of the root `AGENTS.md`): `<page>.md` is the English page, which every other language falls back to, and `<page>-KR.md` (해요체), `<page>-JP.md`, `<page>-CN.md` and `<page>-ZHTW.md` the same page in Korean, Japanese, Simplified and Traditional Chinese, with `topics.txt` and `topics-<code>.txt` as their sidebars. Names of the ability, the trainers, the choice in the conversation, the button and the setting follow `src/i18n/`, and game words follow the game's localization (簡易製作, 简易制造 for Quick Craft). The user asked for a very short guide, because the mod is easy to grasp: two pages, `start` (open the window, pick a trainer, click a skill) and `contract` (make a contract), each with one clip. Leave out what a player sees in the window or finds in the settings window, such as guild rules, prices, tables of settings, a FAQ and edge cases. `Guide/clips/` holds the clips, silent and recorded in the isolated player with the game in English by `scripts/qa/scenarios/smart-training-clips.txt` and encoded with `scripts/qa/Clip.ps1` (`scripts/docs/qa.md`, Record a clip); record them again when the window or the conversation changes. When player-visible behavior changes, change the pages in all five languages together with `package/USAGE.md`. `scripts/qa/scenarios/smart-training-guide.txt` opens each page in Korean and English with the `guide|book|HamSmartTraining|<page>` step of this mod's test entry, and checks the Ham Guide entry.
 
 ## Checks
 

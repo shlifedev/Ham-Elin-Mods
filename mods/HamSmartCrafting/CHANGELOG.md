@@ -4,6 +4,9 @@ Player-facing changes to Ham Smart Crafting, newest first, in one section per `<
 
 ## 1.0
 
+### Guide
+- A guide in the game shows how to use Smart Craft and the stamina warnings, each with a short clip. Press **Esc**, open **Ham** and choose **Ham Guide**. It follows the game's language in English, Korean, Japanese and Chinese, and the menu at its top right picks another. When another Ham mod you have brings a guide, the window lists every guide and the menu at its top left switches between them.
+
 ### Settings
 - The switches moved into the settings window of the Ham mods, which looks like the game's settings. Press **Esc**, open **Ham** and choose its first entry, then **Smart Crafting** on the left. The submenu **Ham > Smart Crafting** is gone.
 

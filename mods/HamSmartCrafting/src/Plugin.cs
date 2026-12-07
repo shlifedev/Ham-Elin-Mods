@@ -38,6 +38,11 @@ namespace HamSmartCrafting {
             Guard("ability", SmartAbility.Register);
             Hooks.Install(this);
             Guard("settings page", () => Hooks.RegisterOptions(this));
+            // The guide window: its font hook, and the pages beside the DLL.
+            Guard("guide", () => {
+                HamMarkdown.Patch(harmony);
+                Guide.Init();
+            });
             HamMod.Ready();
         }
 

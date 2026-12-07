@@ -13,6 +13,14 @@ The kit has a page in the settings window the Ham mods share (`RegisterOptions` 
 
 Route input hooks through `PatchInput` and save hooks through `SandboxGuard.Hook` so failures are recorded and the mod still starts. `PatchInput` patches with `HamHooks.TryPatch` from `shared/HamCore` and keeps the kit's own Korean list of failures, which the self test shows. `SandboxGuard.Hook` does not use the shared helper: the save hooks are installed all or none, and a failure there removes the ones already made.
 
+## Guide
+
+`package/Guide/` holds the player guide, shown in the guide window the Ham mods share (`shared/HamMarkdown`), and ships with the kit through `packageFolders` in `mod.json`, so a change to a page or a clip publishes a new version. `src/Guide.cs` holds the book (package id `ElinKit`), its words in the language the guide shows, and the **Ham Guide** entry, which `AddSystemMenuEntry` adds after the settings entry unless another Ham mod with a guide added it first (root `AGENTS.md`). `InitGuide` in `src/Input.cs` installs the window's font hook through `HamMarkdown.Patch` and copies a failure that `HamHooks` records into `patchProblems`, so the self test shows it and the kit still starts.
+
+The user asked for a short guide of the essentials only, as the kit's screens explain themselves: two pages, `start` (what the kit is, how to open it, spawning, editing, painting and cheats) and `save` (the question on the first change and the test copy). Leave out page lists, command forms, settings, edge cases and a FAQ. The pages follow the rules of the root `AGENTS.md`: `<page>.md` in English and `-KR` (해요체), `-JP`, `-CN` and `-ZHTW`, with `topics*.txt`, and they name windows, tabs and buttons with the words of `src/i18n/`. Change the five languages together with `package/USAGE.md` when what the pages show changes.
+
+`Guide/clips/edit.webm` and `save.webm` are recorded in English by `scripts/qa/scenarios/elin-kit-clips.txt` and encoded with `scripts/qa/Clip.ps1`; the header of the scenario says how, including the join of the two recordings of the save clip. Record them again when the screens they show change. `scripts/qa/scenarios/elin-kit-guide.txt` checks the entry and every page through the `guide|…` verb of `src/Automation.cs`, which forwards to `HamGuideWindow.Automate` with the kit's book. Run both with `-OnlyRepoMods`, so no Workshop mod takes part; the harness copies the kit's `Guide` folder beside its DLL.
+
 ## Interface
 
 - Choose IDs and values with image grids, illustrated dropdowns, sliders, draggable labels, segmented buttons or map clicks. Reserve text entry for searches and names. The user explicitly rejected the form-based input of version 1.0.

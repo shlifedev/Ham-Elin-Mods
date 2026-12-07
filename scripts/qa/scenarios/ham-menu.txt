@@ -2,6 +2,8 @@
 # mods share, the entry that opens Elin Kit and the one that opens the ability window.
 # Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-menu.txt -ExtraMod HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods -Keep"
 load
+# The entries are named in Korean below, whatever language the save's config has.
+language|KR
 wait|25
 call|HamAutoExploreWork.Automation|Run|scripted
 call|HamAutoExploreWork.Automation|Run|system-menu

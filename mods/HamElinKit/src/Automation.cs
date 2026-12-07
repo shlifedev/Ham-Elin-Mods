@@ -56,6 +56,9 @@ namespace HamElinKit {
                     if(row!=N(2) || !header.Contains(panel.TabBounds.center))throw new Exception(panel.Id+" tab row "+row);
                     return "ok";
                 }
+                // guide|step: the test entry of the guide window (HamGuideWindow.Automate) with Elin Kit's guide:
+                // open[|page], close, state, expect|text, books, book|id[|page], clips, lang[|code] and more.
+                case "guide": return HamShared.HamGuideWindow.Automate(Guide.Book,p.Length<2?"state":line.Substring(line.IndexOf('|')+1));
                 case "open": SetVisible(true);return "visible";
                 case "close": SetVisible(false);return "hidden";
                 case "go": Go(A(1));return "page "+selectedPage;
@@ -95,6 +98,13 @@ namespace HamElinKit {
                 case "assetmenu": OpenAssetMenu(sel.Asset,new Vector2(PanelRect(PanelById("assets")).center.x,PanelRect(PanelById("assets")).y+S(40)));return "assetmenu";
                 case "gate": OpenWriteGate();return "gate";
                 case "dismiss": dialog=null;popup=null;return "dismiss";
+                // dialog-press|n presses the n-th button of the open dialog, as a click on it does.
+                case "dialog-press": {
+                    if(dialog==null)throw new InvalidOperationException("no dialog");
+                    var b=dialog.Buttons[N(1)];
+                    dialog=null;b.Run?.Invoke();
+                    return "pressed "+b.Label;
+                }
                 case "capture": forceCapture=A(1)=="1";return "capture "+forceCapture;
                 case "unlock": ArmSandbox(SandboxOperation.Unlock);sandboxQueued=SandboxOperation.Unlock;return "unlock queued";
                 case "filter": treeFilter=A(1);treeRows.Clear();return "filter";

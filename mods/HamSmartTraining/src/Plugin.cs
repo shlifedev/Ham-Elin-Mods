@@ -34,6 +34,11 @@ namespace HamSmartTraining {
             Guard("ability", TrainAbility.Register);
             Hooks.Install(this);
             Guard("settings page", () => Hooks.RegisterOptions(this));
+            // The guide window: its font hook, and the pages beside the DLL.
+            Guard("guide", () => {
+                HamMarkdown.Patch(harmony);
+                Guide.Init();
+            });
             HamMod.Ready();
         }
 
@@ -82,10 +87,11 @@ namespace HamSmartTraining {
                 .Toggle(() => TrainText.T("트레이너와 계약해야 사용한다"), plugin.RequireContract);
         }
 
-        // The menu the game opens with Esc gets the entry that opens the settings window, under Ham.
+        // The menu the game opens with Esc gets the entries that open the settings window and the guide, under Ham.
         static void AfterCreateMenu(string menuName, UIContextMenu __result) {
             if (menuName != HamMenu.SystemMenu || !__result || !Plugin.Instance) return;
             Plugin.Guard("system menu", () => HamOptions.Door(__result));
+            Plugin.Guard("guide entry", () => Guide.Door(__result));
         }
 
         // A trainer's conversation gets the choice that makes the contract.

@@ -8,6 +8,10 @@ Open **Esc → Ham → Elin Kit** while playing. **Ham** is a submenu that Ham m
 
 The editor supports English, Japanese, Simplified and Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish and Vietnamese. Other custom language packs use English for the editor. The reference game version is EA 23.362 Patch 1.
 
+## Guide
+
+Press **Esc**, open **Ham** and choose **Ham Guide**. Two short pages, each with a clip, show how to open the kit, spawn, edit and paint, and how your save stays safe. The guide shows the game's language: English, Korean, Japanese, Simplified or Traditional Chinese, and English for the other languages. The menu at the top right of the window picks another language for the guides of every Ham mod. When another Ham mod you have brings a guide too, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.
+
 ## Find and arrange panels
 
 | Location | Controls |
