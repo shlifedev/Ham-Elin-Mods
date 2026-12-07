@@ -26,6 +26,6 @@ A page can use what GitHub shows:
 
 ## Guides of other mods
 
-Every installed mod that has a `Guide` folder with `topics.txt` in its package folder has a guide in the same window. A menu at the top of the sidebar lists them and switches between them. It glows until you open it, and a guide you have not seen yet is marked **New**.
+Every installed mod that has a `Guide` folder with `topics.txt` in its package folder has a guide in the same window. With more than one, the window opens on a home with a card per guide: the mod's picture (`preview.jpg` in its package folder), the first paragraph of its first page and its pages. A menu at the top of the sidebar switches between the home and the guides. A guide you have not seen yet is marked **New**.
 
 The window uses Segoe UI, Malgun Gothic and Consolas from Windows. Emoji are drawn in one color.

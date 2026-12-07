@@ -30,7 +30,9 @@ namespace HamShared {
             return icons[id] = icon;
         }
 
-        internal static Sprite Load(string source, string dir) {
+        // small: the picture shows far below its size, as a thumbnail does, so its texture gets
+        // mipmaps and stays smooth instead of grainy.
+        internal static Sprite Load(string source, string dir, bool small = false) {
             if (string.IsNullOrEmpty(source)) return null;
             if (source.StartsWith("icon:")) return GameIcon(source.Substring(5))?.Sprite;
             if (source.StartsWith("res:")) {
@@ -43,11 +45,12 @@ namespace HamShared {
             if (source.Contains("://")) return null;
             string file = Path.GetFullPath(Path.Combine(dir, source));
             if (!File.Exists(file)) return null;
-            string key = file + "|" + File.GetLastWriteTimeUtc(file).Ticks;
+            string key = file + "|" + File.GetLastWriteTimeUtc(file).Ticks + (small ? "|small" : "");
             if (files.TryGetValue(key, out var cached) && cached != null) return cached;
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, small);
             if (!ImageConversion.LoadImage(tex, File.ReadAllBytes(file))) return null;
-            tex.filterMode = tex.width <= 128 ? FilterMode.Point : FilterMode.Bilinear;
+            if (small) tex.Apply(true);
+            tex.filterMode = small ? FilterMode.Trilinear : tex.width <= 128 ? FilterMode.Point : FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
             return files[key] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
         }

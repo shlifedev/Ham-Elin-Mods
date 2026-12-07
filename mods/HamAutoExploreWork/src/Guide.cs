@@ -27,13 +27,14 @@ namespace HamAutoExploreWork {
 
         // The words of the window in the language the guide shows, which the player can pick apart
         // from the game's: the titles of callouts, the tip of a link to the guide of a mod that is not
-        // installed, the entry of the language menu that follows the game and the badge of a guide
-        // the player has not seen.
+        // installed, the entry of the language menu that follows the game, the badge of a guide the
+        // player has not seen and the name of the home that lists every guide.
         static string Word(string key) {
             switch (key) {
                 case "not-installed": return HamGuideLanguage.T("이 모드는 설치되어 있지 않아요");
                 case "game-language": return HamGuideLanguage.T("게임 언어");
                 case "new": return HamGuideLanguage.T("새로 추가");
+                case "home": return HamGuideLanguage.T("Ham 가이드");
                 case "note": return HamGuideLanguage.T("참고");
                 case "tip": return HamGuideLanguage.T("팁");
                 case "important": return HamGuideLanguage.T("중요");

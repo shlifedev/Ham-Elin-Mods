@@ -62,6 +62,8 @@ foreach ($mod in $foreign) {
     if ($existing -and $existing.LinkType -eq 'Junction') { [IO.Directory]::Delete($target, $false) }
     New-Item -ItemType Directory -Force $target | Out-Null
     Copy-Item -LiteralPath $mod.Dll, $mod.Package -Destination $target
+    $preview = Join-Path (Split-Path $mod.Package) 'preview.jpg'
+    if (Test-Path -LiteralPath $preview) { Copy-Item -LiteralPath $preview -Destination $target }
     foreach ($shipped in $mod.Folders) {
         if (Test-Path -LiteralPath $shipped) { Copy-Item -LiteralPath $shipped -Destination $target -Recurse }
     }

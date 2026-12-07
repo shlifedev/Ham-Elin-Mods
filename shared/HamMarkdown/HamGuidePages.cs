@@ -19,8 +19,8 @@ namespace HamShared {
         // The opening mod's book only: a word of the window in the language of the guide, or null
         // for the English one. The keys are the callout kinds ("note", "tip", ...), "not-installed",
         // the tip of a link to the guide of a mod that is not installed, "game-language", the
-        // entry of the language menu that follows the game, and "new", the badge of a guide the
-        // player has not seen in the menu of guides.
+        // entry of the language menu that follows the game, "new", the badge of a guide the player
+        // has not seen, and "home", the name of the home that lists every guide.
         internal Func<string, string> Label;
 
         internal string Name {
@@ -33,6 +33,22 @@ namespace HamShared {
 
         HamGuidePages pages;
         internal HamGuidePages Pages => pages ?? (pages = new HamGuidePages(Folder));
+
+        // The mod's Workshop thumbnail, preview.jpg in the package folder that holds the Guide
+        // folder, which the home shows on the guide's card; null when the package has none. Every
+        // Workshop item ships one, so it is part of the contract between released mods as well.
+        internal string Preview {
+            get {
+                try {
+                    string package = Path.GetDirectoryName((Folder ?? "").TrimEnd('/', '\\'));
+                    if (string.IsNullOrEmpty(package)) return null;
+                    string file = Path.Combine(package, "preview.jpg");
+                    return File.Exists(file) ? file : null;
+                } catch {
+                    return null;
+                }
+            }
+        }
     }
 
     // The language the guide shows its pages in. The player picks it in the window's language menu;
@@ -126,10 +142,9 @@ namespace HamShared {
     }
 
     // The guides the player has seen, one package id per line in BepInEx/config/ham.guide.seen.txt.
-    // While the menu of guides holds a guide the player has not seen, its button pulses and that
-    // guide carries a badge in the menu, so a player who opens a guide for the first time finds the
-    // guides of the other mods, and a guide installed later is pointed out again. Opening the menu
-    // counts every guide in it as seen. Every copy reads the file when its window opens; the file
+    // A guide the player has not seen carries a badge on its card on the home and in the menu of
+    // guides, so a guide installed later is pointed out. Showing the home or the menu counts every
+    // guide in it as seen. Every copy reads the file when its window opens; the file
     // name and its content are a contract between released mods, like the language file.
     internal static class HamGuideSeen {
         const string FileName = "ham.guide.seen.txt";

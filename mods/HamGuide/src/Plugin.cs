@@ -49,6 +49,7 @@ namespace HamGuide {
                 case "not-installed": return HamGuideLanguage.T("이 모드는 설치되어 있지 않아요");
                 case "game-language": return HamGuideLanguage.T("게임 언어");
                 case "new": return HamGuideLanguage.T("새로 추가");
+                case "home": return HamGuideLanguage.T("Ham 가이드");
                 case "note": return HamGuideLanguage.T("참고");
                 case "tip": return HamGuideLanguage.T("팁");
                 case "important": return HamGuideLanguage.T("중요");

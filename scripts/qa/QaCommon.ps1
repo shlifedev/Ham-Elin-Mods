@@ -94,7 +94,10 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
         New-Item -ItemType Directory -Force $target | Out-Null
         Copy-Item -LiteralPath $built -Destination $target
         Copy-Item -LiteralPath (Join-Path $extra.Root 'package/package.xml') -Destination $target
-        # The folders a mod ships, such as its guide pages, go with it.
+        # Its Workshop thumbnail, which the guide window shows on the mod's card, and the folders it
+        # ships, such as its guide pages, go with it.
+        $preview = Join-Path $extra.Root 'package/preview.jpg'
+        if (Test-Path -LiteralPath $preview) { Copy-Item -LiteralPath $preview -Destination $target }
         Copy-PackageFolders $extra $target
     }
     Get-ChildItem -LiteralPath "$Game/Package" -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination "$player/Package" }

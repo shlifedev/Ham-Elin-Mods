@@ -30,24 +30,26 @@ namespace HamShared {
         internal HamWebView View;
         internal ScrollRect Scroll;
         internal RectTransform Content;
-        RectTransform window, nav, menu, langButton, pulse;
+        RectTransform window, nav, menu, langButton;
         TextMeshProUGUI crumb, switchLabel, brand, langLabel;
-        Image switchEdge, pulseRing, pulsePing;
         string menuKind;
         float pageWidth, columnWidth;
         bool hangul;
 
         // ---- open and close ----
 
-        // Opens the window on a page of the mod's own book, or on the page shown last.
+        // Opens the window on a page of the mod's own book. Without a page it opens on the home when
+        // there is more than one guide, and else on the page shown last.
         internal static void Show(HamGuideBook book, string page) {
             if (book == null) return;
             if (Instance) {
-                Instance.Go(page != null ? home : Instance.Book, page);
+                if (page == null && Instance.Books.Count > 1) Instance.GoHome();
+                else Instance.Go(page != null ? home : Instance.Book, page);
                 return;
             }
             if (!CanOpen()) return;
             home = book;
+            openHome = string.IsNullOrEmpty(page);
             if (!string.IsNullOrEmpty(page)) {
                 lastBook = book.Id;
                 lastPage = page;
@@ -127,7 +129,8 @@ namespace HamShared {
                 Books = Discover(home);
                 Book = Find(lastBook) ?? home;
                 Build();
-                Go(Book, lastPage);
+                if (openHome && Books.Count > 1) GoHome();
+                else Go(Book, lastPage);
             });
         }
 
@@ -143,7 +146,6 @@ namespace HamShared {
             var system = EventSystem.current;
             var held = system ? system.currentSelectedGameObject : null;
             if (held && held.transform.IsChildOf(transform) && !Input.GetMouseButton(0)) system.SetSelectedGameObject(null);
-            if (pulse) Animate(Time.unscaledTime);
         }
 
         // ---- the guides of other mods ----
@@ -245,10 +247,8 @@ namespace HamShared {
             HamWeb.Box(window, "Side", HamWeb.Subtle).rectTransform.Place(0, 0, SideWidth, height);
             HamWeb.Box(window, "SideLine", HamWeb.Border).rectTransform.Place(SideWidth - 1, 0, 1, height);
             // With the guides of other mods, the menu of guides stands where the name is.
-            if (Books.Count > 1) {
-                Switch(window, 12, 12, SideWidth - 24);
-                if (Books.Any(b => b != Book && !HamGuideSeen.Has(b.Id))) Pulse(window, 12, 12, SideWidth - 24, 36);
-            } else {
+            if (Books.Count > 1) Switch(window, 12, 12, SideWidth - 24);
+            else {
                 brand = HamWeb.Text(window, HamMdInline.Literal(home.Name), 17, HamWeb.Fg, 1.2f);
                 brand.fontWeight = FontWeight.SemiBold;
                 brand.alignment = TextAlignmentOptions.MidlineLeft;
@@ -286,7 +286,7 @@ namespace HamShared {
         // The button that names the guide shown and opens the menu of guides, as GitHub's branch
         // menu does: a white box with a thin border and a chevron.
         void Switch(Transform parent, float x, float y, float w) {
-            var edge = switchEdge = HamWeb.Box(parent, "Books", HamWeb.Border, 6);
+            var edge = HamWeb.Box(parent, "Books", HamWeb.Border, 6);
             edge.rectTransform.Place(x, y, w, 36);
             var face = HamWeb.Box(edge.transform, "Face", HamWeb.Page, 5);
             face.rectTransform.Fill(1, 1, 1, 1);
@@ -316,68 +316,27 @@ namespace HamShared {
             button.onClick.AddListener(() => HamLog.Guard("guide menu", () => { if (menu) CloseMenu(); else OpenMenu(); }));
         }
 
-        // While the menu holds a guide the player has not seen, the menu button calls for a look, as
-        // a web page marks something new: a blue ring breathes around the button, and a blue dot at
-        // its corner sends out waves. Opening the menu, or a page of every guide, stops it.
-        void Pulse(Transform parent, float x, float y, float w, float h) {
-            pulseRing = HamWeb.Box(parent, "PulseRing", HamWeb.Accent, 9);
-            pulseRing.rectTransform.Place(x - 3, y - 3, w + 6, h + 6);
-            // Behind the button, so only its edge shows around it.
-            if (switchEdge) pulseRing.transform.SetSiblingIndex(switchEdge.transform.GetSiblingIndex());
-            pulse = HamWeb.Node("Pulse", parent);
-            pulse.anchorMin = pulse.anchorMax = new Vector2(0, 1);
-            pulse.pivot = new Vector2(.5f, .5f);
-            pulse.anchoredPosition = new Vector2(x + w - 5, -(y + 5));
-            pulse.sizeDelta = new Vector2(10, 10);
-            pulsePing = HamWeb.Box(pulse, "Ping", HamWeb.Accent, 5);
-            pulsePing.rectTransform.Fill();
-            HamWeb.Box(pulse, "Halo", HamWeb.Page, 7).rectTransform.Fill(-2, -2, -2, -2);
-            HamWeb.Box(pulse, "Dot", HamWeb.Accent, 5).rectTransform.Fill();
-            Animate(Time.unscaledTime);
-        }
-
-        void Animate(float time) {
-            const float period = 1.6f;
-            float wave = Mathf.Repeat(time, period) / period;
-            float breath = .5f - .5f * Mathf.Cos(time * Mathf.PI * 2 / period);
-            float spread = 1 - (1 - wave) * (1 - wave);
-            pulsePing.rectTransform.localScale = Vector3.one * (1 + 1.8f * spread);
-            pulsePing.color = Alpha(HamWeb.Accent, .5f * (1 - wave));
-            pulseRing.color = Alpha(HamWeb.Accent, .1f + .25f * breath);
-            if (switchEdge) switchEdge.color = Color.Lerp(HamWeb.Border, HamWeb.Accent, .4f + .6f * breath);
-        }
-
-        static Color Alpha(Color color, float alpha) {
-            color.a = alpha;
-            return color;
-        }
-
-        void StopPulse() {
-            if (pulse) Destroy(pulse.gameObject);
-            if (pulseRing) Destroy(pulseRing.gameObject);
-            pulse = null;
-            pulseRing = pulsePing = null;
-            if (switchEdge) switchEdge.color = HamWeb.Border;
-        }
-
-        // The menu of guides under the button: one row per mod, a check at the one shown, and a
-        // badge at each guide the player had not seen yet, which from now on counts as seen.
+        // The menu of guides under the button: the home first, then one row per mod, a check at the
+        // one shown, and a badge at each guide the player had not seen yet, which from now on counts
+        // as seen.
         internal void OpenMenu() {
             if (Books.Count < 2) { CloseMenu(); return; }
             string fresh = home.Label?.Invoke("new") ?? "New";
-            var rows = Books.Select(book => new MenuRow {
+            var rows = new List<MenuRow> { new MenuRow { Text = HamMdInline.Literal(HomeTitle), Selected = AtHome, Press = () => { if (!AtHome) GoHome(); } } };
+            rows.AddRange(Books.Select(book => new MenuRow {
                 Text = HamMdInline.Literal(book.Name),
-                Selected = book == Book,
-                Badge = book != Book && !HamGuideSeen.Has(book.Id) ? fresh : null,
-                Press = () => { if (book != Book) Go(book, null); },
-            }).ToList();
+                Selected = !AtHome && book == Book,
+                Rule = book == Books[0],
+                Badge = !HamGuideSeen.Has(book.Id) ? fresh : null,
+                Press = () => { if (AtHome || book != Book) Go(book, null); },
+            }));
             Popup("books", 12, 52, SideWidth - 24, rows);
             HamGuideSeen.Add(Books.Select(b => b.Id));
-            StopPulse();
         }
 
         // The language menu under its button: the game's language first, then every language this
-        // guide has pages in, each by its own name. A pick applies to the guides of every mod.
+        // guide has pages in, or on the home any guide has, each by its own name. A pick applies to
+        // the guides of every mod.
         internal void OpenLanguageMenu() {
             string game = home.Label?.Invoke("game-language") ?? "Game language";
             string chosen = HamGuideLanguage.Chosen;
@@ -388,7 +347,7 @@ namespace HamShared {
                     Press = () => SetLanguage(null),
                 },
             };
-            var codes = Book.Pages.Languages();
+            var codes = Languages();
             if (chosen != null && !codes.Contains(chosen)) codes.Add(chosen);
             foreach (string code in codes) {
                 rows.Add(new MenuRow {
@@ -407,10 +366,229 @@ namespace HamShared {
             Popup("language", right - w, 50, w, rows);
         }
 
+        // The languages of the guide shown, or of every guide on the home: English first.
+        List<string> Languages() {
+            if (!AtHome) return Book.Pages.Languages();
+            var all = Books.SelectMany(b => b.Pages.Languages()).Distinct().Where(c => c != HamGuideLanguage.Base).OrderBy(c => c, StringComparer.Ordinal).ToList();
+            all.Insert(0, HamGuideLanguage.Base);
+            return all;
+        }
+
         // Shows the guide in a language, or in the game's language for null, on the same page.
         internal void SetLanguage(string code) {
             HamGuideLanguage.Chosen = code;
-            Go(Book, Page);
+            if (AtHome) GoHome(); else Go(Book, Page);
+        }
+
+        // ---- home ----
+
+        // Whether the home is shown: the first screen when the window holds more than one guide, so
+        // the player sees every guide before picking one. The user asked for it, since the one entry
+        // in the Esc menu does not say which guide it opens. With one guide the window opens on it.
+        internal bool AtHome;
+        internal int CardCount;
+        static bool openHome;
+
+        // The name of the home, in the sidebar's menu and the first crumb.
+        string HomeTitle => home.Label?.Invoke("home") ?? "Ham Guide";
+
+        // A card per guide, two to a row, as GitHub lists repositories: the mod's picture, the
+        // guide's name, the first paragraph of its first page and the titles of its pages, each a
+        // link. The guides the player has not seen carry a badge, and from now on count as seen.
+        internal void GoHome() {
+            AtHome = true;
+            Page = null;
+            Error = null;
+            CloseMenu();
+            HamHoverCard.HideAll();
+            HamWebFonts.Prefer(HamGuideLanguage.Current);
+            string title = HomeTitle;
+            if (switchLabel) switchLabel.text = HamMdInline.Literal(title);
+            if (brand) brand.text = HamMdInline.Literal(title);
+            ShowLanguage();
+            FillHomeNav();
+            foreach (Transform child in Content) Destroy(child.gameObject);
+            Content.DetachChildren();
+            Crumb(null);
+            HamMdInline.Broken = null;
+            View = new HamWebView(home.Folder, Open, home.Label);
+            View.Draw(Content, new List<HamMdBlock> { new HamMdBlock { Kind = HamMdBlockKind.Heading, Level = 1, Text = HamMdInline.Literal(title) } }, columnWidth);
+            Cards(Content);
+            HamGuideSeen.Add(Books.Select(b => b.Id));
+            LayoutRebuilder.ForceRebuildLayoutImmediate(Content);
+            Scroll.verticalNormalizedPosition = 1;
+        }
+
+        void FillHomeNav() {
+            foreach (Transform child in nav) Destroy(child.gameObject);
+            nav.DetachChildren();
+            foreach (var book in Books) {
+                var to = book;
+                NavItem(HamMdInline.Literal(book.Name), false, () => Go(to, null));
+            }
+        }
+
+        void Cards(Transform into) {
+            const float gap = 16;
+            float w = Mathf.Floor((columnWidth - gap) / 2);
+            string fresh = home.Label?.Invoke("new") ?? "New";
+            HorizontalLayoutGroup row = null;
+            CardCount = 0;
+            PictureCount = 0;
+            foreach (var book in Books) {
+                if (CardCount % 2 == 0) {
+                    // The heading's rule ends the block with no margin of its own, as the last block
+                    // of a page does, so the first row keeps GitHub's 16 px from it too.
+                    HamWeb.Space(into, gap);
+                    row = HamWeb.Row(into, "Cards", null, gap);
+                    row.childForceExpandHeight = true;
+                }
+                Card(row.transform, book, w, HamGuideSeen.Has(book.Id) ? null : fresh);
+                CardCount++;
+            }
+        }
+
+        // A card: the guide's picture with its name and summary beside it, and the titles of its
+        // pages under both. The user asked for the picture, which tells the guides apart at a glance.
+        void Card(Transform row, HamGuideBook book, float w, string badge) {
+            var edge = HamWeb.Column(row, "Card", new RectOffset(1, 1, 1, 1));
+            edge.childForceExpandHeight = true;
+            var border = HamWeb.Paint(edge.gameObject);
+            border.color = HamWeb.Border;
+            HamWeb.Round(border, 6);
+            HamWeb.Size(edge, width: w, flexWidth: 0);
+            var body = HamWeb.Column(edge.transform, "Face", new RectOffset(16, 16, 16, 16), 12);
+            var face = HamWeb.Paint(body.gameObject);
+            face.color = HamWeb.Page;
+            HamWeb.Round(face, 5);
+            face.raycastTarget = true;
+            var button = body.gameObject.AddComponent<Button>();
+            button.targetGraphic = face;
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = HamWeb.Subtle;
+            colors.pressedColor = HamWeb.Hex("eff2f5");
+            colors.selectedColor = Color.white;
+            colors.colorMultiplier = 1;
+            button.colors = colors;
+            var to = book;
+            button.onClick.AddListener(() => HamLog.Guard("open guide", () => Go(to, null)));
+
+            var top = HamWeb.Row(body.transform, "Top", null, 16);
+            top.childForceExpandHeight = false;
+            top.childAlignment = TextAnchor.UpperLeft;
+            Picture(top.transform, book);
+            var about = HamWeb.Column(top.transform, "About", null, 6);
+            HamWeb.Size(about, flexWidth: 1);
+
+            // The name, a link in GitHub's blue, and the badge after it. A long name wraps, since
+            // the picture leaves the name little room.
+            var head = HamWeb.Row(about.transform, "Head", null, 8);
+            head.childForceExpandHeight = false;
+            head.childAlignment = TextAnchor.UpperLeft;
+            var name = HamWeb.Text(head.transform, HamMdInline.Literal(book.Name), 16, HamWeb.Accent, 1.3f);
+            name.fontWeight = FontWeight.SemiBold;
+            HamWeb.Size(name, flexWidth: 1);
+            if (badge != null) {
+                var pill = Badge(head.transform, badge, out float pw);
+                HamWeb.Size(pill, width: pw, height: 20, flexWidth: 0);
+            }
+
+            string summary = Summary(book);
+            if (summary != null) HamWeb.Text(about.transform, summary, 14, HamWeb.Muted, 1.5f);
+
+            // The pages, each a link to itself, between thin dots.
+            var links = new List<HamMdLink>();
+            var parts = new List<string>();
+            foreach (var entry in book.Pages.List()) {
+                if (entry.Group) continue;
+                links.Add(new HamMdLink { Text = entry.Title, Url = "mod:" + book.Id + "/" + entry.Id });
+                parts.Add("<link=\"" + (links.Count - 1) + "\"><color=" + HamWeb.LinkColor + ">" + HamMdInline.Literal(entry.Title) + "</color></link>");
+            }
+            if (parts.Count > 0) {
+                var pages = HamWeb.Text(body.transform, string.Join("<color=#818b98><space=0.5em>·<space=0.5em></color>", parts), 13, HamWeb.Fg, 1.6f);
+                pages.raycastTarget = true;
+                pages.gameObject.AddComponent<HamLinkClick>().Init(pages, links, Open);
+            }
+        }
+
+        // The side of the picture of a card.
+        const float Thumb = 112;
+        // The cards that show a picture, for the test entry.
+        internal int PictureCount;
+
+        // The mod's Workshop thumbnail in a rounded frame, or the initials of the guide on gray when
+        // its package has no preview.jpg. It takes no clicks, so a click on it opens the guide.
+        void Picture(Transform into, HamGuideBook book) {
+            var frame = HamWeb.Box(into, "Picture", HamWeb.Border, 6);
+            HamWeb.Size(frame, Thumb, Thumb, 0);
+            var clip = HamWeb.Box(frame.transform, "Clip", HamWeb.Subtle, 5);
+            clip.rectTransform.Fill(1, 1, 1, 1);
+            clip.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            Sprite sprite = null;
+            string file = book.Preview;
+            if (file != null) {
+                try { sprite = HamPictures.Load(Path.GetFileName(file), Path.GetDirectoryName(file), true); }
+                catch (Exception e) { HamLog.Warn("Guide picture of " + book.Id + ": " + e.Message); }
+            }
+            if (sprite != null) {
+                PictureCount++;
+                var image = HamWeb.Paint(HamWeb.Node("Preview", clip.transform).gameObject);
+                image.sprite = sprite;
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+                image.rectTransform.Fill();
+                return;
+            }
+            var letters = HamWeb.Text(clip.transform, Initials(book.Name), 32, HamWeb.Muted, 1f);
+            letters.fontWeight = FontWeight.SemiBold;
+            letters.enableWordWrapping = false;
+            letters.alignment = TextAlignmentOptions.Center;
+            letters.rectTransform.Fill();
+        }
+
+        // The first letters of the first two words of a name: "HG" for Ham Guide.
+        static string Initials(string name) {
+            var words = (name ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Where(w => char.IsLetterOrDigit(w[0]));
+            string letters = string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
+            return letters.Length > 0 ? letters : "?";
+        }
+
+        // The first paragraph of a guide's first page, in the shown language: what the guide is about,
+        // in the guide's own words. A long one is cut at a word.
+        static string Summary(HamGuideBook book) {
+            try {
+                string path = book.Pages.PathOf(book.Pages.First());
+                if (path == null) return null;
+                var first = HamMdParser.Parse(File.ReadAllText(path)).FirstOrDefault(b => b.Kind == HamMdBlockKind.Paragraph);
+                if (first == null) return null;
+                string rich = HamMdInline.Render(first.Text, new List<HamMdLink>(), null);
+                string plain = HamMdInline.Plain(rich).Trim();
+                if (plain.Length <= 160) return rich;
+                int cut = plain.LastIndexOf(' ', 150);
+                return HamMdInline.Literal(plain.Substring(0, cut > 80 ? cut : 150).TrimEnd()) + "…";
+            } catch (Exception e) {
+                HamLog.Warn("Guide summary of " + book.Id + ": " + e.Message);
+                return null;
+            }
+        }
+
+        // The breadcrumb: the home as a link when there is one, then the guide, its group and the
+        // page. For the home itself, page is null.
+        void Crumb(string rest) {
+            var links = new List<HamMdLink>();
+            string text;
+            if (Books.Count > 1) {
+                links.Add(new HamMdLink { Text = HomeTitle, Url = "home:" });
+                text = rest == null ? "<color=#1f2328>" + HamMdInline.Literal(HomeTitle) + "</color>"
+                    : "<link=\"0\"><color=" + HamWeb.LinkColor + ">" + HamMdInline.Literal(HomeTitle) + "</color></link>" + Separator + rest;
+            } else {
+                text = rest ?? "";
+            }
+            crumb.text = text;
+            crumb.raycastTarget = links.Count > 0 && rest != null;
+            var click = crumb.GetComponent<HamLinkClick>() ?? crumb.gameObject.AddComponent<HamLinkClick>();
+            click.Init(crumb, links, Open);
         }
 
         struct MenuRow {
@@ -466,7 +644,13 @@ namespace HamShared {
                     check.rectTransform.Place(4, 0, 24, row);
                 }
                 float end = 8;
-                if (r.Badge != null) end += Badge(item.transform, r.Badge) + 6;
+                if (r.Badge != null) {
+                    var pill = Badge(item.transform, r.Badge, out float pw).rectTransform;
+                    pill.anchorMin = pill.anchorMax = pill.pivot = new Vector2(1, .5f);
+                    pill.anchoredPosition = new Vector2(-8, 0);
+                    pill.sizeDelta = new Vector2(pw, 20);
+                    end += pw + 6;
+                }
                 var text = HamWeb.Text(item.transform, r.Text, 14, HamWeb.Fg, 1.2f);
                 if (r.Selected) text.fontWeight = FontWeight.SemiBold;
                 text.alignment = TextAlignmentOptions.MidlineLeft;
@@ -490,8 +674,8 @@ namespace HamShared {
             HamHoverCard.HideAll();
         }
 
-        // GitHub's blue label with a thin edge, at the right end of a menu row. Returns its width.
-        static float Badge(Transform row, string word) {
+        // GitHub's blue label with a thin edge, for a menu row or a card; w is its width.
+        static Image Badge(Transform row, string word, out float w) {
             var edge = HamWeb.Box(row, "Badge", HamWeb.Accent, 10);
             var face = HamWeb.Box(edge.transform, "Face", HamWeb.Page, 9);
             face.rectTransform.Fill(1, 1, 1, 1);
@@ -500,12 +684,8 @@ namespace HamShared {
             label.alignment = TextAlignmentOptions.Center;
             label.enableWordWrapping = false;
             label.rectTransform.Fill();
-            float w = Mathf.Ceil(label.GetPreferredValues(label.text).x) + 16;
-            var r = edge.rectTransform;
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, .5f);
-            r.anchoredPosition = new Vector2(-8, 0);
-            r.sizeDelta = new Vector2(w, 20);
-            return w;
+            w = Mathf.Ceil(label.GetPreferredValues(label.text).x) + 16;
+            return edge;
         }
 
         internal void CloseMenu() {
@@ -606,6 +786,7 @@ namespace HamShared {
 
         internal void Go(HamGuideBook book, string page) {
             if (book != null) Book = book;
+            AtHome = false;
             var pages = Book.Pages;
             page = Normalize(page);
             if (string.IsNullOrEmpty(page) || pages.PathOf(page) == null) page = pages.First();
@@ -613,7 +794,6 @@ namespace HamShared {
             lastBook = Book.Id;
             Error = null;
             HamGuideSeen.Add(new[] { Book.Id });
-            if (pulse && Books.All(b => HamGuideSeen.Has(b.Id))) StopPulse();
             CloseMenu();
             HamHoverCard.HideAll();
             HamWebFonts.Prefer(HamGuideLanguage.Current);
@@ -628,8 +808,8 @@ namespace HamShared {
             int at = entries.FindIndex(e => !e.Group && e.Id == page);
             string group = at > 0 ? entries.Take(at).LastOrDefault(e => e.Group)?.Title : null;
             string title = page == null ? "" : pages.TitleOf(page);
-            crumb.text = HamMdInline.Literal(Book.Name) + Separator + (group != null ? HamMdInline.Literal(group) + Separator : "")
-                + "<color=#1f2328>" + HamMdInline.Literal(title) + "</color>";
+            Crumb(HamMdInline.Literal(Book.Name) + Separator + (group != null ? HamMdInline.Literal(group) + Separator : "")
+                + "<color=#1f2328>" + HamMdInline.Literal(title) + "</color>");
 
             string path = pages.PathOf(page);
             if (path == null) {
@@ -649,7 +829,7 @@ namespace HamShared {
         const string Separator = "<space=0.6em><color=#818b98>/</color><space=0.6em>";
 
         // The page shown, its language and its file, for the test entry.
-        internal string Opened => Book.Id + "/" + Page + " (" + HamGuideLanguage.Current + ") from " + (Book.Pages.PathOf(Page) ?? Book.Pages.Dir);
+        internal string Opened => AtHome ? "home (" + HamGuideLanguage.Current + ") with " + CardCount + " guides" : Book.Id + "/" + Page + " (" + HamGuideLanguage.Current + ") from " + (Book.Pages.PathOf(Page) ?? Book.Pages.Dir);
 
         static string Normalize(string page) {
             if (string.IsNullOrEmpty(page)) return page;
@@ -663,6 +843,7 @@ namespace HamShared {
         // A clicked link: a page of this guide or of another mod's, a heading of this page, or a web address.
         internal void Open(string url) {
             if (string.IsNullOrEmpty(url)) return;
+            if (url == "home:") { if (Books.Count > 1) GoHome(); return; }
             if (url.StartsWith("http://") || url.StartsWith("https://")) {
                 Application.OpenURL(url);
                 return;
@@ -698,40 +879,44 @@ namespace HamShared {
                     continue;
                 }
                 first = false;
-                bool selected = entry.Id == Page;
                 string id = entry.Id;
-                var item = HamWeb.Box(nav, "Item", selected ? HamWeb.Selected : HamWeb.Hover, 6);
-                item.raycastTarget = true;
-                HamWeb.Size(item, height: 32);
-                var text = HamWeb.Text(item.transform, HamMdInline.Literal(entry.Title), 14, HamWeb.Fg, 1.2f);
-                text.alignment = TextAlignmentOptions.MidlineLeft;
-                text.enableWordWrapping = false;
-                text.overflowMode = TextOverflowModes.Ellipsis;
-                text.rectTransform.Fill(14, 0, 8, 0);
-                if (selected) {
-                    text.fontWeight = FontWeight.SemiBold;
-                    var mark = HamWeb.Box(item.transform, "Mark", HamWeb.Accent, 2);
-                    var r = mark.rectTransform;
-                    r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, .5f);
-                    r.anchoredPosition = new Vector2(0, 0);
-                    r.sizeDelta = new Vector2(3, 18);
-                }
-                var button = item.gameObject.AddComponent<Button>();
-                button.targetGraphic = item;
-                var colors = button.colors;
-                colors.normalColor = selected ? Color.white : new Color(1, 1, 1, 0);
-                colors.highlightedColor = Color.white;
-                colors.pressedColor = Color.white;
-                colors.selectedColor = colors.normalColor;
-                button.colors = colors;
-                button.onClick.AddListener(() => HamLog.Guard("open page", () => Go(id)));
+                NavItem(HamMdInline.Literal(entry.Title), entry.Id == Page, () => Go(id));
             }
+        }
+
+        // A row of the sidebar: a page of the guide, or a guide on the home.
+        void NavItem(string rich, bool selected, Action press) {
+            var item = HamWeb.Box(nav, "Item", selected ? HamWeb.Selected : HamWeb.Hover, 6);
+            item.raycastTarget = true;
+            HamWeb.Size(item, height: 32);
+            var text = HamWeb.Text(item.transform, rich, 14, HamWeb.Fg, 1.2f);
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            text.enableWordWrapping = false;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            text.rectTransform.Fill(14, 0, 8, 0);
+            if (selected) {
+                text.fontWeight = FontWeight.SemiBold;
+                var mark = HamWeb.Box(item.transform, "Mark", HamWeb.Accent, 2);
+                var r = mark.rectTransform;
+                r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, .5f);
+                r.anchoredPosition = new Vector2(0, 0);
+                r.sizeDelta = new Vector2(3, 18);
+            }
+            var button = item.gameObject.AddComponent<Button>();
+            button.targetGraphic = item;
+            var colors = button.colors;
+            colors.normalColor = selected ? Color.white : new Color(1, 1, 1, 0);
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = Color.white;
+            colors.selectedColor = colors.normalColor;
+            button.colors = colors;
+            button.onClick.AddListener(() => HamLog.Guard("open page", press));
         }
 
         // ---- test entry ----
 
         // The steps of the QA harness for the window, which a mod's test entry forwards to with its
-        // own book: hooks, open, close, state, fonts, books, book, menu, seen, doors, lang, lang-menu,
+        // own book: hooks, open, close, state, expect, fonts, books, book, home, menu, seen, doors, lang, lang-menu,
         // scroll, clips, fold, copy, link, hover, dump.
         internal static string Automate(HamGuideBook book, string step) {
             var p = step.Split('|');
@@ -747,6 +932,11 @@ namespace HamShared {
                         Hide();
                         return "closed";
                     case "state": return State();
+                    // expect|<text>: an error unless the state holds the text.
+                    case "expect": {
+                        string state = State(), want = string.Join("|", p.Skip(1));
+                        return state.Contains(want) ? "ok " + state : "ERROR expected " + want + " in: " + state;
+                    }
                     case "fonts":
                         HamWebFonts.Ensure();
                         return "fonts" + HamWebFonts.Report + " | " + HamWebFonts.IconReport(HamWebView.IconChars);
@@ -770,7 +960,13 @@ namespace HamShared {
                     // a player who never opened the window.
                     case "seen":
                         if (p.Length > 1 && p[1] == "clear") HamGuideSeen.Clear();
-                        return "seen [" + HamGuideSeen.List + "]" + (window ? " pulse=" + (window.pulse ? "on" : "off") : "");
+                        return "seen [" + HamGuideSeen.List + "]";
+                    // The home with a card per guide, which the entry opens when there are several guides.
+                    case "home":
+                        if (!window) return "ERROR no window";
+                        if (window.Books.Count < 2) return "ERROR no home with one guide";
+                        window.GoHome();
+                        return "opened " + window.Opened;
                     // The entry under Ham in the Esc menu: one per menu, and the entries around it.
                     case "doors": {
                         var doors = Resources.FindObjectsOfTypeAll<UIContextMenuItem>().Where(i => i && i.gameObject.scene.IsValid() && i.name == DoorName).ToList();
@@ -867,10 +1063,11 @@ namespace HamShared {
         static string State() {
             var window = Instance;
             if (!window) return "window=closed";
+            if (window.AtHome) return "window=open home cards=" + window.CardCount + " pictures=" + window.PictureCount + " lang=" + HamGuideLanguage.Current + " books=" + window.Books.Count + " seen=[" + HamGuideSeen.List + "] crumb=" + HamMdInline.Plain(window.crumb.text) + " height=" + window.Content.rect.height.ToString("0");
             var view = window.View;
             string file = window.Book.Pages.PathOf(window.Page);
             return "window=open book=" + window.Book.Id + " page=" + window.Page + " lang=" + HamGuideLanguage.Current + " file=" + (file != null ? Path.GetFileName(file) : "-") + (window.Error != null ? " error=" + window.Error : "")
-                + " books=" + window.Books.Count + " pulse=" + (window.pulse ? "on" : "off") + " height=" + window.Content.rect.height.ToString("0")
+                + " books=" + window.Books.Count + " crumb=" + HamMdInline.Plain(window.crumb.text).Replace("\u00a0", " ") + " height=" + window.Content.rect.height.ToString("0")
                 + (view != null ? " links=" + view.Links.Count + " folds=" + view.Folds.Count + " code=" + view.Copies.Count + " anchors=" + view.Anchors.Count + " missing-pictures=" + view.Missing + " tips=" + view.Tips.Count + " clips=" + view.Clips.Count : "");
         }
 

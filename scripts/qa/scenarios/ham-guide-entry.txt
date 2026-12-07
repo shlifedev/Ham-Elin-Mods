@@ -1,6 +1,6 @@
 # The guide entry under Ham in the Esc menu: one entry for every mod with a guide, after the entry of the
-# settings window. A player who opens the window for the first time sees the menu of guides at the top left
-# pulse until the menu is opened, and the guides not seen yet carry a badge in it.
+# settings window. With more than one guide the window opens on the home, a card per guide with its pages,
+# and a guide the player has not seen carries a badge there and in the menu of guides.
 # Run with: pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-guide-entry.txt -ExtraMod HamGuide,HamAutoExploreWork,HamSmartCrafting,HamSmartTraining,HamAbilityWindow -OnlyRepoMods -Speed 2"
 load
 language|KR
@@ -15,29 +15,31 @@ shot|01-ham-menu
 call|HamAutoExploreWork.Automation|Run|menu-click|Ham 가이드
 wait|40
 call|HamAutoExploreWork.Automation|Run|expect-ui|menu=closed top=HamGuideWindow
-call|HamAutoExploreWork.Automation|Run|guide|books
-call|HamAutoExploreWork.Automation|Run|guide|state
-shot|02-pulse-a
-wait|14
-shot|02-pulse-b
-wait|14
-shot|02-pulse-c
+call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home cards=2 pictures=1
+call|HamAutoExploreWork.Automation|Run|guide|expect|seen=[HamAuto,HamGuide]
+shot|02-home
+# A page link of a card opens that page, and the breadcrumb starts with the home.
+call|HamAutoExploreWork.Automation|Run|guide|book|HamAuto|area
+wait|30
+call|HamAutoExploreWork.Automation|Run|guide|expect|book=HamAuto page=area
+call|HamAutoExploreWork.Automation|Run|guide|expect|crumb=Ham 가이드
+shot|03-page
 call|HamAutoExploreWork.Automation|Run|guide|menu
 wait|10
-call|HamAutoExploreWork.Automation|Run|guide|seen
-shot|03-menu-new
+shot|04-menu
 call|HamAutoExploreWork.Automation|Run|guide|menu|off
-wait|5
-call|HamAutoExploreWork.Automation|Run|guide|state
-shot|04-after-menu
+call|HamAutoExploreWork.Automation|Run|guide|home
+wait|20
+call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home
+call|HamAutoExploreWork.Automation|Run|guide|lang|JP
+wait|20
+call|HamAutoExploreWork.Automation|Run|guide|expect|window=open home cards=2 pictures=1 lang=JP
+shot|05-home-jp
+call|HamAutoExploreWork.Automation|Run|guide|lang|game
 close-layer
 wait|20
-# The second time the menu is quiet: every guide in it was seen.
-call|HamAutoExploreWork.Automation|Run|guide|open
+# With a page the window opens on it.
+call|HamAutoExploreWork.Automation|Run|guide|open|start
 wait|30
-call|HamAutoExploreWork.Automation|Run|guide|state
-call|HamAutoExploreWork.Automation|Run|guide|book|HamAuto|start
-wait|30
-call|HamAutoExploreWork.Automation|Run|guide|state
-shot|05-reopen
+call|HamAutoExploreWork.Automation|Run|guide|expect|book=HamAuto page=start lang=KR
 call|HamAutoExploreWork.Automation|Run|guide|close

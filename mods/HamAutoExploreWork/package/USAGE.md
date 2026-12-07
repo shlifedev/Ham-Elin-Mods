@@ -140,7 +140,7 @@ Esc that stops a job does not open the game's menu.
 
 ## Guide
 
-Press **Esc**, open **Ham** and choose **Ham Guide**. The guide explains each feature on a page of its own, with a short clip of it at work. It shows the game's language: English, Korean, Japanese, Simplified or Traditional Chinese, and English for the other languages. The menu at the top right of the window picks another language for the guides of every Ham mod. When another Ham mod you have brings a guide too, the menu at the top left switches between the guides; it glows until you open it, and a guide you have not seen yet is marked **New**.
+Press **Esc**, open **Ham** and choose **Ham Guide**. The guide explains each feature on a page of its own, with a short clip of it at work. It shows the game's language: English, Korean, Japanese, Simplified or Traditional Chinese, and English for the other languages. The menu at the top right of the window picks another language for the guides of every Ham mod. When another Ham mod you have brings a guide too, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.
 
 ## Settings
 
