@@ -11,3 +11,6 @@
 | **Ham Ability Window+** | An RPG-style ability window (K): see every spell and ability, use it, drag it to the hot bar. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851777432) · [Guide](mods/HamAbilityWindow/package/USAGE.md) |
 
 Subscribe on the Steam Workshop, or copy a mod's folder into the game's `Package/` folder. To contribute, see [Development](AGENTS.md).
+
+
+[Subscribers Dashboard](https://shlifedev.github.io/HamElinMods/)
