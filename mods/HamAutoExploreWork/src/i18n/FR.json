@@ -1,4 +1,7 @@
 {
+ "탐험을 멈추는 마나 %": "Arrêt de l'exploration sous mana %",
+ "마나가 낮다": "mana faible",
+ "{0}: 체력과 마나를 합쳐서 잰다": "{0} : santé et mana comptent ensemble",
  "일반": "Général",
  "포인터 옆의 안내와 캐릭터의 말풍선으로 모드가 하는 일을 알린다": "Indique ce que fait le mod par un repère près du pointeur et la bulle du personnage",
  "탐험하며 하는 일": "Pendant l'exploration",

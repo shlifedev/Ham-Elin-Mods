@@ -82,6 +82,8 @@ namespace HamAutoExploreWork {
                 .Slider(L("쉬기 시작하는 체력 %"), plugin.ExploreRestHpPercent, 0, 100)
                 .Slider(L("쉬기 시작하는 마나 %"), plugin.ExploreRestManaPercent, 0, 100)
                 .Slider(L("탐험을 멈추는 체력 %"), plugin.ExploreStopHpPercent, 0, 90)
+                .Hint(ManaBodyHint)
+                .Slider(L("탐험을 멈추는 마나 %"), plugin.ExploreStopManaPercent, 0, 90)
                 .Note(L("0으로 두면 그 규칙을 끈다"))
                 .Header(L("발견하면 한 번 멈추기"))
                 .Toggle(L("강한 적"), plugin.StopAtStrongEnemy)
@@ -146,6 +148,15 @@ namespace HamAutoExploreWork {
             Key(keys, "같은 대상 반복", plugin.HoldKey);
             Key(keys, "영역 지정", plugin.AreaKey);
             Key(keys, "작업 중지 (추가 키)", plugin.StopKey);
+        }
+
+        // Under the health stop line, only for a character with Mana Body, whose line counts mana as
+        // well. The feat is named as the game names it.
+        static string ManaBodyHint() {
+            if (!EClass.core.IsGameStarted || EClass.pc == null || !Safety.ManaBody()) return "";
+            SourceElement.Row feat;
+            string name = EClass.sources.elements.map.TryGetValue(1421, out feat) ? feat.GetName() : "";
+            return T("{0}: 체력과 마나를 합쳐서 잰다", name);
         }
 
         // What exploring never picks up, each with a button that takes it off the list.

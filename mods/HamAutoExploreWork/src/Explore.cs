@@ -90,7 +90,7 @@ namespace HamAutoExploreWork {
             skip.Clear();
             outOfReach.Clear();
             tries.Clear();
-            hpSeen = EClass.pc.hp;
+            hpSeen = Safety.Vital();
         }
 
         internal override void Tick() {
@@ -101,8 +101,8 @@ namespace HamAutoExploreWork {
             if (pc.IsDisabled || EClass.ui.layers.Count > 0) return;
             if (ai is GoalEndTurn && ai.IsRunning) return;
             NoteDamage(pc);
-            int stopHp = plugin.ExploreStopHpPercent.Value;
-            if (stopHp > 0 && pc.hp * 100 < pc.MaxHP * stopHp) { Auto.Stop("체력이 낮다"); return; }
+            if (Safety.LowHealth()) { Auto.Stop("체력이 낮다"); return; }
+            if (Safety.LowMana()) { Auto.Stop("마나가 낮다"); return; }
 
             bool busy = Current != null && ReferenceEquals(ai, Current) && ai.IsRunning;
             if (!busy && Current != null) {
@@ -134,9 +134,11 @@ namespace HamAutoExploreWork {
         }
 
         // A hit means something reached the character after all, so every hostile counts again.
+        // With Mana Body a hit can land on mana alone.
         void NoteDamage(Chara pc) {
-            if (hpSeen != 0 && pc.hp < hpSeen) outOfReach.Clear();
-            hpSeen = pc.hp;
+            int vital = Safety.Vital();
+            if (hpSeen != 0 && vital < hpSeen) outOfReach.Clear();
+            hpSeen = vital;
         }
 
         static bool Seen(int index) {

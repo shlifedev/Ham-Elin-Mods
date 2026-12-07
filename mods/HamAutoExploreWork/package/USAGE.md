@@ -34,7 +34,7 @@ Press **L**. The character walks to the nearest place it has not seen and contin
 - **Gathers plants and mines veins** with the tool in hand. Both are off at first. Switch them with **Shift+L**. A character whose stamina is below the limit goes on exploring and leaves this work.
 - **Goes down the stairs** when the floor is explored. This is off at first.
 
-Exploring stops when nothing is left, when health falls below 25%, when the character is overweight or starving, when an ally is critically wounded or falls, or when you stop it. On your own land and in your tent an overweight character first puts things away with the game's dump command, which follows the rules of your containers, and then goes on.
+Exploring stops when nothing is left, when health falls below 25%, when mana falls below its limit (off at first), when the character is overweight or starving, when an ally is critically wounded or falls, or when you stop it. A character with **Mana Body** lives on its mana once health is gone, so for it the health limit counts health and mana together. On your own land and in your tent an overweight character first puts things away with the game's dump command, which follows the rules of your containers, and then goes on.
 
 ### Things it stops for
 
@@ -113,7 +113,7 @@ Click the map, press a movement key or press **Esc**. Repeating and area work al
 - nothing is left,
 - stamina falls below 10% of its maximum,
 - the character is hurt and no enemy is in sight, for example by a trap. Damage from poison, bleeding or burning does not count; a switch brings that back,
-- health falls below 25% during a fight, or the game's own tactics end the fight,
+- health falls below 25% during a fight (with **Mana Body**, health and mana together), or the game's own tactics end the fight,
 - an ally is critically wounded or falls,
 - the character is overweight. On your own land and in your tent it first puts things away with the game's dump command and goes on,
 - you switch to another tool, the item in hand runs out and the bag has no more of it, or you start another action,
