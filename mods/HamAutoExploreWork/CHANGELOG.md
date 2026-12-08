@@ -4,6 +4,9 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 
 ## 0.1
 
+### Fixes
+- Bug fixed.
+
 ### Guide
 - A guide in the game explains every feature with a short clip of it at work. Press **Esc**, open **Ham** and choose **Ham Guide**. It follows the game's language in English, Korean, Japanese and Chinese, and the menu at its top right picks another.
 - When another Ham mod you have brings a guide, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.

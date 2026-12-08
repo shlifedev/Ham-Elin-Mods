@@ -9,6 +9,7 @@ namespace HamSmartTraining {
     // Entry point. Registers the "Smart Training" ability, the contract choice in a trainer's
     // conversation and the mod's page in the settings window.
     // Every hook is optional: a failed patch is recorded and the rest of the mod keeps working.
+    // Plugin entry point of Ham Smart Training.
     [BepInPlugin(Id, "Ham Smart Training", BuildInfo.ModVersion)]
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.smarttraining";

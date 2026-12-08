@@ -11,6 +11,7 @@ Player-facing changes to Ham Smart Crafting, newest first, in one section per `<
 - The switches moved into the settings window of the Ham mods, which looks like the game's settings. Press **Esc**, open **Ham** and choose its first entry, then **Smart Crafting** on the left. The submenu **Ham > Smart Crafting** is gone.
 
 ### Fixes
+- Bug fixed.
 - After the mod is removed, a hot bar slot that held Smart Craft becomes a Quick Craft slot. Before, that slot showed **???** and made the character hurt itself when pressed. A save gets the fix the next time you save it with this version, so load and save once before you remove the mod.
 - **Craft** checks the station the window really uses. After a search that found nothing and a click on another station, a recipe could be crafted at a station with no path to it.
 - A search or a sidebar row kept from the last time no longer opens an empty window, in which **Craft** did nothing.
