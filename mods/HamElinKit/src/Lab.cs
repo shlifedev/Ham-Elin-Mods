@@ -44,6 +44,7 @@ namespace HamElinKit {
         internal string[] Values;
     }
 
+    // BepInEx plugin class of Elin Kit.
     [BepInPlugin("local.elin.devtools","Elin Kit",BuildInfo.ModVersion)]
     [DefaultExecutionOrder(-9000)]
     public sealed partial class Lab : BaseUnityPlugin {
