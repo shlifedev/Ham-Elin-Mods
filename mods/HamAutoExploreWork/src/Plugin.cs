@@ -11,7 +11,6 @@ namespace HamAutoExploreWork {
     // FishJob, WatchJob) and only that job gives the character its next act. Keys reads the hotkeys,
     // Repeat turns an act the player starts into a job, Area lets the player mark tiles, Indicator and
     // Speech tell the player what the mod is doing and Settings is the one place to change it.
-    // Plugin entry point of Ham Auto Explore & Work.
     [BepInPlugin(Id, "Ham Auto Explore & Work", BuildInfo.ModVersion)]
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.auto";
