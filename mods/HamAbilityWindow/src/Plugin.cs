@@ -13,6 +13,7 @@ namespace HamAbilityWindow {
     // game puts an entry that opens the window in the game's Esc menu, under Ham, beside the entries
     // of the settings window and of the guide; the guide window (shared/HamMarkdown) adds a font hook
     // of its own. The key is changed in the settings window the Ham mods share.
+    // BepInEx plugin class of Ham Ability Window+.
     [BepInPlugin(Id, "Ham Ability Window+", BuildInfo.ModVersion)]
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.improveabilitywindow";
