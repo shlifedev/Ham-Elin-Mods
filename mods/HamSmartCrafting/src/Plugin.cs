@@ -9,7 +9,6 @@ using UnityEngine;
 namespace HamSmartCrafting {
     // Entry point. Registers the "Smart Craft" ability and the hooks that extend the game's windows.
     // Every hook is optional: a failed patch is recorded and the rest of the mod keeps working.
-    // Plugin entry point of Ham Smart Crafting.
     [BepInPlugin(Id, "Ham Smart Crafting", BuildInfo.ModVersion)]
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.smartabilities";
