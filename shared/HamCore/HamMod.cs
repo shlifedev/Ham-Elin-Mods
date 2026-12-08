@@ -3,6 +3,7 @@ using System;
 namespace HamShared {
     // What a mod knows about itself and the game it runs in. The facts of the build are in
     // HamBuild, which scripts/Build.ps1 generates for every mod.
+    // Every mod compiles this folder in, so a change here, even to a comment, publishes all of them.
     internal static class HamMod {
         // The MVID of the running Elin.dll, or "" when it cannot be read. It changes with every
         // build of the game, so it tells whether the mod was compiled against this game.
