@@ -1,9 +1,9 @@
 # Farming help
 
-- Point at a crop to see its growth stage, the days until harvest and whether it was watered.
-- Examine a crop you sowed and it tells you which seed it grew from.
-- Give fertilizer to a picked fruit tree and it bears fruit again. You can turn this off on the **Farming** page of the settings.
+- Hover over a crop to see its growth stage, days until harvest and watered state.
+- Examine a crop you planted to see which seed it grew from.
+- Fertilizing a harvested fruit tree lets it bear fruit again. Can be disabled on the **Farming** page in settings.
 
-Plowing, sowing and fertilizing go at once with [Area work](#area), and harvesting with [Repeat](#repeat).
+Handle plowing, sowing and fertilizing at once with [Area work](#area), and harvesting with [Repeat mining and harvesting](#repeat).
 
-![Plowing and sowing](clips/farming.webm)
+![Plowing and sowing|540](clips/farming.webm)

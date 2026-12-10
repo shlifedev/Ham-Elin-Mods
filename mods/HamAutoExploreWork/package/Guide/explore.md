@@ -1,22 +1,22 @@
 # Auto explore
 
-Press <kbd>L</kbd> and your character explores the map to the end, always walking to the nearest place not seen yet. Along the way it picks up items, fights, opens containers and disarms traps. It eats when hungry and rests when hurt.
+Press <kbd>L</kbd> to explore unseen areas across the entire map. While moving, your character picks up items, fights enemies, opens containers and disarms traps. Eats when hungry and rests when hurt.
 
-![Auto explore](clips/explore.webm)
+![Auto explore|540](clips/explore.webm)
 
 ## Gathering and veins
 
-Each press of <kbd>Shift</kbd> + <kbd>L</kbd> switches: exploring only → gathering → mining veins → both. It uses the tool in hand.
+Each press of <kbd>Shift</kbd> + <kbd>L</kbd> cycles the mode: exploring only → gathering → mining veins → both. Uses the tool in hand.
 
 ## Picking up
 
-- <kbd>Ctrl</kbd> + <kbd>L</kbd> turns pickup on and off.
-- Right-click an item in your bag and choose **Do not pick up while exploring**, and that kind is no longer picked up.
+- <kbd>Ctrl</kbd> + <kbd>L</kbd> toggles pickup on and off.
+- Right-click a bag item and select **Do not pick up while exploring** to ignore that kind.
 
-## When it finds something important
+## Stop conditions
 
-It stops once in front of a strong enemy, a rare item it leaves behind, or a shrine that asks for a choice. Press <kbd>L</kbd> again to go on.
+Pauses once before a strong enemy, a rare item left behind, or a shrine requiring a choice. Press <kbd>L</kbd> again to continue.
 
 ## Stairs
 
-<kbd>,</kbd> walks to the stairs down and <kbd>.</kbd> to the stairs up, and takes them. Turn on **Go down when the floor is explored** in the settings, and it goes down by itself when exploring is done.
+<kbd>,</kbd> goes to the stairs down and <kbd>.</kbd> goes to the stairs up. Turn on **Go down when the floor is explored** in settings to descend automatically when finished.

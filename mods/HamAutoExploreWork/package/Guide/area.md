@@ -1,22 +1,22 @@
 # Area work
 
-It works everything inside a rectangle at once. What it does depends on what you hold.
+Works across a chosen rectangle at once. The action depends on the tool or item held.
 
-1. Take the tool or item to use in hand.
+1. Hold the tool or item to use.
 2. Hold <kbd>Left Alt</kbd> and click the first corner.
 3. Click the opposite corner to start. Right-click or <kbd>Esc</kbd> cancels.
 
-![Area work](clips/area.webm)
+![Area work|540](clips/area.webm)
 
-Red tiles are things you built or sowed, and they are left alone.
+Red tiles are things you built or planted and are left untouched.
 
-| In hand | Does |
+| In hand | Action |
 |---|---|
-| ![Hoe](icon:hoe) A hoe | Plows |
-| ![Shovel](icon:shovel) A shovel | Digs |
-| ![Seed](icon:seed) Seeds | Sows on plowed tiles |
-| ![Fertilizer](icon:fertilizer) Fertilizer | Fertilizes growing crops |
-| A floor, a block, furniture | Places one on every tile |
-| ![Pickaxe](icon:pickaxe) A pickaxe, an axe | Mines and harvests |
+| ![Hoe](icon:hoe) Hoe | Plow |
+| ![Shovel](icon:shovel) Shovel | Dig |
+| ![Seed](icon:seed) Seeds | Sow on plowed tiles |
+| ![Fertilizer](icon:fertilizer) Fertilizer | Fertilize growing crops |
+| Floor, block, furniture | Place on each tile |
+| ![Pickaxe](icon:pickaxe) Pickaxe, ![Axe](icon:axe) axe | Mine and harvest |
 
-When the seeds or tiles run out, it takes more of the same from your bag and goes on.
+When seeds or tiles run out, pulls more of the same from your bag and continues.
