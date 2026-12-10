@@ -61,33 +61,14 @@ public sealed class UiFixture : BaseUnityPlugin {
     public void Awake() {
         root=Environment.GetEnvironmentVariable("ELIN_LAB_UISHOTS");
         if(string.IsNullOrEmpty(root)){enabled=false;return;}
-        if(!Path.IsPathRooted(root)||!File.Exists(Path.Combine(root,"qa.marker")))throw new Exception("Missing isolated fixture");
-        var h=new Harmony("local.elin.devtools.uishots");
-        foreach(string suffix in new[]{"RootData","RootSave","RootSaveCloud"})
-            h.Patch(AccessTools.PropertyGetter(typeof(CorePath),suffix),prefix:new HarmonyMethod(typeof(UiFixture),nameof(Redirect)));
-        foreach(string name in new[]{"GetAchievement","ResetAchievement","ResetAllAchievement"})
-            h.Patch(AccessTools.Method(typeof(Steam),name),prefix:new HarmonyMethod(typeof(UiFixture),nameof(Skip)));
+        // The marker check and the save path and Steam patches are shared with Fixture.cs (QaGuard.cs).
+        QaGuard.Install(root,"local.elin.devtools.uishots");
         int.TryParse(Environment.GetEnvironmentVariable("ELIN_LAB_SPEED"),out speed);
         Application.runInBackground=true;
         script=File.ReadAllLines(Path.Combine(root,"script.txt")).Where(l=>l.Trim().Length>0&&!l.StartsWith("#")).ToArray();
         Report("START "+script.Length+" steps  save="+CorePath.RootSave);
     }
-    static bool Skip()=>false;
-    static bool Redirect(MethodBase __originalMethod,ref string __result) {
-        string sub=__originalMethod.Name=="get_RootData"?"":__originalMethod.Name=="get_RootSave"?"Save":"Cloud Save";
-        __result=Path.Combine(root,sub).TrimEnd('/','\\')+"/";return false;
-    }
     static void Report(string s){File.AppendAllText(Path.Combine(root,"ui.log"),DateTime.Now.ToString("HH:mm:ss")+"  "+s+"\n");}
-    // The Modding Kit warns when the copied save lists a mod the test player does not run (for
-    // example a save made under an older package id). Answer it the way a player continues playing.
-    static bool DismissMissingModWarning() {
-        var dialog=EClass.ui!=null?EClass.ui.GetLayer<Dialog>():null;
-        if(!dialog || !dialog.textDetail)return false;
-        string probe="es_warn_missing_mods".lang("\u0001");int cut=probe.IndexOf('\u0001');
-        string head=(cut>0?probe.Substring(0,cut):"").Trim();
-        if(head.Length<4 || !dialog.textDetail.text.Contains(head))return false;
-        dialog.Close();return true;
-    }
     void End(string result){Report(result);enabled=false;Application.Quit();}
     void Update() {
         if(Time.realtimeSinceStartup>420){End("FAIL timed out at line "+line);return;}
@@ -106,7 +87,7 @@ public sealed class UiFixture : BaseUnityPlugin {
                 if(!EClass.core.IsGameStarted||EClass.game.isLoading||EClass.game.activeZone?.map==null)return;
                 loading=false;waitUntil=Time.frameCount+90;if(speed>1)EClass.game.gameSpeedIndex=Mathf.Min(speed,ActionMode.GameSpeeds.Length-1);Report("WORLD "+EClass._zone.Name+(speed>1?"  speed x"+ActionMode.GameSpeeds[EClass.game.gameSpeedIndex]:""));return;
             }
-            if(EClass.core.IsGameStarted && DismissMissingModWarning()){Report("Missing-mod warning dismissed (continue playing)");waitUntil=Time.frameCount+10;return;}
+            if(EClass.core.IsGameStarted && QaGuard.DismissMissingModWarning()){Report("Missing-mod warning dismissed (continue playing)");waitUntil=Time.frameCount+10;return;}
             if(line>=script.Length){End("PASS");return;}
             string step=script[line++];var p=step.Split('|');
             switch(p[0]) {
@@ -412,15 +393,7 @@ public sealed class UiFixture : BaseUnityPlugin {
             }
         } catch(Exception e) { End("FAIL "+e); }
     }
-    IEnumerator Capture(string name) {
-        yield return null;yield return null;yield return new WaitForEndOfFrame();
-        var prior=RenderTexture.active;
-        var texture=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
-        try {
-            RenderTexture.active=null;texture.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);texture.Apply();
-            File.WriteAllBytes(Path.Combine(root,name+".png"),texture.EncodeToPNG());Report("SHOT "+name+"  "+Screen.width+"x"+Screen.height);
-        } finally { RenderTexture.active=prior;Destroy(texture);busy=false; }
-    }
+    IEnumerator Capture(string name)=>QaGuard.Capture(name,()=>Report("SHOT "+name+"  "+Screen.width+"x"+Screen.height),()=>busy=false);
     int untilFrames;
     bool recording;
     string recName;

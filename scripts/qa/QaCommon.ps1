@@ -129,10 +129,12 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
     [pscustomobject]@{ Root = $q; Player = $player; Dll = $Dll }
 }
 
+# Compiles one QA plugin from its own source and QaGuard.cs, the code every plugin shares to keep a
+# run off the real saves. Each plugin DLL gets its own copy of that class.
 function Add-QaFixture([string]$Game, [string]$Player, [string]$Source, [string]$Name) {
     $csc = Get-Csc
     $refs = Get-GameReferences $Game
-    & dotnet $csc -nologo -target:library -nostdlib+ -langversion:latest "-out:$Player/BepInEx/plugins/$Name.dll" @($refs | ForEach-Object { "-r:$($_.FullName)" }) $Source
+    & dotnet $csc -nologo -target:library -nostdlib+ -langversion:latest "-out:$Player/BepInEx/plugins/$Name.dll" @($refs | ForEach-Object { "-r:$($_.FullName)" }) $Source "$PSScriptRoot/QaGuard.cs"
     if ($LASTEXITCODE) { throw 'Could not build the QA plugin.' }
 }
 

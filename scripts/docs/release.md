@@ -52,7 +52,7 @@ Work on `dev` and merge a pull request into `main`. Pull requests and pushes to 
 
 Each push to `main` triggers **Publish to Steam Workshop**:
 
-1. **Plan (`ubuntu-latest`, no Steam secret).** For each mod, the workflow finds its newest release tag `<Mod>/v<version>` and selects mods whose files under `mods/<Mod>/`, `scripts/Build.ps1` or `shared/` folders changed since that tag (`mods/<Mod>/steamworks/` is excluded). Mods without a `workshopItemId` are listed as skipped. When no publishable mod changed, or when `main` already moved to a newer commit, the run stops without starting a Windows runner or installing the game.
+1. **Plan (`ubuntu-latest`, no Steam secret).** For each mod, the workflow finds its newest release tag `<Mod>/v<version>` and selects mods whose files under `mods/<Mod>/`, `scripts/Build.ps1` or `shared/` folders changed since that tag. What is not shipped is excluded: `mods/<Mod>/steamworks/`, `AGENTS.md`, `CLAUDE.md`, `touchpoints.json` and `CHANGELOG.md` (`Get-ModInputs` in `scripts/Common.ps1`). Mods without a `workshopItemId` are listed as skipped. When no publishable mod changed, or when `main` already moved to a newer commit, the run stops without starting a Windows runner or installing the game.
 2. **Install & Pack (`windows-latest`, `steam-workshop` environment).** It downloads the Windows version of Elin from Steam (app `2135150`) once via `.github/actions/setup-steamcmd` (serialized with **Check Elin updates** through the shared `steam-account-login` concurrency group) and runs `Pack.ps1` for every planned mod before uploading any, so a shared-code breakage never leaves a half-published release. The manual-install ZIPs are also saved as a workflow artifact.
 3. **Publish.** For each planned mod it updates `workshopItemId` with `dist/<packageFolder>/`, creates the tag `<Mod>/v<version>` on the published commit (with retries), and creates a GitHub Release on that tag with the manual-install ZIP. A failure in one mod does not stop the others; the run fails at the end and names them.
 
@@ -62,7 +62,7 @@ To publish without a change, for example after a game update, use **Actions → 
 
 ### Add a mod
 
-1. Create `mods/<Name>/` with `mod.json`, `src/`, `package/` and `CHANGELOG.md` headed `## <major>.<minor>`, matching `version` in `mod.json`. Give it its own BepInPlugin GUID, Harmony ID, `assembly`, package `<id>`, local data folder and translation key prefix. Use `BuildInfo.ModVersion` as the BepInPlugin version and the `name` of `mod.json` as the BepInPlugin name, so the lines of `HamLog` stand under the same name in the log. List `HamCore` in `shared`, and `HamMenu` when the mod has settings or a hotkey, and use their classes as "Shared code" in the root `AGENTS.md` says. Add `touchpoints.json` for its Harmony targets, an `AGENTS.md` with the rules of that mod, a `CLAUDE.md` that imports it, and a row in the mod table of the root `AGENTS.md`. `mods/HamSmartCrafting/` is a small example.
+1. Create `mods/<Name>/` with `mod.json`, `src/`, `package/` and `CHANGELOG.md` headed `## <major>.<minor>`, matching `version` in `mod.json`. Give it its own BepInPlugin GUID, Harmony ID, `assembly`, package `<id>`, local data folder and translation key prefix. Use `BuildInfo.ModVersion` as the BepInPlugin version and the `name` of `mod.json` as the BepInPlugin name, so the lines of `HamLog` stand under the same name in the log. List in `shared` the units the mod needs, as the table under "Shared code" in the root `AGENTS.md` says, and use their classes: `HamCore` always, `HamMenu` for an entry in the Esc menu or a hotkey, `HamOptions` with `HamMenu` for settings, `HamAbility` for an ability the character always knows, and `HamMarkdown` with `HamMenu` for a guide. Add `touchpoints.json` for its Harmony targets, an `AGENTS.md` with the rules of that mod, a `CLAUDE.md` that imports it, and a row in the mod table of the root `AGENTS.md`. `mods/HamSmartCrafting/` is a small example.
 2. Create the Workshop item once with Elin's **Publish** menu, as in the setup below, and record its numeric ID as `workshopItemId`. Until then the workflow skips the mod with a warning.
 3. Once the Workshop item exists, add a row to the mod table in `README.md` with its Workshop link and player guide.
 4. Give the mod its `steamworks/` folder with the thumbnail sources, the descriptions and the gallery pictures, as [Workshop listing](workshop-listing.md#a-new-mod) says.
@@ -142,7 +142,9 @@ To record into a local file, run `pwsh scripts/WorkshopStats.ps1 -Out work/works
 
 - The top section heading must be `## <major>.<minor>` and equal `version` in `mod.json`. `Pack.ps1` and the publish workflow stop otherwise.
 - A release's change note lists the entries of the top section that were not in the CHANGELOG at the previous release tag, under their `### ` subheadings. An edited entry counts as new. The first release of a mod lists the whole section.
-- A release without new entries gets the note `Maintenance update.`, and `Pack.ps1` warns about it.
+- A release without new entries gets the note `Maintenance update.`. `Pack.ps1` warns about it, and so does `CiCheck.ps1` on a pull request as soon as shipped files of a mod differ from its last release while its top section has no new line. That is right for a change players cannot see, such as a refactoring; for anything else, add the line. Never write a placeholder such as "Bug fixed.": say what was fixed.
+- Use each `### ` subheading once in the top section. Move a line to merge two sections, word for word: an entry that was reworded is announced again.
+- The release plan and the change notes need git and the release tags. Without a repository, or with a tag that is not there (a shallow clone), `Get-ReleasePlan` and `Get-ReleaseNotes` stop instead of treating every mod as never released.
 - `Get-ReleaseNotes` in `scripts/Common.ps1` converts `- ` bullets with indented continuation lines, `### ` subheadings, `**bold**` and `` `code` `` to Steam BBCode. Double quotes become single quotes and backslashes become slashes because SteamCMD reads the note from a quoted VDF value. The note must stay under 7,500 characters.
 - Steam keeps each change note; the item owner can edit or delete one on the Change Notes tab.
 
@@ -166,13 +168,14 @@ Elin reads `<version>` in `mods/<Mod>/package/package.xml` as the target game ve
 
 ## Before release
 
+These are the steps for Elin Kit. Another mod follows "Before finishing" in the root `AGENTS.md` and the checks in its own `AGENTS.md`.
+
 1. Run `pwsh scripts/Build.ps1` and check for warnings.
 2. Run `pwsh scripts/ApiCheck.ps1` and resolve any problems.
 3. Require `PASS` from `pwsh scripts/qa/Verify.ps1`.
 4. Run `pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/update-smoke.txt -Keep`. Check the self-test and open the captures.
 5. Check `mods/HamElinKit/package/USAGE.md` against player-visible behavior and add the changes to the top section of `mods/HamElinKit/CHANGELOG.md`. Record what you tested in `scripts/docs/VERIFICATION.md`.
-6. After UI changes, refresh `scripts/docs/preview.png` from a representative capture.
-7. Install and complete the live checks in step 7 of the [game update guide](game-update.md).
+6. Install and complete the live checks in step 7 of the [game update guide](game-update.md).
 
 ## Rollback or removal
 

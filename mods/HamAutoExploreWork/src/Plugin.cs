@@ -35,7 +35,9 @@ namespace HamAutoExploreWork {
         int faults;
         bool lateHooks;
 
-        // The mod switched itself off after repeated failures. Its patches stay in the game, so each checks this.
+        // The mod switched itself off after repeated failures. Its patches stay in the game, so every
+        // patch that changes what the game does or shows checks this. The entries in the Esc menu
+        // stay, so the settings and the guide can still be opened.
         internal bool Off { get { return faults >= 5; } }
 
         void Awake() {
@@ -96,7 +98,7 @@ namespace HamAutoExploreWork {
             ExamineCrop = Config.Bind("Farming", "ExamineCrop", true, "The game's examine key on a sown plant shows the seed it grew from.");
             RegrowFruitTrees = Config.Bind("Farming", "FertilizerRegrowsFruit", true, "Fertilizer on a fruit tree that was picked on a field lets it bear fruit again. This changes a rule of the game.");
 
-            FishingContinue = Config.Bind("Fishing", "Continue", true, "Fishing the player started goes back to the same water after the character ate, put the catch away or fought. It stops by the stamina rule.");
+            FishingContinue = Config.Bind("Fishing", "Continue", true, "Fishing the player started goes back to the same water after the character ate, put the catch away or fought. It stops by the stamina rule while Safety / GuardGameActs is on.");
             FishingEat = Config.Bind("Fishing", "Eat", true, "Eat prepared food from the bag when hungry while fishing. Food marked as important is never eaten.");
 
             AnimalShear = Config.Bind("Animals", "Shear", true, "Shearing started with the hold key down goes on with every animal in range that can be sheared.");

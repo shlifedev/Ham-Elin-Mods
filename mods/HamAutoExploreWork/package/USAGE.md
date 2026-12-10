@@ -61,7 +61,7 @@ Maps above ground are already known to the character, so there is nothing to unc
 
 When the action ends, the character walks to the nearest target of the same kind and continues. "The same kind" means the same wall made of the same material, or a plant of the same family: any grown tree after a grown tree, any flower after a flower. Young and grown plants are not mixed. A repeat that picks ripe crops takes only ripe ones. A repeat that fells trees also takes a tree that bears fruit: the fruit is picked first. Switch **Include similar targets** off in the settings window to stay with one species, so that an oak continues only with oaks.
 
-The job reaches 30 tiles from the first target. **Repeat range** in the settings window changes this, up to 100. Targets in places the character has not seen yet count too; switch **Include targets in places not seen yet** off to leave those.
+The job reaches 30 tiles from the first target. **Repeat range** in the settings window changes this, up to 100. Targets in places the character has not seen yet count too; switch **Include targets in places not seen yet** off to leave those. The switch applies to a marked area as well, whatever you hold.
 
 A target that fails, for example because a creature stands in the way, is set aside and tried once more before the job ends.
 
@@ -100,7 +100,7 @@ Fish as usual. The game casts again by itself, and the mod looks after the chara
 
 While the character only fishes the mod says nothing, and you stop fishing as you always do. Two switches under **Fishing and animals** turn the return to the water and the eating off.
 
-The stamina limit also ends **watering, cleaning and playing music**, which the game repeats by itself. If you start one of these below the limit, the mod leaves it to you.
+The stamina limit also ends **watering, cleaning and playing music**, which the game repeats by itself. If you start one of these, or fishing, below the limit, the mod leaves it to you. **The stamina rule also ends fishing, watering, cleaning and music** under **Safety and protection** switches the limit off for all four.
 
 ## Shearing and brushing
 

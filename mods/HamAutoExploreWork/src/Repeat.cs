@@ -104,8 +104,9 @@ namespace HamAutoExploreWork {
         }
 
         // An act the game repeats by itself gets a job that watches it, whatever the repeat key
-        // does: fishing its own, the others one that only knows the stamina line. A player who
-        // starts such an act below the line has decided to, and is left alone.
+        // does: fishing its own, the others one that only knows the stamina line. The stamina
+        // line applies to all of them only while GuardGameActs is on, in FishJob too. A player
+        // who starts such an act below the line has decided to, and is left alone.
         static bool Guard(AIAct ai) {
             var plugin = Plugin.Instance;
             var fishing = ai as AI_Fish;

@@ -1,6 +1,32 @@
-# Updating Elin Kit after a game patch
+# After a game update
 
-Elin Kit calls game methods, patches members by name and relies on game data IDs and resource paths. Recheck all three when Elin updates.
+Every mod calls game methods, patches members by name and relies on game data IDs and resource paths. Recheck all three when Elin updates. Start with [Every mod](#every-mod), which takes one command, then work through the [update procedure](#update-procedure) for Elin Kit and the [checks of the other mods](#the-other-mods).
+
+## Every mod
+
+```powershell
+pwsh scripts/CompatCheck.ps1
+```
+
+It builds every mod under `mods/` against the installed game and runs the API check on each, which covers compiled references and named targets (categories A and B below). CI runs the same script for every new build of the game; see [Automatic update check](#automatic-update-check). A mod that fails here needs its call sites or its `touchpoints.json` repaired before anything else.
+
+## The other mods
+
+The static check cannot see a game rule that a mod mirrors or a prefab part that it finds by name. Each mod's `AGENTS.md` says under "Game integration" what it relies on. After `CompatCheck.ps1` passes, run these and compare what they log:
+
+| Mod or unit | Check |
+|---|---|
+| `shared/HamOptions` | `ham-options.txt`; its `options\|parts` step lists the parts found in the game's settings window |
+| `shared/HamMenu` | `ham-menu.txt`, with every mod loaded |
+| `shared/HamMarkdown`, Ham Guide | `ham-guide.txt`; its `fonts` step shows whether the TextMeshPro shaders and fonts are still there |
+| Ham Ability Window+ | `ability-window.txt`; its `prefabs` and `dump` steps name the prefab parts |
+| Ham Smart Crafting | `smart-crafting.txt` with the `dump` step; compare `StatsStamina.Mod` and `AI_UseCrafter` with the stamina forecast |
+| Ham Smart Training | `smart-training.txt`; its `train-maps`, `dump` and `sheet` steps; compare `CalcPlat.Learn`, `CalcPlat.Train` and the `_train` step of `DramaCustomSequence.Build` |
+| Ham Auto Explore & Work | `ham-auto.txt`, `ham-auto-area.txt`, `ham-auto-explore.txt` and `ham-auto-speech.txt`; the `ui-dump` step; compare the game rules listed in its `AGENTS.md` |
+| Ham Smart Storage | `smart-storage.txt` |
+| Ham Rain Guard | Compare `GameUpdater.Update100ms` with the decompiled game |
+
+The scenarios are in `scripts/qa/scenarios/`; each mod's `AGENTS.md` gives the full command under "Checks". The rest of this page is the procedure for Elin Kit.
 
 ## Reference build
 
@@ -128,7 +154,7 @@ Rule switches in `CheatRules.cs` look up 16 boolean fields on `CoreDebug` by nam
 
 ### 6. Record the supported versions
 
-Update this guide's baseline and history, the reference version in `mods/HamElinKit/package/USAGE.md`, and the test results and outstanding checks in `scripts/docs/VERIFICATION.md`. Check the package target version in `mods/HamElinKit/package/package.xml` and the plugin version in `mods/HamElinKit/src/Lab.cs`.
+Update this guide's baseline and history, the reference version in `mods/HamElinKit/package/USAGE.md`, and the test results and outstanding checks in `scripts/docs/VERIFICATION.md`. Check the package target version in `mods/HamElinKit/package/package.xml`. The plugin version comes from `version` in `mod.json` and the release tags, through the generated `BuildInfo.ModVersion`.
 
 ### 7. Install and check live input
 

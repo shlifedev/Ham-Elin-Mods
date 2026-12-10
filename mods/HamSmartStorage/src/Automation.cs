@@ -24,7 +24,7 @@ namespace HamSmartStorage {
                     return row && known ? "ok ability registered and known" : "ERROR row=" + row + " known=" + known;
                 }
                 case "icon":
-                    return StorageAbility.HasCustomIcon() ? "ok custom chest icon" : "ERROR fallback icon";
+                    return HamAbility.HasOwnIcon() ? "ok custom chest icon" : "ERROR fallback icon";
                 case "open":
                     return StorageWindow.Open() ? "opened" : "ERROR could not open";
                 case "use": {

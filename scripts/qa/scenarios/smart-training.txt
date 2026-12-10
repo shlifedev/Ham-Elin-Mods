@@ -15,6 +15,7 @@ call|HamSmartTraining.Automation|Run|train-maps
 call|HamSmartTraining.Automation|Run|train-require|on
 call|HamSmartTraining.Automation|Run|train-contract|weapon|off
 call|HamSmartTraining.Automation|Run|train-contract|combat|off
+call|HamSmartTraining.Automation|Run|train-contract|general|off
 call|HamSmartTraining.Automation|Run|train-give|plat|100
 call|HamSmartTraining.Automation|Run|train-kinds
 # The ability on the hot bar is saved under the game's own Quick Craft, so the save works

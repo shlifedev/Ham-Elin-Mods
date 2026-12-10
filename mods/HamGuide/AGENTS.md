@@ -10,7 +10,7 @@ The developer asked for pages that look like Markdown on the web, not like the g
 
 ## Source map
 
-The renderer and the window are the shared unit `shared/HamMarkdown`, which this mod lists in `mod.json`, so a later mod can show a guide the same way. This mod holds only its entry, its book and its words.
+The renderer and the window are the shared unit `shared/HamMarkdown`, which this mod lists in `mod.json`, so a later mod can show a guide the same way. This mod holds only its entry and its book.
 
 | File | Contents |
 |---|---|
@@ -30,7 +30,7 @@ The renderer and the window are the shared unit `shared/HamMarkdown`, which this
 | `shared/HamMarkdown/HamPictures.cs` | Pictures: files beside a page, `icon:<card id>`, `res:<path>` |
 | `shared/HamMarkdown/HamClips.cs` | Clips: a short silent video beside a page, written like a picture, that plays in a loop |
 
-A change under `shared/HamMarkdown` rebuilds and republishes every mod that lists it. The unit has no Korean text: the mod passes its words in through `HamGuideBook.Title` and `HamGuideBook.Label`, which the window asks each time it draws. The mod looks them up with `HamGuideLanguage.T`, which reads its catalogs in the language the guide shows, so they follow the language menu as the pages do.
+A change under `shared/HamMarkdown` rebuilds and republishes every mod that lists it. The words of the window are in `HamGuideWords`, the one file under `shared/` with Korean text: every mod that lists the unit has them in its catalogs. The window asks for them through `HamGuideBook.Title` and `HamGuideBook.Label` each time it draws, and `HamGuideLanguage.T` reads the catalogs in the language the guide shows, so they follow the language menu as the pages do.
 
 ## How pages are found
 

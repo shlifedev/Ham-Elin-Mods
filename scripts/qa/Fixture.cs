@@ -28,22 +28,13 @@ public sealed class LabFixture : BaseUnityPlugin {
         mode=Environment.GetEnvironmentVariable("ELIN_LAB_TEST");
         if(string.IsNullOrEmpty(mode)) {enabled=false; return;}
         root=Environment.GetEnvironmentVariable("ELIN_LAB_FIXTURE");
-        if(!Path.IsPathRooted(root)||!File.Exists(Path.Combine(root,"qa.marker")))throw new Exception("Missing isolated fixture");
-        var h=new Harmony("local.elin.devtools.fixture");
-        foreach(string suffix in new[]{"RootData","RootSave","RootSaveCloud"})
-            h.Patch(AccessTools.PropertyGetter(typeof(CorePath),suffix),prefix:new HarmonyMethod(typeof(LabFixture),"Redirect"));
-        foreach(string name in new[]{"GetAchievement","ResetAchievement","ResetAllAchievement"})
-            h.Patch(AccessTools.Method(typeof(Steam),name),prefix:new HarmonyMethod(typeof(LabFixture),"Skip"));
+        // The marker check and the save path and Steam patches are shared with UiFixture.cs (QaGuard.cs).
+        var h=QaGuard.Install(root,"local.elin.devtools.fixture");
         h.Patch(AccessTools.Method(typeof(Game),"Load"),finalizer:new HarmonyMethod(typeof(LabFixture),"TraceLoad"));
         Application.runInBackground=true;
         Report("START "+mode+" RootSave="+CorePath.RootSave);
     }
-    static bool Skip()=>false;
     static Exception TraceLoad(Exception __exception){if(__exception!=null)File.AppendAllText(Path.Combine(root,"load-error.log"),__exception+"\n");return __exception;}
-    static bool Redirect(MethodBase __originalMethod,ref string __result) {
-        string sub=__originalMethod.Name=="get_RootData"?"":__originalMethod.Name=="get_RootSave"?"Save":"Cloud Save";
-        __result=Path.Combine(root,sub).TrimEnd('/','\\')+"/";return false;
-    }
     void Report(string s){File.AppendAllText(Path.Combine(root,mode+".log"),DateTime.Now.ToString("HH:mm:ss")+"  "+s+"\n");}
     object Call(string name,params object[] args)=>AccessTools.Method(type,name).Invoke(lab,args);
     object Field(string key)=>AccessTools.Field(type,key).GetValue(lab);
@@ -56,16 +47,6 @@ public sealed class LabFixture : BaseUnityPlugin {
     }
     void Next(int delay=10){step++;at=Time.frameCount+delay;}
     static void PlantMedal(){var m=ThingGen.Create("medal");EClass._zone.AddCard(m,EClass.pc.pos.Copy());m.SetHidden(true);}
-    // The Modding Kit warns when the copied save lists a mod the test player does not run (for
-    // example a save made under an older package id). Answer it the way a player continues playing.
-    internal static bool DismissMissingModWarning() {
-        var dialog=EClass.ui!=null?EClass.ui.GetLayer<Dialog>():null;
-        if(!dialog || !dialog.textDetail)return false;
-        string probe="es_warn_missing_mods".lang("\u0001");int cut=probe.IndexOf('\u0001');
-        string head=(cut>0?probe.Substring(0,cut):"").Trim();
-        if(head.Length<4 || !dialog.textDetail.text.Contains(head))return false;
-        dialog.Close();return true;
-    }
     void Update() {
         if(lab!=null && Input.GetKeyDown(KeyCode.F9))Report("F9 event, panel="+Field("visible"));
         if(Time.realtimeSinceStartup>180){End("FAIL timed out at step "+step);return;}
@@ -84,7 +65,7 @@ public sealed class LabFixture : BaseUnityPlugin {
             if(step==1){if(mode!="baseline") {Call("SetVisible",false);}
                 Game.Load("fixture",false);Next(60);return;}
             if(!EClass.core.IsGameStarted || EClass.game.isLoading)return;
-            if(DismissMissingModWarning()){Report("Missing-mod warning dismissed (continue playing)");at=Time.frameCount+10;return;}
+            if(QaGuard.DismissMissingModWarning()){Report("Missing-mod warning dismissed (continue playing)");at=Time.frameCount+10;return;}
             if(mode.StartsWith("interface") && step>=3) {InterfaceChecks();return;}
             if(step==2){frames[frameIndex++]=Time.unscaledDeltaTime*1000f;if(frameIndex<frames.Length)return;
                 Report("FRAME mean ms="+frames.Average()+" median="+frames.OrderBy(x=>x).ElementAt(45)+" zone="+EClass._zone.Name);
@@ -147,14 +128,7 @@ public sealed class LabFixture : BaseUnityPlugin {
             case 10: RunScriptStep("after");End("PASS");break;
         }
     }
-    IEnumerator Capture(string name){
-        yield return null;yield return new WaitForEndOfFrame();
-        var prior=RenderTexture.active;
-        var texture=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
-        try{RenderTexture.active=null;texture.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);texture.Apply();
-            File.WriteAllBytes(Path.Combine(root,name+".png"),texture.EncodeToPNG());Report("SCREEN "+name);}
-        finally{RenderTexture.active=prior;Destroy(texture);}
-    }
+    IEnumerator Capture(string name)=>QaGuard.Capture(name,()=>Report("SCREEN "+name));
     void RunScriptStep(string file) {
         string path=Path.Combine(root,file+".txt");
         if(!File.Exists(path))throw new Exception("Missing "+path);

@@ -8,7 +8,7 @@ namespace HamAutoExploreWork {
         // Harmony postfix on ObjInfo.InspectName: the name the game shows for the plant under the pointer.
         static void GrowthText(ObjInfo __instance, ref string __result) {
             try {
-                if (!Plugin.Instance.GrowthInfo.Value || __instance == null || __instance.pos == null || __result == null) return;
+                if (!Plugin.Instance || Plugin.Instance.Off || !Plugin.Instance.GrowthInfo.Value || __instance == null || __instance.pos == null || __result == null) return;
                 string extra = Growth(__instance.pos.cell);
                 if (extra != null) __result += " [" + extra + "]";
             } catch (System.Exception e) { Plugin.Warn("Growth text failed: " + e.Message); }
@@ -44,7 +44,10 @@ namespace HamAutoExploreWork {
         }
 
         // A picked fruit tree on the player's land that fertilizer would let bear fruit again.
+        // Nothing regrows without the patch on the fertilizer or in a mod that switched itself
+        // off, so area work must not count on it then.
         internal static bool WouldRegrow(Cell cell) {
+            if (!Plugin.Instance || Plugin.Instance.Off || !Plugin.Hooked("TraitFertilizer.OnSimulateHour")) return false;
             if (!Plugin.Instance.RegrowFruitTrees.Value || EClass._zone == null || !EClass._zone.IsPCFaction) return false;
             if (cell == null || !cell.HasObj || !cell.isHarvested) return false;
             var growth = cell.growth as GrowSystemTree;
