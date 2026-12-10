@@ -5,6 +5,7 @@ Player-facing changes to Ham Smart Crafting, newest first, in one section per `<
 ## 1.0
 
 ### Guide
+- Shortened and tightened the in-game guide pages in English, Korean, Japanese, Simplified Chinese, and Traditional Chinese into a plainer, more direct tone, and adjusted preview clip display widths (included since 1.0.11; re-published to replace the generic change note, with no code changes).
 - A guide in the game shows how to use Smart Craft and the stamina warnings, each with a short clip. Press **Esc**, open **Ham** and choose **Ham Guide**. It follows the game's language in English, Korean, Japanese and Chinese, and the menu at its top right picks another. When another Ham mod you have brings a guide, the window lists every guide and the menu at its top left switches between them.
 
 ### Settings
