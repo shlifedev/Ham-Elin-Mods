@@ -93,7 +93,7 @@ Press **Esc**, open **Ham** and choose **Ham Guide**. A short page explains the 
 
 ## Settings
 
-Press **Esc** and open **Ham**, a submenu that Ham mods share. **Open the ability window** opens the window without the key. The first entry of **Ham** opens the settings window of the Ham mods, which looks like the guide of the Ham mods: choose **Ability Window+** on the left, click the button beside **Open the ability window** under **Key** and press the new key, alone or with Shift, Ctrl or Alt held. The dialog has a button that clears the key and one that cancels. The button at the bottom of the window puts the key back to **K**.
+Press **Esc** and open **Ham**, a submenu that Ham mods share. **Open the ability window** opens the window without the key. The first entry of **Ham** opens the settings window of the Ham mods, which looks like the game's own settings: choose **Ability Window+** on the left, click the button beside **Open the ability window** under **Key** and press the new key, alone or with Shift, Ctrl or Alt held. The dialog has a button that clears the key and one that cancels. The button under the window puts the key back to **K**.
 
 The same key and the rest are in `BepInEx/config/ham.elin.improveabilitywindow.cfg`:
 

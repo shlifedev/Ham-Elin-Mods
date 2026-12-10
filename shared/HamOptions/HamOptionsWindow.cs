@@ -6,26 +6,20 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace HamShared {
-    // The settings window of the Ham mods, a game layer in the middle of the screen with the look of
-    // the guide window (shared/HamMarkdown): a white page like a web site, a gray sidebar and thin
-    // borders. The user asked for the guide's look on 2026-12-10, so a player who opens the guide
-    // and then the settings sees one product. On the left the mods stand as a tree with their
-    // pages under them; in the middle are the options of the selected page, in framed groups, and
-    // under the page the button that puts it back to its defaults. A change applies at once, as in
-    // the game's settings. Because it is a real layer, the game pauses, the map ignores clicks, and
-    // Esc or a right-click closes it the way they close the game's windows. What it shows comes
-    // from the table in HamOptions; the copy of this class with the highest version draws for
-    // every mod.
+    // The settings window of the Ham mods, a game layer in the middle of the screen that looks like
+    // the game's own settings window. On the left the mods stand as a tree with their pages under
+    // them; in the middle are the options of the selected page, in framed groups. A change applies
+    // at once, as in the game's settings. Because it is a real layer, the game pauses, the map
+    // ignores clicks, and Esc or a right-click closes it the way they close the game's windows.
+    // What it shows comes from the table in HamOptions; the copy of this class with the highest
+    // version draws for every mod.
     internal sealed class HamOptionsWindow : ELayer {
         internal static HamOptionsWindow Instance;
         // The page shown last ("modId/pageId") and the mods folded in the tree, kept while the game runs.
         static string lastPath;
         static readonly HashSet<string> folded = new HashSet<string>();
 
-        // The frame has the measures of the guide window: its sidebar, its top bar and its margins.
-        const float MaxWidth = 1040, MaxHeight = 800, SideWidth = 256, TopHeight = 56, FootHeight = 64;
-        // Every row of a group is at least this high, whatever it holds, and its text starts this far in.
-        const int RowHeight = 40, RowInset = 16;
+        const float PrefWidth = 900, PrefHeight = 620, Margin = 22, Top = 54, SideWidth = 236, Gap = 14, TitleHeight = 40;
 
         // What a row can do, for the refresh of each frame and for the test entry.
         sealed class Row {
@@ -35,17 +29,15 @@ namespace HamShared {
             internal Action<int> Slide;
         }
 
-        float width, height, pageWidth, columnWidth;
-        int side;
-        RectTransform treeContent, pageArea, pageContent, crumb, foot, footButtons;
-        string modId, pageId, title = "";
+        float width, height, pageWidth;
+        RectTransform window, treeContent, pageContent, bottomBar;
+        Text pageTitle, pagePath;
+        string modId, pageId;
         readonly List<Row> rows = new List<Row>();
         readonly List<Action> resets = new List<Action>();
         // A slider value that is written when the mouse button comes up, so a drag saves the config once.
         Action pending;
         Button resetButton;
-        // The control the test entry put the pointer over.
-        GameObject hovered;
 
         // ---- open and close ----
 
@@ -118,75 +110,83 @@ namespace HamShared {
         // ---- frame ----
 
         void Build() {
-            // The window has a canvas of its own that draws every box and text on whole pixels,
-            // whatever the player's UI scale is: at a scale such as 1.15 a thin line would else
-            // fall between two pixels and show blurred or twice as thick. A canvas inside another
-            // needs its own raycaster to take the pointer.
-            var root = HamOptionsUi.Node("Canvas", transform).Stretch();
-            var canvas = root.gameObject.AddComponent<Canvas>();
-            canvas.overridePixelPerfect = true;
-            canvas.pixelPerfect = true;
-            root.gameObject.AddComponent<GraphicRaycaster>();
-            HamOptionsUi.Grid(canvas.rootCanvas.scaleFactor);
+            var root = (RectTransform)transform;
+            var area = root.rect;
+            width = Mathf.Clamp(area.width - 40, 700, PrefWidth);
+            height = Mathf.Clamp(area.height - 190, 430, PrefHeight);
+            pageWidth = width - Margin - SideWidth - Gap - Margin;
 
-            var area = ((RectTransform)transform).rect;
-            width = HamOptionsUi.Snap(Mathf.Floor(Mathf.Clamp(area.width - 120, 760, MaxWidth)));
-            height = HamOptionsUi.Snap(Mathf.Floor(Mathf.Clamp(area.height - 90, 480, MaxHeight)));
-            float left = HamOptionsUi.Snap((area.width - width) / 2), top = HamOptionsUi.Snap((area.height - height) / 2);
-            float hair = HamOptionsUi.Hair;
-            pageWidth = width - SideWidth;
-
-            // A shade over the map; it also takes the clicks that miss the window.
-            var shade = HamOptionsUi.Box(root, "Shade", new Color(0, 0, 0, .4f));
+            // A light shade over the map; it also takes the clicks that miss the window.
+            var shade = HamOptionsUi.Box(root, "Shade", new Color(0, 0, 0, .3f));
             shade.raycastTarget = true;
             shade.rectTransform.Stretch();
 
-            var shadow = HamOptionsUi.Box(root, "Shadow", new Color(0, 0, 0, .35f));
-            shadow.sprite = HamOptionsUi.ShadowSprite;
-            shadow.type = Image.Type.Sliced;
-            shadow.rectTransform.At(left - 30, top - 22, width + 60, height + 60);
+            window = HamOptionsUi.Node("Window", root);
+            window.anchorMin = window.anchorMax = window.pivot = new Vector2(.5f, .5f);
+            // A little above the middle, so the button that hangs under the window stays in view.
+            window.anchoredPosition = new Vector2(0, 16);
+            window.sizeDelta = new Vector2(width, height);
+            HamOptionsUi.Paper(window);
+            BuildCaption();
 
-            var paper = HamOptionsUi.Box(root, "Window", HamOptionsUi.Page, 10);
-            paper.raycastTarget = true;
-            var window = paper.rectTransform.At(left, top, width, height);
-            window.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var side = HamOptionsUi.Frame(window, "Side");
+            side.rectTransform.At(Margin, Top, SideWidth, height - Top - Margin);
+            var tree = HamOptionsUi.Node("Tree", side.transform).Stretch(6, 8, 4, 8);
+            HamOptionsUi.Scroll(tree, out treeContent, 1);
 
-            // Sidebar: the name of the window, and the tree of the mods under it.
-            HamOptionsUi.Box(window, "Side", HamOptionsUi.Subtle).rectTransform.At(0, 0, SideWidth, height);
-            HamOptionsUi.Box(window, "SideLine", HamOptionsUi.Border).rectTransform.At(SideWidth - hair, 0, hair, height);
-            var brand = HamOptionsUi.Label(window, HamOptions.Caption(), 17, HamOptionsUi.Fg, true);
-            brand.rectTransform.At(24, 14, SideWidth - 48, 34);
-            var nav = HamOptionsUi.Node("Nav", window).At(12, 60, SideWidth - 24, height - 72);
-            treeContent = HamOptionsUi.Scroll(nav, new RectOffset(0, 8, 0, 12), 2);
+            float pageX = Margin + SideWidth + Gap;
+            pageTitle = HamOptionsUi.Label(window, "", 21, HamOptionsUi.Heading);
+            pageTitle.fontStyle = FontStyle.Bold;
+            pageTitle.rectTransform.At(pageX + 4, Top - 2, pageWidth - 8, TitleHeight - 8);
+            pagePath = HamOptionsUi.Label(window, "", 13, HamOptionsUi.Dim, TextAnchor.LowerRight);
+            pagePath.rectTransform.At(pageX + 4, Top - 2, pageWidth - 8 - HamOptionsUi.BarRoom, TitleHeight - 12);
+            var rule = HamOptionsUi.Box(window, "Rule", new Color(HamOptionsUi.Tint.r, HamOptionsUi.Tint.g, HamOptionsUi.Tint.b, .35f));
+            rule.rectTransform.At(pageX, Top + TitleHeight - 8, pageWidth - HamOptionsUi.BarRoom, 1);
 
-            // Top bar: where the page is, and the close button.
-            crumb = HamOptionsUi.Node("Crumb", window).At(SideWidth + 32, 0, pageWidth - 32 - 72, TopHeight);
-            HamOptionsUi.Across(crumb.gameObject, 0, 0, 0, 0, 8, TextAnchor.MiddleLeft);
-            HamOptionsUi.Box(window, "TopLine", HamOptionsUi.BorderMuted).rectTransform.At(SideWidth, TopHeight, pageWidth, hair);
-            var close = HamOptionsUi.Box(window, "Close", HamOptionsUi.Hover, 6);
-            close.raycastTarget = true;
-            close.rectTransform.At(width - 52, 12, 34, 34);
-            HamOptionsUi.Glyph(close.transform, HamOptionsUi.IconClose, "×", 16, HamOptionsUi.Muted).rectTransform.Stretch();
-            HamOptionsUi.Press(close.gameObject, close, Close);
+            var view = HamOptionsUi.Node("Page", window).At(pageX, Top + TitleHeight, pageWidth, height - Top - TitleHeight - Margin);
+            HamOptionsUi.Scroll(view, out pageContent, 8);
 
-            // The page: a column of reading width in the middle, as the guide has.
-            columnWidth = Mathf.Min(pageWidth - 96, 720);
-            side = Mathf.RoundToInt((pageWidth - columnWidth) / 2);
-            columnWidth = pageWidth - 2 * side;
-            pageArea = HamOptionsUi.Node("Page", window);
-            pageContent = HamOptionsUi.Scroll(pageArea, new RectOffset(side, side, 32, 48), 0);
-
-            // Under the page, the bar with the button that puts the page back to its defaults.
-            foot = HamOptionsUi.Node("Foot", window).At(SideWidth, height - FootHeight, pageWidth, FootHeight);
-            HamOptionsUi.Box(foot, "Line", HamOptionsUi.BorderMuted).rectTransform.At(0, 0, pageWidth, hair);
-            footButtons = HamOptionsUi.Node("Buttons", foot).Stretch();
-            ShowFoot(false);
+            // The reset button hangs under the window, as the buttons of the game's settings do.
+            bottomBar = HamOptionsUi.Node("Bottom", window).At(Margin - 6, height - 12, width - 2 * Margin, 44);
+            var bar = bottomBar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            bar.childControlWidth = false; bar.childControlHeight = false;
+            bar.childForceExpandWidth = false; bar.childForceExpandHeight = false;
+            bar.childAlignment = TextAnchor.UpperLeft;
+            bar.spacing = 6;
         }
 
-        // The page ends above the bar of the reset button while the page has one.
-        void ShowFoot(bool shown) {
-            foot.gameObject.SetActive(shown);
-            pageArea.At(SideWidth, TopHeight + HamOptionsUi.Hair, pageWidth, height - TopHeight - HamOptionsUi.Hair - (shown ? FootHeight : 0));
+        void BuildCaption() {
+            var sprite = HamOptionsUi.CaptionSprite;
+            var caption = HamOptionsUi.Box(window, "Caption", sprite ? Color.white : new Color(.63f, .53f, .38f, .42f), sprite);
+            var name = HamOptionsUi.Label(caption.transform, HamOptions.Caption(), 16, HamOptionsUi.Heading);
+            float captionWidth = name.preferredWidth + 52;
+            caption.rectTransform.At(Margin - 10, 13, captionWidth, 30);
+            name.rectTransform.Stretch(30, 0, 12, 0);
+            var icon = HamOptionsUi.CaptionIcon;
+            if (icon) {
+                var gem = HamOptionsUi.Box(caption.transform, "Icon", Color.white, icon);
+                gem.type = Image.Type.Simple;
+                gem.preserveAspect = true;
+                gem.rectTransform.At(9, 6, 16, 18);
+            }
+            var source = HamOptionsUi.CloseSource;
+            if (source) {
+                var copy = UnityEngine.Object.Instantiate(source.gameObject, window, false).GetComponent<Button>();
+                copy.name = "Close";
+                copy.gameObject.SetActive(true);
+                copy.onClick = new Button.ButtonClickedEvent();
+                copy.onClick.AddListener(() => HamLog.Guard("close", Close));
+                var rect = (RectTransform)copy.transform;
+                // The game anchors its close button to the top-right corner; keep that.
+                if (rect.anchorMin != new Vector2(1, 1)) rect.At(width - 44, 10, 30, 30);
+            } else {
+                var cross = HamOptionsUi.Label(window, "×", 28, HamOptionsUi.Heading, TextAnchor.MiddleCenter);
+                cross.raycastTarget = true;
+                cross.rectTransform.At(width - 46, 8, 32, 32);
+                var hit = cross.gameObject.AddComponent<Button>();
+                hit.targetGraphic = cross;
+                hit.onClick.AddListener(() => HamLog.Guard("close", Close));
+            }
         }
 
         // ---- what the mods registered ----
@@ -228,8 +228,6 @@ namespace HamShared {
             lastPath = modId + "/" + pageId;
             BuildTree();
             BuildPage();
-            // A page that was turned to starts at its top; one drawn again stays where it was.
-            pageContent.anchoredPosition = Vector2.zero;
         }
 
         // ---- the tree on the left ----
@@ -242,44 +240,50 @@ namespace HamShared {
                 // A mod with one page is a row to select; with more it folds and its pages stand under it.
                 bool single = pages.Count == 1, open = !folded.Contains(id);
                 bool here = id == modId;
+                var row = HamOptionsUi.Fixed(treeContent, "Mod", 32);
+                var hit = HamOptionsUi.Box(row, "Hit", HamOptionsUi.Tint);
+                hit.rectTransform.Stretch();
                 string firstPage = Id(pages[0]);
-                TreeRow("Mod", HamOptions.Text(mod, "title"), 0, true, single && here, single ? '\0' : open ? HamOptionsUi.IconDown : HamOptionsUi.IconRight, () => {
+                HamOptionsUi.Clickable(hit, () => {
                     if (single) { Turn(id + "/" + firstPage); return; }
                     if (!folded.Remove(id)) folded.Add(id);
                     SE.Click();
                     BuildTree();
-                });
+                }, single && here);
+                if (!single) {
+                    // One glyph for both states: it points down when open and to the right when folded.
+                    var arrow = HamOptionsUi.Label(row, "▼", 10, HamOptionsUi.Heading, TextAnchor.MiddleCenter);
+                    arrow.rectTransform.anchorMin = arrow.rectTransform.anchorMax = new Vector2(0, .5f);
+                    arrow.rectTransform.pivot = new Vector2(.5f, .5f);
+                    arrow.rectTransform.anchoredPosition = new Vector2(14, 0);
+                    arrow.rectTransform.sizeDelta = new Vector2(16, 16);
+                    if (!open) arrow.rectTransform.localEulerAngles = new Vector3(0, 0, 90);
+                }
+                var title = HamOptionsUi.Label(row, HamOptions.Text(mod, "title"), 16, HamOptionsUi.Heading);
+                title.fontStyle = FontStyle.Bold;
+                // Every mod name starts at the same place, with or without an arrow in front of it.
+                title.rectTransform.Band(26, 4, 28);
+                HamOptionsUi.Fit(title, SideWidth - 26 - 22 - HamOptionsUi.BarRoom, 12);
                 if (single || !open) continue;
                 foreach (var page in pages) {
                     string path = id + "/" + Id(page);
                     bool selected = here && Id(page) == pageId;
-                    TreeRow("Page", HamOptions.Text(page, "title"), 12, selected, selected, '\0', () => Turn(path));
+                    var leaf = HamOptionsUi.Fixed(treeContent, "Page", 28);
+                    var leafHit = HamOptionsUi.Box(leaf, "Hit", HamOptionsUi.Tint);
+                    leafHit.rectTransform.Stretch(18, 0, 0, 0);
+                    HamOptionsUi.Clickable(leafHit, () => Turn(path), selected);
+                    if (selected) {
+                        var mark = HamOptionsUi.Box(leaf, "Mark", HamOptionsUi.Heading);
+                        mark.rectTransform.anchorMin = new Vector2(0, 0); mark.rectTransform.anchorMax = new Vector2(0, 1);
+                        mark.rectTransform.pivot = new Vector2(0, .5f);
+                        mark.rectTransform.anchoredPosition = new Vector2(18, 0); mark.rectTransform.sizeDelta = new Vector2(3, -6);
+                    }
+                    var name = HamOptionsUi.Label(leaf, HamOptions.Text(page, "title"), 15, selected ? HamOptionsUi.Heading : HamOptionsUi.Ink);
+                    if (selected) name.fontStyle = FontStyle.Bold;
+                    name.rectTransform.Band(32, 4, 26);
+                    HamOptionsUi.Fit(name, SideWidth - 32 - 22 - HamOptionsUi.BarRoom, 11);
                 }
             }
-        }
-
-        // A row of the tree, as a row of the guide's sidebar: a light gray box under the pointer, and
-        // for the page shown a darker one with a blue mark and bold text. Every mod name starts at
-        // the same place, with or without an arrow in front of it, the pages of a mod stand a
-        // step further in, and a long name wraps.
-        void TreeRow(string name, string text, int indent, bool bold, bool selected, char arrow, Action press) {
-            var item = HamOptionsUi.Box(treeContent, name, selected ? HamOptionsUi.Selected : HamOptionsUi.Hover, 6);
-            item.raycastTarget = true;
-            HamOptionsUi.Across(item.gameObject, 28 + indent, 8, 6, 6, 0, TextAnchor.MiddleLeft);
-            HamOptionsUi.Size(item).minHeight = 32;
-            var label = HamOptionsUi.Label(item.transform, text, 14, HamOptionsUi.Fg, bold, TextAnchor.MiddleLeft, true);
-            HamOptionsUi.Size(label, flexWidth: 1);
-            if (arrow != '\0') {
-                var sign = HamOptionsUi.Glyph(item.transform, arrow, arrow == HamOptionsUi.IconDown ? "▾" : "▸", 11, HamOptionsUi.Muted);
-                HamOptionsUi.Free(sign).rectTransform.At(6, 8, 16, 16);
-            }
-            if (selected) {
-                var mark = HamOptionsUi.Free(HamOptionsUi.Box(item.transform, "Mark", HamOptionsUi.Accent, 2)).rectTransform;
-                mark.anchorMin = mark.anchorMax = mark.pivot = new Vector2(0, .5f);
-                mark.anchoredPosition = Vector2.zero;
-                mark.sizeDelta = new Vector2(3, 18);
-            }
-            HamOptionsUi.Press(item.gameObject, item, press, selected);
         }
 
         // A click in the tree.
@@ -294,30 +298,18 @@ namespace HamShared {
         void BuildPage() {
             Commit();
             HamOptionsUi.Clear(pageContent);
-            HamOptionsUi.Clear(crumb);
-            HamOptionsUi.Clear(footButtons);
+            HamOptionsUi.Clear(bottomBar);
             rows.Clear();
             resets.Clear();
             resetButton = null;
-            title = "";
             Dictionary<string, object> mod = null, page = null;
             foreach (var each in SortedMods()) if (Id(each) == modId) { mod = each; break; }
             if (mod != null) foreach (var each in Pages(mod)) if (Id(each) == pageId) { page = each; break; }
-            if (page == null) { ShowFoot(false); return; }
+            if (page == null) { pageTitle.text = ""; pagePath.text = ""; return; }
             bool single = Pages(mod).Count == 1;
-            title = single ? HamOptions.Text(mod, "title") : HamOptions.Text(page, "title");
-
-            // The way to the page in the top bar: the mod, then the page in the darker ink.
-            if (!single) {
-                HamOptionsUi.Label(crumb, HamOptions.Text(mod, "title"), 14, HamOptionsUi.Muted);
-                HamOptionsUi.Label(crumb, "/", 14, HamOptionsUi.Faint);
-            }
-            HamOptionsUi.Label(crumb, title, 14, HamOptionsUi.Fg);
-
-            // The title of the page with a rule under it, as a page of the guide begins.
-            HamOptionsUi.Label(pageContent, title, 24, HamOptionsUi.Fg, true, TextAnchor.UpperLeft, true);
-            HamOptionsUi.Space(pageContent, 8);
-            HamOptionsUi.Rule(pageContent, HamOptionsUi.BorderMuted);
+            string title = single ? HamOptions.Text(mod, "title") : HamOptions.Text(page, "title");
+            pageTitle.text = title;
+            pagePath.text = single ? "" : HamOptions.Text(mod, "title");
 
             RectTransform group = null;
             foreach (var item in Expand(HamOptions.Read<List<Dictionary<string, object>>>(page, "items"))) {
@@ -326,18 +318,16 @@ namespace HamShared {
                     string kind = HamOptions.Read<string>(entry, "kind") ?? "";
                     if (kind == "header") { group = Group(HamOptions.Text(entry, "label")); return; }
                     // A note before the first group is a line about the whole page and stands without a frame.
-                    if (!group && kind == "note") { AddRow(null, kind, entry); return; }
+                    if (!group && kind == "note") { AddRow(pageContent, kind, entry); return; }
                     if (!group) group = Group(null);
                     AddRow(group, kind, entry);
                 });
             }
 
-            bool any = resets.Count > 0;
-            ShowFoot(any);
-            if (any) {
-                string name = title;
-                resetButton = HamOptionsUi.PushButton(footButtons, "resetConfigTab".lang(name), 14, () => AskReset(name), out var label);
-                ((RectTransform)resetButton.transform).At(side, 16, Mathf.Min(label.preferredWidth + 34, columnWidth), 32);
+            if (resets.Count > 0) {
+                resetButton = HamOptionsUi.BottomButton(bottomBar, "resetConfigTab".lang(title), () => AskReset(title), out var label);
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)resetButton.transform);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(bottomBar);
             }
         }
 
@@ -354,89 +344,50 @@ namespace HamShared {
             return all;
         }
 
-        // A framed group: its title when given, and under it a box with a thin border that holds
-        // the rows, with a line between two rows.
+        // A framed group, with a title when given.
         RectTransform Group(string topic) {
             bool titled = !string.IsNullOrEmpty(topic);
-            HamOptionsUi.Space(pageContent, titled ? 24 : 16);
+            var frame = HamOptionsUi.Frame(pageContent, "Group");
+            var layout = frame.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.childControlHeight = true; layout.childControlWidth = true;
+            layout.childForceExpandHeight = false; layout.childForceExpandWidth = true;
+            layout.spacing = 2;
+            layout.padding = new RectOffset(10, 10, titled ? 42 : 10, 12);
             if (titled) {
-                HamOptionsUi.Label(pageContent, topic, 16, HamOptionsUi.Fg, true, TextAnchor.UpperLeft, true);
-                HamOptionsUi.Space(pageContent, 8);
+                // Where the game's settings window writes the title of a group.
+                var label = HamOptionsUi.Label(frame.transform, topic, 15, HamOptionsUi.Heading);
+                label.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                label.rectTransform.At(22, 13, pageWidth - 64, 22);
             }
-            // The border lies behind the rows, which reach to its outer edge, as the lines between them do.
-            var frame = HamOptionsUi.Node("Group", pageContent);
-            HamOptionsUi.Down(frame.gameObject, 0, 0, 0, 0, 0);
-            HamOptionsUi.Free(HamOptionsUi.Framed(frame, "Edge", HamOptionsUi.Border, HamOptionsUi.Page, 6, out _)).rectTransform.Stretch();
-            var list = HamOptionsUi.Node("Rows", frame);
-            HamOptionsUi.Down(list.gameObject, 0, 0, 0, 0, 0);
-            return list;
+            return frame.rectTransform;
         }
 
-        // A row of a group: the name of the option on the left with its hint under it, taking the
-        // width the control at the right leaves. A long name wraps and the row grows with it.
-        RectTransform Line(RectTransform group, string name, string label, string hint, TextAnchor align, float spacing, int minHeight = RowHeight) {
-            var row = HamOptionsUi.Node(name, group);
-            HamOptionsUi.Across(row.gameObject, RowInset, RowInset, 0, 0, spacing, align);
-            HamOptionsUi.Size(row).minHeight = HamOptionsUi.Snap(minHeight);
-            var texts = HamOptionsUi.Node("Texts", row);
-            // The texts are as high as the row at least, so the name starts at the same height in a
-            // row that lines its parts up at the top and in one that centers them. One unit more
-            // above than below puts Hangul and Latin capitals level with a check box or a button.
-            int pad = (minHeight - 20) / 2;
-            HamOptionsUi.Down(texts.gameObject, 0, 0, pad + 1, pad - 1, 3);
-            HamOptionsUi.Size(texts, flexWidth: 1).minHeight = HamOptionsUi.Snap(minHeight);
-            if (label.Length > 0) HamOptionsUi.Label(texts, label, 14, HamOptionsUi.Fg, false, TextAnchor.UpperLeft, true);
-            if (hint.Length > 0) HamOptionsUi.Label(texts, hint, 13, HamOptionsUi.Muted, false, TextAnchor.UpperLeft, true);
-            return row;
-        }
-
-        // Makes a whole row take the click, with the light gray of the guide's rows under the pointer.
-        void Clickable(RectTransform row, Action press) {
-            var catcher = row.gameObject.AddComponent<Image>();
-            catcher.color = new Color(1, 1, 1, 0);
-            var hover = HamOptionsUi.Free(HamOptionsUi.Box(row, "Hover", HamOptionsUi.Hover, 6));
-            hover.rectTransform.Stretch(6, 3, 6, 3);
-            hover.transform.SetAsFirstSibling();
-            HamOptionsUi.Press(row.gameObject, hover, () => { SE.Click(); press(); });
-        }
-
-        // The box of a check row or of an option of a choice, level with the first line of its text.
-        Action<bool> Mark(RectTransform row, bool round, int rowHeight) {
-            var holder = HamOptionsUi.Node("Mark", row);
-            HamOptionsUi.Size(holder, 16, rowHeight);
-            holder.SetAsFirstSibling();
-            HamOptionsUi.Check(holder, round, out var mark).At(0, (rowHeight - 16) / 2, 16, 16);
-            return mark;
-        }
+        // The width a row has for its text.
+        float RowWidth { get { return pageWidth - HamOptionsUi.BarRoom - 16; } }
 
         void AddRow(RectTransform group, string kind, Dictionary<string, object> item) {
             var row = new Row { Kind = kind, Label = () => HamOptions.Text(item, "label") };
             var reset = HamOptions.Read<Action>(item, "reset");
+            if (reset != null) resets.Add(reset);
             bool rebuild = item.TryGetValue("rebuild", out var again) && again is bool && (bool)again;
-            string hint = HamOptions.Text(item, "hint");
             RectTransform made = null;
             switch (kind) {
                 case "note": {
-                    if (!group) {
-                        // A line about the whole page, under its title.
-                        HamOptionsUi.Space(pageContent, 16);
-                        var line = HamOptionsUi.Label(pageContent, HamOptions.Text(item, "label"), 14, HamOptionsUi.Muted, false, TextAnchor.UpperLeft, true);
-                        made = line.rectTransform;
-                        break;
-                    }
-                    made = Line(group, "Note", "", HamOptions.Text(item, "label"), TextAnchor.MiddleLeft, 0);
+                    made = Note(group, HamOptions.Text(item, "label"), 14, 14);
                     break;
                 }
                 case "toggle": {
                     var get = HamOptions.Read<Func<bool>>(item, "get");
                     var set = HamOptions.Read<Action<bool>>(item, "set");
                     if (get == null || set == null) return;
-                    made = Line(group, "Toggle", HamOptions.Text(item, "label"), hint, TextAnchor.UpperLeft, 10);
-                    var mark = Mark(made, false, RowHeight);
+                    made = HamOptionsUi.Fixed(group, "Toggle", 34);
+                    Action<bool> mark = null;
                     bool shown = get();
-                    mark(shown);
                     row.Press = () => { shown = !get(); set(shown); mark(shown); };
-                    Clickable(made, row.Press);
+                    var check = HamOptionsUi.Check(made, HamOptions.Text(item, "label"), out var label, out mark, row.Press);
+                    ((RectTransform)check.transform).Stretch();
+                    mark(shown);
+                    HamOptionsUi.Fit(label, RowWidth - 56, 13);
                     row.Value = () => get() ? "on" : "off";
                     row.Refresh = () => { bool now = get(); if (now != shown) { shown = now; mark(now); } };
                     break;
@@ -446,34 +397,33 @@ namespace HamShared {
                     var set = HamOptions.Read<Action<int>>(item, "set");
                     if (get == null || set == null) return;
                     int min = HamOptions.Number(item, "min", 0), max = HamOptions.Number(item, "max", 100);
-                    made = Line(group, "Slider", HamOptions.Text(item, "label"), hint, TextAnchor.MiddleLeft, 16);
+                    made = HamOptionsUi.Fixed(group, "Slider", 56);
+                    var holder = HamOptionsUi.Node("Holder", made).At(16, 4, Mathf.Min(320, RowWidth - 24), 48);
+                    string name = HamOptions.Text(item, "label");
+                    Text caption = null;
                     int shown = Mathf.Clamp(get(), min, max);
-                    Text number = null;
-                    var slider = HamOptionsUi.Slide(made, min, max, shown, value => {
+                    Slider slider = null;
+                    slider = HamOptionsUi.Slide(holder, min, max, shown, out caption, value => {
                         shown = value;
-                        if (number) number.text = value.ToString();
+                        if (caption) caption.text = name + " (" + value + ")";
                         pending = () => set(value);
                     });
-                    HamOptionsUi.Size(slider, Mathf.Clamp(Mathf.Round(columnWidth * .3f), 120, 200), 20);
-                    // The number has the width of the longest value, so the slider does not move while its knob does.
-                    // It starts at the top of its box, which is 18 high and centered in the row: 11 under
-                    // the top of a row of one line, where the name starts, so the two share a baseline.
-                    number =HamOptionsUi.Label(made, max.ToString(), 14, HamOptionsUi.Fg, false, TextAnchor.UpperRight);
-                    float room = number.preferredWidth;
-                    number.text = min.ToString();
-                    room = Mathf.Max(room, number.preferredWidth);
-                    number.text = shown.ToString();
-                    HamOptionsUi.Size(number, Mathf.Max(room, 26), 18);
+                    if (caption) {
+                        // The size that holds the name with the longest number, so the text does not jump while the handle moves.
+                        caption.text = name + " (" + max + ")";
+                        while (caption.fontSize > 12 && caption.preferredWidth > RowWidth - 24) caption.fontSize--;
+                        caption.text = name + " (" + shown + ")";
+                    }
                     row.Value = () => get().ToString();
                     row.Slide = value => { slider.value = Mathf.Clamp(value, min, max); Commit(); };
                     row.Refresh = () => {
-                        // While the knob is dragged the slider is ahead of the config entry.
+                        // While the handle is dragged the slider is ahead of the config entry.
                         if (pending != null) return;
                         int now = Mathf.Clamp(get(), min, max);
                         if (now == shown) return;
                         shown = now;
                         slider.SetValueWithoutNotify(now);
-                        number.text = now.ToString();
+                        if (caption) caption.text = name + " (" + now + ")";
                     };
                     break;
                 }
@@ -483,30 +433,38 @@ namespace HamShared {
                     var options = HamOptions.Read<Func<string[]>>(item, "options");
                     if (get == null || set == null || options == null) return;
                     var names = options() ?? new string[0];
-                    // The name of the choice, and its options under it, one to a line.
-                    made = HamOptionsUi.Node("Choice", group);
-                    HamOptionsUi.Down(made.gameObject, 0, 0, 0, 4, 0);
-                    Line(made, "Head", HamOptions.Text(item, "label"), hint, TextAnchor.UpperLeft, 0, 36);
+                    made = HamOptionsUi.Fixed(group, "Choice", 28);
+                    var head = HamOptionsUi.Label(made, HamOptions.Text(item, "label"), 16, HamOptionsUi.Ink);
+                    head.rectTransform.Band(16, 6, 26);
                     var marks = new List<Action<bool>>();
                     int shown = get();
-                    Action<int> show = now => {
-                        shown = now;
-                        for (int n = 0; n < marks.Count; n++) marks[n](n == now);
-                    };
                     for (int i = 0; i < names.Length; i++) {
                         int index = i;
-                        var line = Line(made, "Option", names[i] ?? "", "", TextAnchor.UpperLeft, 10, 32);
-                        marks.Add(Mark(line, true, 32));
-                        Clickable(line, () => { set(index); show(index); });
+                        var line = HamOptionsUi.Fixed(group, "Option", 32);
+                        Action<bool> mark = null;
+                        var check = HamOptionsUi.Check(line, names[i], out var label, out mark, () => {
+                            set(index);
+                            shown = index;
+                            for (int n = 0; n < marks.Count; n++) marks[n](n == index);
+                        });
+                        ((RectTransform)check.transform).Stretch(18, 0, 0, 0);
+                        mark(i == shown);
+                        marks.Add(mark);
+                        HamOptionsUi.Fit(label, RowWidth - 74, 13);
                     }
-                    show(shown);
                     row.Value = () => { int now = get(); return now >= 0 && now < names.Length ? names[now] : now.ToString(); };
                     row.Slide = value => {
                         if (value < 0 || value >= names.Length) return;
                         set(value);
-                        show(value);
+                        shown = value;
+                        for (int n = 0; n < marks.Count; n++) marks[n](n == value);
                     };
-                    row.Refresh = () => { int now = get(); if (now != shown) show(now); };
+                    row.Refresh = () => {
+                        int now = get();
+                        if (now == shown) return;
+                        shown = now;
+                        for (int n = 0; n < marks.Count; n++) marks[n](n == now);
+                    };
                     break;
                 }
                 case "key":
@@ -515,39 +473,37 @@ namespace HamShared {
                     if (click == null) return;
                     string name = HamOptions.Text(item, "label");
                     string shown = HamOptions.Text(item, "value");
+                    made = HamOptionsUi.Fixed(group, kind == "key" ? "Key" : "Button", 42);
                     row.Press = () => {
                         click();
                         // The page is drawn again on the next frame: the clicked button is still in use now.
                         if (rebuild) EClass.core.actionsNextFrame.Add(() => { if (this) HamLog.Guard("redraw page", BuildPage); });
                     };
-                    Action pressed = () => { SE.Click(); row.Press(); };
-                    Button button;
-                    Text caption;
-                    // A key has room for a combination, so the buttons of a list of keys line up.
-                    float least = kind == "key" ? 112 : 72;
+                    var button = HamOptionsUi.PaperButton(made, shown, row.Press, out var caption);
+                    var rect = (RectTransform)button.transform;
                     if (name.Length > 0) {
-                        // The name with its button at the end of the row.
-                        made = Line(group, kind == "key" ? "Key" : "Button", name, hint, TextAnchor.MiddleLeft, 16);
-                        button = HamOptionsUi.PushButton(made, shown, 13, pressed, out caption);
+                        // A text with its button at the end of the row.
+                        float buttonWidth = kind == "key" ? 170 : Mathf.Clamp((caption ? caption.preferredWidth : 60) + 36, 90, 220);
+                        rect.anchorMin = rect.anchorMax = new Vector2(1, .5f);
+                        rect.pivot = new Vector2(1, .5f);
+                        rect.anchoredPosition = new Vector2(-6, 0);
+                        rect.sizeDelta = new Vector2(buttonWidth, 34);
+                        var label = HamOptionsUi.Label(made, name, 17, HamOptionsUi.Ink);
+                        label.rectTransform.Band(16, buttonWidth + 14, 30);
+                        HamOptionsUi.Fit(label, RowWidth - buttonWidth - 34, 13);
                     } else {
-                        // A button alone starts the row.
-                        made = HamOptionsUi.Node("Button", group);
-                        HamOptionsUi.Down(made.gameObject, RowInset, RowInset, 6, 6, 4);
-                        var holder = HamOptionsUi.Node("Holder", made);
-                        HamOptionsUi.Across(holder.gameObject, 0, 0, 0, 0, 0, TextAnchor.MiddleLeft);
-                        button = HamOptionsUi.PushButton(holder, shown, 13, pressed, out caption);
-                        if (hint.Length > 0) HamOptionsUi.Label(made, hint, 13, HamOptionsUi.Muted, false, TextAnchor.UpperLeft, true);
+                        rect.anchorMin = rect.anchorMax = new Vector2(0, .5f);
+                        rect.pivot = new Vector2(0, .5f);
+                        rect.anchoredPosition = new Vector2(14, 0);
+                        rect.sizeDelta = new Vector2(Mathf.Clamp((caption ? caption.preferredWidth : 100) + 44, 150, RowWidth - 28), 34);
                         row.Label = () => HamOptions.Text(item, "value");
                     }
-                    Action fit = () => HamOptionsUi.Size(button, Mathf.Min(Mathf.Max(least, caption.preferredWidth + 26), columnWidth * .6f), 28);
-                    fit();
                     row.Value = () => HamOptions.Text(item, "value");
                     row.Refresh = () => {
                         string now = HamOptions.Text(item, "value");
                         if (now == shown) return;
                         shown = now;
-                        caption.text = now;
-                        fit();
+                        if (caption) caption.text = now;
                     };
                     break;
                 }
@@ -555,14 +511,13 @@ namespace HamShared {
                     // A kind this window does not know, from a newer mod: the row is left out.
                     return;
             }
-            if (reset != null) resets.Add(reset);
             rows.Add(row);
-            // A thin line between two rows of a group.
-            if (group && made.GetSiblingIndex() > 0)
-                HamOptionsUi.Rule(group, HamOptionsUi.BorderMuted).transform.SetSiblingIndex(made.GetSiblingIndex());
+            string hint = HamOptions.Text(item, "hint");
+            RectTransform under = hint.Length > 0 ? Note(group, hint, 13, kind == "toggle" ? 46 : 16) : null;
             var enabled = HamOptions.Read<Func<bool>>(item, "enabled");
-            if (enabled != null) {
+            if (enabled != null && made) {
                 var fade = made.gameObject.AddComponent<CanvasGroup>();
+                var fadeUnder = under ? under.gameObject.AddComponent<CanvasGroup>() : null;
                 var before = row.Refresh;
                 bool? shownOn = null;
                 row.Refresh = () => {
@@ -571,15 +526,28 @@ namespace HamShared {
                     if (shownOn == on) return;
                     shownOn = on;
                     fade.alpha = on ? 1f : .45f; fade.blocksRaycasts = on;
+                    if (fadeUnder) fadeUnder.alpha = on ? 1f : .45f;
                 };
                 row.Refresh();
             }
         }
 
+        // A line of text that wraps and takes the height it needs.
+        RectTransform Note(RectTransform group, string text, int size, int indent) {
+            var holder = HamOptionsUi.Node("Note", group);
+            var layout = holder.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.childControlHeight = true; layout.childControlWidth = true;
+            layout.childForceExpandHeight = false; layout.childForceExpandWidth = true;
+            layout.padding = new RectOffset(indent, 8, 2, 4);
+            var label = HamOptionsUi.Label(holder, text, size, HamOptionsUi.Dim, TextAnchor.UpperLeft, true);
+            label.lineSpacing = 1.1f;
+            return holder;
+        }
+
         // ---- back to the defaults ----
 
-        void AskReset(string name) {
-            Dialog.YesNo("dialogResetConfigTab".lang(name), () => HamLog.Guard("reset page", ResetPage));
+        void AskReset(string title) {
+            Dialog.YesNo("dialogResetConfigTab".lang(title), () => HamLog.Guard("reset page", ResetPage));
         }
 
         void ResetPage() {
@@ -591,9 +559,9 @@ namespace HamShared {
         // ---- test entry ----
 
         // Steps for the QA harness, reached through HamOptions.Automate from any mod's test entry:
-        // open[|path], close, state, rows, parts, hit, hover|name|n, select|path, fold|modId,
-        // press|label, slide|label|value (also picks the option of a choice by its number), reset,
-        // reset-ask, expect|text and expect-row|label|value. A label may be the start of a row's text, and
+        // open[|path], close, state, rows, parts, hit, select|path, fold|modId, press|label,
+        // slide|label|value (also picks the option of a choice by its number), reset, reset-ask,
+        // expect|text and expect-row|label|value. A label may be the start of a row's text, and
         // "key:label" names a row by its kind. An answer that starts with ERROR fails the step.
         // press and slide call what a click would call; hit is the step that asks whether a
         // pointer gets to the controls at all.
@@ -633,23 +601,6 @@ namespace HamShared {
                         return value == p[2] ? "ok " + row.Label() + "=" + value : "ERROR " + row.Label() + "=" + value + ", expected " + p[2];
                     }
                     case "reset": window.ResetPage(); return window.RowList();
-                    // hover|name|n: puts the pointer over the n-th control in view with that object name
-                    // (Mod, Page, Toggle, Option, Button, Slider, Close), as the event system does, so a
-                    // capture shows the tint under the pointer. hover|off takes it away again.
-                    case "hover": {
-                        var system = EventSystem.current;
-                        if (window.hovered) ExecuteEvents.Execute(window.hovered, new PointerEventData(system), ExecuteEvents.pointerExitHandler);
-                        window.hovered = null;
-                        if (p.Length < 2 || p[1] == "off") return "hover off";
-                        int want = p.Length > 2 ? int.Parse(p[2]) : 0, seen = 0;
-                        foreach (var control in window.GetComponentsInChildren<Selectable>(false)) {
-                            if (control.name != p[1] || seen++ != want) continue;
-                            ExecuteEvents.Execute(control.gameObject, new PointerEventData(system), ExecuteEvents.pointerEnterHandler);
-                            window.hovered = control.gameObject;
-                            return "hover " + window.PathOf(control.transform);
-                        }
-                        return "ERROR no control " + p[1] + " " + want;
-                    }
                     case "reset-ask": {
                         if (!window.resetButton) return "ERROR this page has no reset button";
                         window.resetButton.onClick.Invoke();
@@ -728,7 +679,7 @@ namespace HamShared {
             text.Append("open=").Append((bool)Instance);
             if (Instance) {
                 text.Append(" page=").Append(Instance.modId).Append('/').Append(Instance.pageId)
-                    .Append(" title=[").Append(Instance.title).Append(']')
+                    .Append(" title=[").Append(Instance.pageTitle ? Instance.pageTitle.text : "").Append(']')
                     .Append(" rows=").Append(Instance.rows.Count).Append(" reset=").Append((bool)Instance.resetButton);
             }
             text.Append(" tree=");

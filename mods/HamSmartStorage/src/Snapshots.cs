@@ -203,6 +203,7 @@ namespace HamSmartStorage {
             var matMap = EClass.sources.materials.map;
             var catMap = EClass.sources.categories.map;
             var eleMap = EClass.sources.elements.map;
+            var blob = new StringBuilder(128);
 
             foreach (var box in snap.Boxes) {
                 if (!StorageData.KindEnabled((ContainerKind)box.Kind)) continue;
@@ -247,17 +248,19 @@ namespace HamSmartStorage {
                     };
                     entry.GroupKey = "s:" + snap.ZoneUid + ":" + entry.CardId + ":" + entry.MatId + ":" + item.RefVal + ":" + (entry.IsIdentified ? "1" : "0");
 
-                    var blob = new StringBuilder(96);
-                    blob.Append(entry.Name.ToLowerInvariant()).Append(' ');
-                    blob.Append((item.SearchName ?? "").ToLowerInvariant()).Append(' ');
-                    if (matRow != null) blob.Append((matRow.GetName() ?? "").ToLowerInvariant()).Append(' ');
-                    blob.Append(entry.ContainerName.ToLowerInvariant()).Append(' ');
-                    blob.Append(entry.ZoneName.ToLowerInvariant()).Append(' ');
+                    blob.Clear();
+                    StorageData.AppendLower(blob, entry.Name);
+                    StorageData.AppendLower(blob, item.SearchName);
+                    if (matRow != null) StorageData.AppendLower(blob, matRow.GetName());
+                    StorageData.AppendLower(blob, entry.ContainerName);
+                    StorageData.AppendLower(blob, entry.ZoneName);
                     if (item.Elements != null) {
                         foreach (int id in item.Elements) {
                             entry.ElementIds.Add(id);
-                            if (eleMap.TryGetValue(id, out var eleRow))
-                                blob.Append((eleRow.name ?? "").ToLowerInvariant()).Append(' ').Append((eleRow.GetName() ?? "").ToLowerInvariant()).Append(' ');
+                            if (eleMap.TryGetValue(id, out var eleRow)) {
+                                StorageData.AppendLower(blob, eleRow.name);
+                                StorageData.AppendLower(blob, eleRow.GetName());
+                            }
                         }
                     }
                     entry.SearchBlob = blob.ToString();

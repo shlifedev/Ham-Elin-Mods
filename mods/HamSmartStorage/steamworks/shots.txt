@@ -1,0 +1,155 @@
+# The captures for the Workshop pictures of Ham Smart Storage, in English: the thumbnail and the gallery slides.
+# Run with: pwsh scripts/qa/UiShots.ps1 -Script mods/HamSmartStorage/steamworks/shots.txt -ExtraMod HamSmartStorage -OnlyRepoMods -Width 2560 -Height 1440 -Keep
+# Before every shot the pointer is moved over the empty right of the screen, so no row is lit and no tooltip shows.
+# Needs a save with an owned base and the town Mysilia.
+load
+language|EN
+wait|60
+zone|
+wait|600
+widget-off|QuestTracker
+widget-off|MainText
+call|HamSmartStorage.Automation|Run|hooks
+call|HamSmartStorage.Automation|Run|ability
+call|HamSmartStorage.Automation|Run|icon
+call|HamSmartStorage.Automation|Run|tooltips|off
+call|HamSmartStorage.Automation|Run|clear-snaps
+call|HamSmartStorage.Automation|Run|clear-favorites
+call|HamSmartStorage.Automation|Run|zone-name|Meadow
+call|HamSmartStorage.Automation|Run|seed-sample
+wait|20
+
+# Open and give the base's generic wooden boxes clear, descriptive English names.
+call|HamSmartStorage.Automation|Run|use
+wait|20
+call|HamSmartStorage.Automation|Run|select-box|0
+call|HamSmartStorage.Automation|Run|rename|Pantry & Potions
+call|HamSmartStorage.Automation|Run|select-box|1
+call|HamSmartStorage.Automation|Run|rename|Armory & Gear
+call|HamSmartStorage.Automation|Run|select|all
+call|HamSmartStorage.Automation|Run|resize|0|0
+call|HamSmartStorage.Automation|Run|slot-size|1
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|group|off
+wait|20
+
+# 1. Default All view (clean full window over the base)
+mouse|move|2300|420
+wait|40
+call|HamSmartStorage.Automation|Run|state
+shot|s1-hero-all
+
+# 2. Wider All view (1020x600) for spacious Gallery 1 & thumbnail crop options
+call|HamSmartStorage.Automation|Run|resize|1020|600
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s2-hero-wide
+
+# 3a. Shift-hover destination preview at wide size (highlights visible section rim + sidebar)
+call|HamSmartStorage.Automation|Run|shift-preview|0
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s3b-shift-preview-wide
+call|HamSmartStorage.Automation|Run|shift-preview|off
+wait|10
+
+# Return to default size for focused feature shots
+call|HamSmartStorage.Automation|Run|resize|0|0
+wait|20
+
+# 3b. Shift-hover destination preview at default size (sidebar highlight + bottom Put in pill without scrolling)
+call|HamSmartStorage.Automation|Run|shift-preview|0
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s3-shift-preview
+call|HamSmartStorage.Automation|Run|shift-preview|off
+wait|10
+
+# 4. Native container configuration & distribution submenu in place
+call|HamSmartStorage.Automation|Run|select-box|0
+wait|15
+call|HamSmartStorage.Automation|Run|box-config|0|keep|distribution|1060|950
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s4-box-config
+call|HamSmartStorage.Automation|Run|box-config-close
+wait|15
+call|HamSmartStorage.Automation|Run|select|all
+wait|15
+
+# 5. Grouped multi-select Status filter popover
+call|HamSmartStorage.Automation|Run|popover|status
+call|HamSmartStorage.Automation|Run|status|Blessed
+call|HamSmartStorage.Automation|Run|status|Unidentified
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s5-filter-status
+call|HamSmartStorage.Automation|Run|popover|close
+call|HamSmartStorage.Automation|Run|clear-filters
+wait|15
+
+# 6. Grouped multi-select Effect filter popover
+call|HamSmartStorage.Automation|Run|popover|effect
+call|HamSmartStorage.Automation|Run|toggle-effect|0
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s6-filter-effect
+call|HamSmartStorage.Automation|Run|popover|close
+call|HamSmartStorage.Automation|Run|clear-filters
+wait|15
+
+# 7. Visual grouping + expanded inline variant strip inside Gear & Wands (pure English rods & potions)
+call|HamSmartStorage.Automation|Run|select-box|2
+wait|15
+call|HamSmartStorage.Automation|Run|group|on
+wait|20
+call|HamSmartStorage.Automation|Run|expand-first
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s7-group-expanded
+call|HamSmartStorage.Automation|Run|group|off
+call|HamSmartStorage.Automation|Run|select|all
+call|HamSmartStorage.Automation|Run|clear-filters
+wait|15
+
+# 8. Live search across all containers
+call|HamSmartStorage.Automation|Run|search|potion
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s8-search
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|snapshot-save
+call|HamSmartStorage.Automation|Run|close
+wait|20
+
+# 9. Read-only base snapshot from Mysilia
+zone|mysilia
+wait|400
+widget-off|QuestTracker
+wait|20
+call|HamSmartStorage.Automation|Run|open
+wait|25
+call|HamSmartStorage.Automation|Run|resize|0|0
+wait|20
+mouse|move|2300|420
+wait|40
+call|HamSmartStorage.Automation|Run|state
+shot|s9-snapshot-mysilia
+
+# 10. Searching inside a read-only base snapshot
+call|HamSmartStorage.Automation|Run|search|rod
+wait|20
+mouse|move|2300|420
+wait|40
+shot|s10-snapshot-search
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|close
+wait|10

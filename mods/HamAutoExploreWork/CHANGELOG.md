@@ -12,7 +12,6 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 - When another Ham mod you have brings a guide, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.
 
 ### Settings
-- The settings window of the Ham mods has a new look, the one of the Ham Guide: a white window with the mods and their pages in a sidebar, and check boxes, sliders and buttons that are easier to read. The settings themselves are the same.
 - The settings have a window of their own that looks like the game's settings. Press **Esc**, open **Ham** and choose its first entry. The Ham mods you have stand on the left with their pages, and the switches, limits and keys of a page are in the middle.
 - A row that needs another switch is faded while that switch is off, and a button under the window puts a page back to its defaults.
 - Every key can be changed on the **Keys** page. The keys that start something take a combination such as **Shift+L**, and the key dialog has buttons to clear the key and to cancel.

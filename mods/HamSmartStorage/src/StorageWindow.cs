@@ -82,23 +82,53 @@ namespace HamSmartStorage {
             internal float BottomY;
         }
 
+        sealed class SlotRefs : MonoBehaviour {
+            internal ButtonGrid Btn;
+            internal Image Rim;
+            internal RectTransform Bundle;
+            internal Text BundleText;
+        }
+
+        sealed class SectionHeadRefs : MonoBehaviour {
+            internal Image Bg;
+            internal Image Icon;
+            internal Text Title;
+            internal RectTransform RuleRect;
+            internal Image RuleImg;
+            internal Text Cap;
+            internal Button GearBtn;
+            internal RowEvents Events;
+        }
+
+        sealed class EmptyDropRefs : MonoBehaviour {
+            internal Image Bg;
+            internal Image Rim;
+            internal Text Label;
+        }
+
         internal static void ConsumeRightClick() { rightClickConsumedFrame = Time.frameCount; }
 
         internal static void OnGlobalEndDrag() {
             dragEndedFrame = Time.frameCount;
             usedDragSpecial = false;
             if (Instance) {
+                Instance.snapshotDirty = true;
                 Instance.SetHoveredDropBox(null, null);
                 Instance.SetHoveredSectionBox(null);
             }
-            ScheduleRefresh();
+            ScheduleRefresh(true);
         }
 
-        internal static void ScheduleRefresh() {
+        static bool refreshFastOnly = true;
+
+        internal static void ScheduleRefresh(bool transferOnly = false) {
+            if (!transferOnly) refreshFastOnly = false;
             if (refreshQueued) return;
             refreshQueued = true;
             if (!EClass.core) { refreshQueued = false; return; }
             EClass.core.actionsNextFrame.Add(() => {
+                bool fast = refreshFastOnly;
+                refreshFastOnly = true;
                 refreshQueued = false;
                 if (!Instance) return;
                 if (EClass.ui && EClass.ui.IsDragging) return;
@@ -107,7 +137,8 @@ namespace HamSmartStorage {
                     Instance.SweepDragPark();
                     LayerInventory.SetDirtyAll();
                     WidgetCurrentTool.dirty = true;
-                    Instance.ReloadAll();
+                    if (fast) Instance.ReloadAfterTransfer();
+                    else Instance.ReloadAll();
                 });
             });
         }
@@ -213,6 +244,7 @@ namespace HamSmartStorage {
         internal List<EffectOption> Effects { get; private set; } = new List<EffectOption>();
         internal List<ZoneSnapshot> OtherSnapshots { get; private set; } = new List<ZoneSnapshot>();
 
+        List<StorageEntry> allLiveEntries = new List<StorageEntry>();
         List<StorageCategory> allLiveCategories = new List<StorageCategory>();
         readonly List<GridBand> bands = new List<GridBand>();
         readonly List<SectionSpan> sectionSpans = new List<SectionSpan>();
@@ -220,11 +252,26 @@ namespace HamSmartStorage {
         readonly Dictionary<string, RowEvents> sideBoxRows = new Dictionary<string, RowEvents>(StringComparer.Ordinal);
         readonly HashSet<Thing> shiftMovedThings = new HashSet<Thing>();
         readonly List<int> effectDisplayOrder = new List<int>();
+        readonly List<int> recycleBandIds = new List<int>();
+        readonly List<GameObject> activeBagRejectMarks = new List<GameObject>();
+        readonly HashSet<GameObject> createdBagRejectMarks = new HashSet<GameObject>();
+        bool bagRejectMarksShown;
+        int bagRejectMarksVersion;
+        int lastBagRejectMarksVersion = -1;
+        int lastBagRejectFrame = -100;
         bool shiftPendingReload;
+        bool snapshotDirty;
+        string pendingScrollBoxKey;
         int shiftReceiveFrame = -10;
         StorageBox shiftReceiveBox;
         StorageBox shiftPreviewBox;
         StorageBox shiftPreviewOverride;
+        StorageBox shiftDestRenderedBox;
+        bool shiftDestRenderedShown;
+        float shiftDestRenderedWidth;
+        Zone lastScanZone;
+        int lastScanPcX = int.MinValue;
+        int lastScanPcZ = int.MinValue;
         RowEvents shiftPreviewRow;
         Thing shiftCacheThing;
         StorageBox shiftCacheBox;
@@ -293,7 +340,7 @@ namespace HamSmartStorage {
             Instance = this;
             Plugin.Guard("build storage window", () => {
                 BuildFrame();
-                ReloadAll();
+                ReloadAll(false, true);
             });
         }
 
@@ -310,6 +357,9 @@ namespace HamSmartStorage {
             shiftReceiveBox = null;
             shiftPreviewBox = null;
             shiftPreviewOverride = null;
+            shiftDestRenderedBox = null;
+            shiftDestRenderedShown = false;
+            pendingScrollBoxKey = null;
             shiftPreviewRow = null;
             shiftCacheThing = null;
             shiftCacheBox = null;
@@ -318,13 +368,17 @@ namespace HamSmartStorage {
             shiftPendingReload = false;
             ClearAllBandPools(true);
             ClearGridChildren(groupStripContent, true);
+            ClearBagShiftRejectMarks(true);
             SweepDragPark();
             boxOwners.Clear();
             if (searchField && searchField.isFocused) {
                 searchField.DeactivateInputField();
                 if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
             }
-            if (IsLive) Plugin.Guard("close snapshot", Snapshots.CaptureCurrentZone);
+            if (IsLive && snapshotDirty) {
+                snapshotDirty = false;
+                Plugin.Guard("close snapshot", Snapshots.CaptureCurrentZone);
+            }
             if (Instance == this) Instance = null;
             base.OnKill();
         }
@@ -416,6 +470,9 @@ namespace HamSmartStorage {
             StorageBox desiredPreview = shiftPreviewOverride ?? (shiftActive ? shiftReceiveBox : null);
             SetShiftPreviewBox(desiredPreview);
             UpdateMainWellShiftGlow(shiftActive);
+            bool shiftKeyHeld = EInput.isShiftDown || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            bool wantBagRejectMarks = IsLiveDirect && !HasOpenPopover && EClass.ui && !EClass.ui.IsDragging && (shiftKeyHeld || shiftPreviewOverride != null);
+            UpdateBagShiftRejectMarks(wantBagRejectMarks);
 
             if (shiftPendingReload && !Input.GetMouseButton(0) && !Input.GetMouseButton(1)) {
                 shiftPendingReload = false;
@@ -423,7 +480,7 @@ namespace HamSmartStorage {
                 Plugin.Guard("post-sweep reload", () => {
                     LayerInventory.SetDirtyAll();
                     WidgetCurrentTool.dirty = true;
-                    ReloadAll();
+                    ReloadAfterTransfer();
                 });
             }
 
@@ -520,6 +577,10 @@ namespace HamSmartStorage {
             bool show = selectedBox == null && shiftPreviewBox != null
                 && !IsSectionVisibleInViewport(shiftPreviewBox)
                 && (!EClass.ui || !EClass.ui.IsDragging);
+            if (show == shiftDestRenderedShown && (!show || (SameBox(shiftDestRenderedBox, shiftPreviewBox) && Mathf.Abs(shiftDestRenderedWidth - rightWidth) < 1f))) return;
+            shiftDestRenderedShown = show;
+            shiftDestRenderedBox = show ? shiftPreviewBox : null;
+            shiftDestRenderedWidth = rightWidth;
             shiftDestRoot.gameObject.SetActive(show);
             if (show) {
                 Ui.DrawThingIcon(shiftDestIcon, shiftPreviewBox.Owner);
@@ -537,6 +598,114 @@ namespace HamSmartStorage {
             }
         }
 
+        // Scrolls the All-view grid to bring a deposited container section into view (only after an actual deposit,
+        // never on Shift hover). Keeps current scroll when the section already covers the viewport or shows its header and first row.
+        bool ScrollToSection(string boxKey) {
+            if (!IsSectionedView || string.IsNullOrEmpty(boxKey) || !mainContent || !mainViewport) return false;
+            int foundIdx = -1;
+            for (int i = 0; i < sectionSpans.Count; i++) {
+                var b = sectionSpans[i].Box;
+                if (b != null && string.Equals(b.Key, boxKey, StringComparison.Ordinal)) {
+                    foundIdx = i;
+                    break;
+                }
+            }
+            if (foundIdx < 0) return false;
+            var sp = sectionSpans[foundIdx];
+            float viewH = mainViewport.rect.height > 40f
+                ? mainViewport.rect.height
+                : (DefaultRows * cellSize + (DefaultRows - 1) * CellGap);
+            float curY = mainContent.anchoredPosition.y;
+            bool coversViewport = sp.TopY <= curY + 2f && sp.BottomY >= curY + viewH - 2f;
+            bool fitsFully = sp.TopY >= curY - 2f && sp.BottomY <= curY + viewH + 2f;
+            float headPlusFirstRow = Mathf.Min(sp.BottomY, sp.TopY + SectionHeadHeight + SectionHeadGap + cellSize);
+            bool headerAndRowVisible = sp.TopY >= curY - 2f && headPlusFirstRow <= curY + viewH + 2f;
+            if (coversViewport || fitsFully || headerAndRowVisible) return false;
+            float limit = Mathf.Max(0f, totalContentHeight - viewH);
+            float targetY = Mathf.Clamp(sp.TopY, 0f, limit);
+            mainContent.anchoredPosition = new Vector2(0f, targetY);
+            return true;
+        }
+
+        internal bool IsBoxSectionVisibleForTest(string boxKey) {
+            if (!IsSectionedView || string.IsNullOrEmpty(boxKey)) return false;
+            for (int i = 0; i < sectionSpans.Count; i++) {
+                var b = sectionSpans[i].Box;
+                if (b != null && string.Equals(b.Key, boxKey, StringComparison.Ordinal)) {
+                    return IsSectionVisibleInViewport(b);
+                }
+            }
+            return false;
+        }
+
+        void UpdateBagShiftRejectMarks(bool wantMarks) {
+            if (!wantMarks) {
+                if (bagRejectMarksShown) ClearBagShiftRejectMarks(false);
+                return;
+            }
+            if (bagRejectMarksShown && bagRejectMarksVersion == lastBagRejectMarksVersion && Time.frameCount - lastBagRejectFrame < 10) return;
+
+            ClearBagShiftRejectMarks(false);
+            bagRejectMarksShown = true;
+            lastBagRejectMarksVersion = bagRejectMarksVersion;
+            lastBagRejectFrame = Time.frameCount;
+
+            if (LayerInventory.listInv == null) return;
+            for (int li = 0; li < LayerInventory.listInv.Count; li++) {
+                var layer = LayerInventory.listInv[li];
+                if (!layer || !layer.gameObject.activeInHierarchy || layer.invs == null) continue;
+                for (int ii = 0; ii < layer.invs.Count; ii++) {
+                    var inv = layer.invs[ii];
+                    if (!inv || !inv.gameObject.activeInHierarchy || inv.owner == null || inv.owner.owner == null) continue;
+                    if (!inv.owner.owner.IsPC || inv.owner is InvOwnerHotbar || inv.owner is InvOwnerEquip) continue;
+                    if (inv.list == null || inv.list.buttons == null) continue;
+                    var buttons = inv.list.buttons;
+                    for (int bi = 0; bi < buttons.Count; bi++) {
+                        var btn = buttons[bi].component as ButtonGrid;
+                        if (!btn || !btn.gameObject.activeInHierarchy || btn.card == null) continue;
+                        var t = btn.card.Thing;
+                        if (t == null || t.isDestroyed || t.Num <= 0) continue;
+                        if (ResolveShiftDepositTarget(t) != null) continue;
+                        var mark = GetOrCreateBagRejectMark(btn.transform);
+                        if (mark) {
+                            mark.SetActive(true);
+                            mark.transform.SetAsLastSibling();
+                            activeBagRejectMarks.Add(mark);
+                        }
+                    }
+                }
+            }
+        }
+
+        GameObject GetOrCreateBagRejectMark(Transform slot) {
+            if (!slot) return null;
+            var existing = slot.Find("HamShiftReject");
+            if (existing) {
+                createdBagRejectMarks.Add(existing.gameObject);
+                return existing.gameObject;
+            }
+            var wash = Ui.Box(slot, "HamShiftReject", new Color(.58f, .16f, .16f, .19f), Ui.Rect4);
+            Ui.Inset(wash.rectTransform, 1f, 1f, 1f, 1f);
+            Ui.Rim(wash.rectTransform, "Rim", new Color(.82f, .34f, .32f, .52f), Ui.Border4);
+            createdBagRejectMarks.Add(wash.gameObject);
+            return wash.gameObject;
+        }
+
+        void ClearBagShiftRejectMarks(bool destroy) {
+            for (int i = 0; i < activeBagRejectMarks.Count; i++) {
+                var go = activeBagRejectMarks[i];
+                if (go) go.SetActive(false);
+            }
+            activeBagRejectMarks.Clear();
+            bagRejectMarksShown = false;
+            if (destroy) {
+                foreach (var go in createdBagRejectMarks) {
+                    if (go) Destroy(go);
+                }
+                createdBagRejectMarks.Clear();
+            }
+        }
+
         internal string SetShiftPreviewForTest(Thing thing) {
             if (thing == null) {
                 shiftPreviewOverride = null;
@@ -544,12 +713,15 @@ namespace HamSmartStorage {
                 shiftReceiveFrame = -10;
                 SetShiftPreviewBox(null);
                 UpdateMainWellShiftGlow(false);
+                ClearBagShiftRejectMarks(false);
                 return "preview=none";
             }
             var target = ResolveShiftDepositTarget(thing);
             shiftPreviewOverride = target;
+            bagRejectMarksVersion++;
             SetShiftPreviewBox(target);
             UpdateMainWellShiftGlow(target != null);
+            UpdateBagShiftRejectMarks(IsLiveDirect && !HasOpenPopover && target != null);
             return target != null ? "preview=" + target.Name : "preview=none";
         }
 
@@ -659,6 +831,7 @@ namespace HamSmartStorage {
 
             shiftMovedThings.Add(thing);
             shiftPendingReload = true;
+            snapshotDirty = true;
             BindEmptySlot(btn.transform);
             Flash(StorageText.T("{0} x{1} 꺼냄", label, movedNum), Ui.Good);
             return true;
@@ -705,8 +878,8 @@ namespace HamSmartStorage {
             if (target == null) return false;
             shiftCacheThing = null;
             shiftCacheBox = null;
-            bool ok = DepositThing(b.card.Thing, b.card.Num, target, false, false, false, true);
-            if (ok) ScheduleRefresh();
+            bool ok = DepositThing(b.card.Thing, b.card.Num, target, false, false, false, true, true);
+            if (ok) ScheduleRefresh(true);
             return ok;
         }
 
@@ -785,7 +958,8 @@ namespace HamSmartStorage {
                     return true;
                 }
                 if (!execute) { SetDragFeedback(StorageText.T("{0}에 넣기", target.Name), qtyText, true); return true; }
-                result = DepositThing(thing, thing.Num, target, fromStorage, true, false);
+                bool droppedOnSidebar = hoveredDropBox != null && hoveredDropBox.Ready;
+                result = DepositThing(thing, thing.Num, target, fromStorage, true, false, false, droppedOnSidebar);
                 return true;
             }
 
@@ -822,10 +996,11 @@ namespace HamSmartStorage {
                 var target = (hoveredDropBox != null && hoveredDropBox.Ready) ? hoveredDropBox : HitTestSectionBox();
                 if (target != null) {
                     if (fromStorage && ReferenceEquals(target.Backing, drag.from.container)) return true;
-                    result = DepositThing(thing, 1, target, fromStorage, true, false);
+                    bool droppedOnSidebar = hoveredDropBox != null && hoveredDropBox.Ready;
+                    result = DepositThing(thing, 1, target, fromStorage, true, false, false, droppedOnSidebar);
                 } else if (!fromStorage && CanReceiveDraggedPlayerItem(drag.from.invOwner, thing)) {
                     var explicitDest = selectedBox != null && selectedBox.Ready ? selectedBox : null;
-                    result = DepositThing(thing, 1, explicitDest, false, true, false);
+                    result = DepositThing(thing, 1, explicitDest, false, true, false, false, true);
                 }
                 if (result) {
                     usedDragSpecial = true;
@@ -1169,7 +1344,10 @@ namespace HamSmartStorage {
             if (!ContainerConfig.CanConfigure(box)) return false;
             ClosePopover();
             SE.Click();
-            return ContainerConfig.Open(box, ScheduleRefresh);
+            return ContainerConfig.Open(box, () => {
+                snapshotDirty = true;
+                ScheduleRefresh();
+            });
         }
 
         bool CanRenameSelectedBox => IsLive && selectedSnapshot == null && selectedBox != null && selectedBox.Owner != null && !selectedBox.Owner.isDestroyed;
@@ -1217,6 +1395,7 @@ namespace HamSmartStorage {
                 return false;
             }
             box.Owner.c_altName = nextAlt;
+            snapshotDirty = true;
             StorageTransfer.MarkDirty(box.Owner);
             ReloadAll();
             Flash(StorageText.T("이름을 변경했다."), Ui.Good);
@@ -1490,6 +1669,7 @@ namespace HamSmartStorage {
             if (headerSep) headerSep.color = IsSnapshotView ? Ui.SnapHairline : Ui.Hairline;
             if (windowRim) windowRim.color = IsSnapshotView ? Ui.WindowSnapRim : Ui.WindowRim;
             if (headerBg) headerBg.color = IsSnapshotView ? Ui.HeaderSnapBg : Ui.HeaderBg;
+            shiftDestRenderedBox = null;
         }
 
         // ---- custom elevated multi-select & sort dropdown popovers (~10% scaled) ----
@@ -1527,7 +1707,9 @@ namespace HamSmartStorage {
                 effectDisplayOrder.Clear();
                 foreach (var e in Effects) if (selectedEffects.Contains(e.Id)) effectDisplayOrder.Add(e.Id);
                 foreach (var e in Effects) if (!selectedEffects.Contains(e.Id)) effectDisplayOrder.Add(e.Id);
-                activeEffectCols = Mathf.Clamp(Math.Max(1, CountDistinctEffectGroups(Effects)), 1, 4);
+                int desiredCols = CountDistinctEffectGroups(Effects);
+                if (desiredCols < 3 && Effects.Count >= 10) desiredCols = 3;
+                activeEffectCols = Mathf.Clamp(Math.Max(1, desiredCols), 1, 4);
             }
             RebuildToolbarLabels();
             BuildPopoverCard();
@@ -1589,17 +1771,65 @@ namespace HamSmartStorage {
             return ordered;
         }
 
+        static void PartitionEffectGroups(List<KeyValuePair<EffectGroup, List<EffectOption>>> groups, int cols,
+            out List<KeyValuePair<EffectGroup, List<EffectOption>>> compact,
+            out List<KeyValuePair<EffectGroup, List<EffectOption>>> wide) {
+            compact = new List<KeyValuePair<EffectGroup, List<EffectOption>>>();
+            wide = new List<KeyValuePair<EffectGroup, List<EffectOption>>>();
+            int wideThreshold = cols >= 2 ? Math.Max(9, cols * 3) : int.MaxValue;
+            foreach (var g in groups) {
+                if (g.Value.Count >= wideThreshold) wide.Add(g);
+                else compact.Add(g);
+            }
+        }
+
+        static List<List<KeyValuePair<EffectGroup, List<EffectOption>>>> PackCompactEffectColumns(
+            List<KeyValuePair<EffectGroup, List<EffectOption>>> compact, int colCount) {
+            var columns = new List<List<KeyValuePair<EffectGroup, List<EffectOption>>>>(colCount);
+            var heights = new float[colCount];
+            for (int c = 0; c < colCount; c++) columns.Add(new List<KeyValuePair<EffectGroup, List<EffectOption>>>());
+            foreach (var g in compact) {
+                int best = 0;
+                for (int c = 1; c < colCount; c++) {
+                    if (heights[c] < heights[best] - .01f) best = c;
+                }
+                if (columns[best].Count > 0) heights[best] += 8f;
+                columns[best].Add(g);
+                heights[best] += 23f + g.Value.Count * 24f + Math.Max(0, g.Value.Count - 1) * 1f;
+            }
+            return columns;
+        }
+
         static float EstimateEffectBoardHeight(List<KeyValuePair<EffectGroup, List<EffectOption>>> groups, int colsPerRow) {
             if (groups.Count == 0) return 56f;
+            int cols = Math.Max(1, colsPerRow);
+            PartitionEffectGroups(groups, cols, out var compact, out var wide);
             float total = 10f;
-            for (int i = 0; i < groups.Count; i += colsPerRow) {
-                int maxRows = 0;
-                for (int c = 0; c < colsPerRow && i + c < groups.Count; c++) {
-                    if (groups[i + c].Value.Count > maxRows) maxRows = groups[i + c].Value.Count;
+            bool hasPrev = false;
+
+            if (compact.Count > 0) {
+                int colCount = Math.Min(cols, compact.Count);
+                var packed = PackCompactEffectColumns(compact, colCount);
+                float maxColH = 0f;
+                for (int c = 0; c < packed.Count; c++) {
+                    float h = 0f;
+                    for (int j = 0; j < packed[c].Count; j++) {
+                        int n = packed[c][j].Value.Count;
+                        if (j > 0) h += 8f;
+                        h += 23f + n * 24f + Math.Max(0, n - 1) * 1f;
+                    }
+                    if (h > maxColH) maxColH = h;
                 }
-                float cardH = 24f + maxRows * 24f + Math.Max(0, maxRows - 1) * 1f;
-                if (i > 0) total += 10f;
-                total += cardH;
+                total += maxColH;
+                hasPrev = true;
+            }
+
+            foreach (var w in wide) {
+                int rowsPerCol = (w.Value.Count + cols - 1) / cols;
+                float sectionH = 23f + rowsPerCol * 24f + Math.Max(0, rowsPerCol - 1) * 1f;
+                if (hasPrev) total += 10f;
+                total += sectionH;
+                hasPrev = true;
             }
             return total;
         }
@@ -1876,7 +2106,7 @@ namespace HamSmartStorage {
             le.minWidth = 0f;
         }
 
-        static RectTransform CreatePopoverGroupColumn(Transform tier, string title, int? count, bool leadingRule) {
+        static RectTransform CreatePopoverColumnShell(Transform tier, bool leadingRule, float spacing = 1f) {
             if (leadingRule) AddPopoverColumnRule(tier);
             var col = Ui.Node("GroupCol", tier);
             var le = col.gameObject.AddComponent<LayoutElement>();
@@ -1885,13 +2115,22 @@ namespace HamSmartStorage {
 
             var v = col.gameObject.AddComponent<VerticalLayoutGroup>();
             v.padding = new RectOffset(2, 2, 1, 2);
-            v.spacing = 1f;
+            v.spacing = spacing;
             v.childControlWidth = true;
             v.childControlHeight = true;
             v.childForceExpandWidth = true;
             v.childForceExpandHeight = false;
+            return col;
+        }
 
-            var head = Ui.Node("GroupHead", col);
+        static RectTransform AddPopoverGroupHeader(Transform parent, string title, int? count, float topSpace = 0f) {
+            if (topSpace > 0f) {
+                var gap = Ui.Node("GroupGap", parent);
+                var gle = gap.gameObject.AddComponent<LayoutElement>();
+                gle.minHeight = topSpace;
+                gle.preferredHeight = topSpace;
+            }
+            var head = Ui.Node("GroupHead", parent);
             var hle = head.gameObject.AddComponent<LayoutElement>();
             hle.minHeight = 20f;
             hle.preferredHeight = 20f;
@@ -1909,6 +2148,12 @@ namespace HamSmartStorage {
 
             var rule = Ui.Box(head, "Rule", Ui.PopoverRule);
             Ui.Pin(rule.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(.5f, 0), new Vector2(0f, 1f), new Vector2(-6f, 1f));
+            return head;
+        }
+
+        static RectTransform CreatePopoverGroupColumn(Transform tier, string title, int? count, bool leadingRule) {
+            var col = CreatePopoverColumnShell(tier, leadingRule);
+            AddPopoverGroupHeader(col, title, count);
             return col;
         }
 
@@ -1922,6 +2167,18 @@ namespace HamSmartStorage {
                 case EffectGroup.Enchant: return StorageText.T("인챈트");
                 default: return StorageText.T("특수");
             }
+        }
+
+        void AddEffectCheckRow(Transform col, EffectOption opt) {
+            int eid = opt.Id;
+            bool on = selectedEffects.Contains(eid);
+            AddCheckRow(col, opt.Name, opt.Count, on, null, 24f, () => {
+                SE.Click();
+                if (!selectedEffects.Remove(eid)) selectedEffects.Add(eid);
+                RebuildToolbarLabels();
+                ApplyFilterAndRender(true);
+                RebuildPopoverBody();
+            });
         }
 
         void AddStatusGroupCard(Transform tier, string title, bool leadingRule, StatusFilter[] items) {
@@ -1961,34 +2218,51 @@ namespace HamSmartStorage {
                     AddPopoverEmpty(Effects.Count == 0 ? StorageText.T("효과가 있는 물건 없음") : StorageText.T("조건에 맞는 물건이 없다."));
                 } else {
                     int cols = Math.Max(1, activeEffectCols);
-                    for (int i = 0; i < groups.Count; i += cols) {
+                    PartitionEffectGroups(groups, cols, out var compact, out var wide);
+
+                    if (compact.Count > 0) {
+                        int colCount = Math.Min(cols, compact.Count);
+                        var packed = PackCompactEffectColumns(compact, colCount);
                         var tier = CreatePopoverTierRow();
-                        int placed = 0;
-                        for (int c = 0; c < cols && i + c < groups.Count; c++) {
-                            var pair = groups[i + c];
-                            var col = CreatePopoverGroupColumn(tier, EffectGroupLabel(pair.Key), pair.Value.Count, c > 0);
-                            foreach (var opt in pair.Value) {
-                                int eid = opt.Id;
-                                bool on = selectedEffects.Contains(eid);
-                                AddCheckRow(col, opt.Name, opt.Count, on, null, 24f, () => {
-                                    SE.Click();
-                                    if (!selectedEffects.Remove(eid)) selectedEffects.Add(eid);
-                                    RebuildToolbarLabels();
-                                    ApplyFilterAndRender(true);
-                                    RebuildPopoverBody();
-                                });
+                        for (int c = 0; c < packed.Count; c++) {
+                            var col = CreatePopoverColumnShell(tier, c > 0);
+                            for (int gIdx = 0; gIdx < packed[c].Count; gIdx++) {
+                                var pair = packed[c][gIdx];
+                                AddPopoverGroupHeader(col, EffectGroupLabel(pair.Key), pair.Value.Count, gIdx > 0 ? 7f : 0f);
+                                foreach (var opt in pair.Value) AddEffectCheckRow(col, opt);
                             }
-                            placed++;
                         }
-                        if (groups.Count > cols) {
-                            while (placed < cols) {
-                                var ghost = Ui.Node("ColGap", tier);
-                                var gle = ghost.gameObject.AddComponent<LayoutElement>();
-                                gle.minWidth = 1f;
-                                gle.preferredWidth = 1f;
-                                gle.flexibleWidth = 0f;
-                                AddPopoverTierSpacer(tier);
-                                placed++;
+                    }
+
+                    foreach (var pair in wide) {
+                        var section = Ui.Node("WideEffectSection", popoverListContent);
+                        var sv = section.gameObject.AddComponent<VerticalLayoutGroup>();
+                        sv.spacing = 2f;
+                        sv.childControlWidth = true;
+                        sv.childControlHeight = true;
+                        sv.childForceExpandWidth = true;
+                        sv.childForceExpandHeight = false;
+
+                        AddPopoverGroupHeader(section, EffectGroupLabel(pair.Key), pair.Value.Count);
+
+                        var rowTier = Ui.Node("WideCols", section);
+                        var rh = rowTier.gameObject.AddComponent<HorizontalLayoutGroup>();
+                        rh.childAlignment = TextAnchor.UpperLeft;
+                        rh.childControlWidth = true;
+                        rh.childControlHeight = true;
+                        rh.childForceExpandWidth = false;
+                        rh.childForceExpandHeight = true;
+                        rh.spacing = 6f;
+
+                        int totalItems = pair.Value.Count;
+                        int basePerCol = totalItems / cols;
+                        int extra = totalItems % cols;
+                        int cursor = 0;
+                        for (int c = 0; c < cols; c++) {
+                            int take = basePerCol + (c < extra ? 1 : 0);
+                            var col = CreatePopoverColumnShell(rowTier, c > 0);
+                            for (int k = 0; k < take && cursor < totalItems; k++, cursor++) {
+                                AddEffectCheckRow(col, pair.Value[cursor]);
                             }
                         }
                     }
@@ -2109,32 +2383,109 @@ namespace HamSmartStorage {
         // ---- data loading & band layout ----
 
         internal void ReloadAll() {
-            ReloadAll(false);
+            ReloadAll(false, false);
         }
 
-        void ReloadAll(bool resetScroll) {
+        void ReloadAll(bool resetScroll, bool captureSnapshot = false) {
             if (EClass._zone == null) return;
             shiftCacheThing = null;
             shiftCacheBox = null;
+            shiftDestRenderedBox = null;
             IsLive = StorageData.IsLiveZone();
 
             if (IsLive) {
-                if (Plugin.Instance && Plugin.Instance.SaveSnapshots.Value) {
+                if (captureSnapshot && Plugin.Instance && Plugin.Instance.SaveSnapshots.Value) {
                     var allBoxes = StorageData.ScanBoxes(false);
                     Snapshots.CaptureCurrentZone(allBoxes);
+                    snapshotDirty = false;
                     Boxes = allBoxes.FindAll(b => StorageData.KindEnabled(b.Kind));
                 } else {
                     Boxes = StorageData.ScanBoxes(true);
                 }
+                RecordScanPosition();
             } else {
                 Boxes = new List<StorageBox>();
+                lastScanZone = null;
             }
             OtherSnapshots = Snapshots.ListOtherZones();
 
-            var allLive = IsLive ? StorageData.CollectLiveEntries(Boxes) : new List<StorageEntry>();
-            allLiveCategories = StorageData.BuildCategories(allLive);
+            allLiveEntries = IsLive ? StorageData.CollectLiveEntries(Boxes) : new List<StorageEntry>();
+            allLiveCategories = StorageData.BuildCategories(allLiveEntries);
 
-            ResolveSelection(allLive);
+            ApplySelectionAndRender(resetScroll);
+        }
+
+        void RecordScanPosition() {
+            lastScanZone = EClass._zone;
+            if (EClass.pc != null && EClass.pc.pos != null) {
+                lastScanPcX = EClass.pc.pos.x;
+                lastScanPcZ = EClass.pc.pos.z;
+            } else {
+                lastScanPcX = int.MinValue;
+                lastScanPcZ = int.MinValue;
+            }
+        }
+
+        bool CanReuseScannedBoxes() {
+            if (!IsLive || !StorageData.IsLiveZone()) return false;
+            if (!ReferenceEquals(EClass._zone, lastScanZone)) return false;
+            if (EClass.pc == null || EClass.pc.pos == null || EClass.pc.pos.x != lastScanPcX || EClass.pc.pos.z != lastScanPcZ) return false;
+            for (int i = 0; i < Boxes.Count; i++) {
+                var b = Boxes[i];
+                if (b == null || b.Owner == null || b.Owner.isDestroyed || !b.Owner.IsInstalled || b.Backing == null || b.Backing.things == null) return false;
+                bool lockedNow = b.Owner.c_lockLv > 0;
+                if (lockedNow != (b.State == BoxState.Locked)) return false;
+            }
+            return true;
+        }
+
+        // Fast reload after an item transfer when the player has not moved and containers are intact,
+        // avoiding A* pathfinding across every container in the base on each moved stack.
+        internal void ReloadAfterTransfer() {
+            if (!CanReuseScannedBoxes()) {
+                ReloadAll(false, false);
+                return;
+            }
+            shiftCacheThing = null;
+            shiftCacheBox = null;
+            shiftDestRenderedBox = null;
+            for (int i = 0; i < Boxes.Count; i++) {
+                var b = Boxes[i];
+                b.Used = b.Backing.things.Count;
+                b.Capacity = b.Backing.things.MaxCapacity;
+            }
+            allLiveEntries = StorageData.CollectLiveEntries(Boxes);
+            allLiveCategories = StorageData.BuildCategories(allLiveEntries);
+            ApplySelectionAndRender(false);
+        }
+
+        bool BoxesStillMatch() {
+            if (IsLive != StorageData.IsLiveZone()) return false;
+            if (IsLive) {
+                if (!ReferenceEquals(EClass._zone, lastScanZone)) return false;
+                if (EClass.pc == null || EClass.pc.pos == null || EClass.pc.pos.x != lastScanPcX || EClass.pc.pos.z != lastScanPcZ) return false;
+            }
+            for (int i = 0; i < Boxes.Count; i++) {
+                var b = Boxes[i];
+                if (b == null || b.Owner == null || b.Owner.isDestroyed || !b.Owner.IsInstalled || b.Backing == null || b.Backing.things == null) return false;
+                if (b.Backing.things.Count != b.Used) return false;
+                if ((b.Owner.c_lockLv > 0) != (b.State == BoxState.Locked)) return false;
+            }
+            return true;
+        }
+
+        void ApplySelectionChange(bool resetScroll) {
+            if (!BoxesStillMatch()) {
+                ReloadAll(resetScroll, false);
+                return;
+            }
+            shiftCacheThing = null;
+            shiftCacheBox = null;
+            ApplySelectionAndRender(resetScroll);
+        }
+
+        void ApplySelectionAndRender(bool resetScroll) {
+            ResolveSelection(allLiveEntries);
             ScopeCategories = selectedBox == null && selectedSnapshot == null && IsLive
                 ? allLiveCategories
                 : StorageData.BuildCategories(ScopeEntries);
@@ -2146,7 +2497,7 @@ namespace HamSmartStorage {
             if (renaming && !CanRenameSelectedBox) FinishRename(true);
 
             RebuildToolbarLabels();
-            RebuildSidebar(allLive.Count);
+            RebuildSidebar(allLiveEntries.Count);
             RebuildActionBar();
             ApplyFilterAndRender(resetScroll);
             if (HasOpenPopover) RebuildPopoverBody();
@@ -2221,7 +2572,15 @@ namespace HamSmartStorage {
             LayoutRightColumn();
             UpdateHeaderGauge();
             RebuildBandsAndMetrics(resetScroll);
+            if (resetScroll) {
+                pendingScrollBoxKey = null;
+            } else if (!string.IsNullOrEmpty(pendingScrollBoxKey)) {
+                string scrollKey = pendingScrollBoxKey;
+                pendingScrollBoxKey = null;
+                ScrollToSection(scrollKey);
+            }
             UpdateEmptyText();
+            bagRejectMarksVersion++;
             RenderVisibleBands(true);
         }
 
@@ -2707,6 +3066,7 @@ namespace HamSmartStorage {
         void OnSidebarCategoryClick(string catId) {
             ClosePopover();
             if (renaming) FinishRename(false);
+            pendingScrollBoxKey = null;
             bool additive = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
             lastNode = "all";
             expandedGroupKey = null;
@@ -2716,7 +3076,7 @@ namespace HamSmartStorage {
                 selectedCategories.Clear();
                 selectedCategories.Add(catId);
             }
-            ReloadAll(true);
+            ApplySelectionChange(true);
         }
 
         void AddSideSection(string title, List<SideSpec> specs, string hint = null) {
@@ -2837,6 +3197,7 @@ namespace HamSmartStorage {
 
         internal void SelectNode(string key) {
             shiftPreviewOverride = null;
+            pendingScrollBoxKey = null;
             ClosePopover();
             if (renaming) FinishRename(false);
             string k = key ?? "all";
@@ -2850,7 +3211,7 @@ namespace HamSmartStorage {
             }
             expandedGroupKey = null;
             selectedEffects.Clear();
-            ReloadAll(true);
+            ApplySelectionChange(true);
         }
 
         // ---- inline expanded bundle strip ----
@@ -2948,20 +3309,26 @@ namespace HamSmartStorage {
             float maxY = scrollY + viewH + cellPitch;
 
             int first = -1, last = -1;
-            for (int i = 0; i < bands.Count; i++) {
+            int lo = 0, hi = bands.Count;
+            while (lo < hi) {
+                int mid = lo + ((hi - lo) >> 1);
+                if (bands[mid].Y + bands[mid].Height < minY) lo = mid + 1;
+                else hi = mid;
+            }
+            for (int i = lo; i < bands.Count; i++) {
                 var b = bands[i];
-                if (b.Y + b.Height < minY) continue;
                 if (b.Y > maxY) break;
                 if (first < 0) first = i;
                 last = i;
             }
             if (!force && first == lastVisFirst && last == lastVisLast) return;
 
-            var recycle = new List<int>();
+            recycleBandIds.Clear();
             foreach (var pair in activeBands) {
-                if (force || first < 0 || pair.Key < first || pair.Key > last) recycle.Add(pair.Key);
+                if (force || first < 0 || pair.Key < first || pair.Key > last) recycleBandIds.Add(pair.Key);
             }
-            foreach (int idx in recycle) {
+            for (int i = 0; i < recycleBandIds.Count; i++) {
+                int idx = recycleBandIds[i];
                 var rt = activeBands[idx];
                 activeBands.Remove(idx);
                 RecycleBand(rt);
@@ -3003,7 +3370,7 @@ namespace HamSmartStorage {
             bg.raycastTarget = true;
             var rt = bg.rectTransform;
             rt.gameObject.AddComponent<ScrollRelay>();
-            rt.gameObject.AddComponent<RowEvents>();
+            var ev = rt.gameObject.AddComponent<RowEvents>();
 
             var icon = Ui.Box(rt, "Icon", Color.white);
             Ui.PinIcon(icon, new Vector2(0, .5f), new Vector2(14f, 0f), 20f);
@@ -3013,40 +3380,51 @@ namespace HamSmartStorage {
             title.fontStyle = FontStyle.Bold;
             title.verticalOverflow = VerticalWrapMode.Truncate;
 
-            Ui.Box(rt, "Rule", Ui.SectionHeadRule);
+            var rule = Ui.Box(rt, "Rule", Ui.SectionHeadRule);
 
             var cap = Ui.Label(rt, "", 10, Ui.TextSubtle, TextAnchor.MiddleRight);
             cap.name = "Cap";
 
             var gear = Ui.IconButton(rt, "Gear", 20f, Ui.GearIcon, 12f, Ui.TextSubtle, Ui.Accent, null, false);
             Ui.Pin((RectTransform)gear.transform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-3f, 0f), new Vector2(20f, 20f));
+
+            var refs = rt.gameObject.AddComponent<SectionHeadRefs>();
+            refs.Bg = bg;
+            refs.Icon = icon;
+            refs.Title = title;
+            refs.RuleRect = rule.rectTransform;
+            refs.RuleImg = rule;
+            refs.Cap = cap;
+            refs.GearBtn = gear;
+            refs.Events = ev;
             return rt;
         }
 
         void BindSectionHeader(RectTransform rt, GridBand band) {
             var box = band.Box;
-            var icon = rt.Find("Icon").GetComponent<Image>();
+            var refs = rt.GetComponent<SectionHeadRefs>();
+            var icon = refs ? refs.Icon : rt.Find("Icon").GetComponent<Image>();
             Ui.DrawThingIcon(icon, box.Owner);
 
             string heading = box.Name;
             if (!box.Ready) heading += "  [" + StorageText.T("길 막힘") + "]";
 
             bool canCfg = ContainerConfig.CanConfigure(box);
-            var cap = rt.Find("Cap").GetComponent<Text>();
+            var cap = refs ? refs.Cap : rt.Find("Cap").GetComponent<Text>();
             cap.color = box.Ready ? (StorageTransfer.HasCustomDistribution(box) ? Ui.Accent : Ui.TextSubtle) : Ui.Bad;
             cap.text = box.Used + "/" + box.Capacity;
             float capRight = canCfg ? 26f : 6f;
             float capW = Mathf.Ceil(cap.preferredWidth) + 2f;
             Ui.Pin(cap.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, .5f), new Vector2(-capRight, 0f), new Vector2(capW, 0f));
 
-            var title = rt.Find("Title").GetComponent<Text>();
+            var title = refs ? refs.Title : rt.Find("Title").GetComponent<Text>();
             title.color = box.Ready ? Ui.TextBody : Ui.Bad;
             title.text = heading.Replace('·', '/');
             float maxTitleW = Mathf.Max(60f, gridW - SectionTitleLeft - capRight - capW - 14f);
             float titleW = Mathf.Min(Mathf.Ceil(title.preferredWidth) + 2f, maxTitleW);
             Ui.Inset(title.rectTransform, SectionTitleLeft, 0f, gridW - SectionTitleLeft - titleW, 0f);
 
-            var rule = rt.Find("Rule").GetComponent<RectTransform>();
+            var rule = refs ? refs.RuleRect : rt.Find("Rule").GetComponent<RectTransform>();
             float ruleLeft = SectionTitleLeft + titleW + 8f;
             float ruleRight = capRight + capW + 8f;
             bool showRule = gridW - ruleLeft - ruleRight > 12f;
@@ -3059,7 +3437,7 @@ namespace HamSmartStorage {
                 rule.offsetMax = new Vector2(-ruleRight, .5f);
             }
 
-            var gearBtn = rt.Find("Gear").GetComponent<Button>();
+            var gearBtn = refs ? refs.GearBtn : rt.Find("Gear").GetComponent<Button>();
             gearBtn.gameObject.SetActive(canCfg);
             gearBtn.onClick.RemoveAllListeners();
             if (canCfg) {
@@ -3071,8 +3449,8 @@ namespace HamSmartStorage {
                 }));
             }
 
-            var ev = rt.GetComponent<RowEvents>();
-            ev.Background = rt.GetComponent<Image>();
+            var ev = refs ? refs.Events : rt.GetComponent<RowEvents>();
+            ev.Background = refs ? refs.Bg : rt.GetComponent<Image>();
             ev.NormalColor = Ui.SectionHeadBg;
             ev.HoverColor = Ui.SectionHeadHover;
             ev.OnLeftClick = () => { SE.Tab(); SelectNode(box.Key); };
@@ -3081,29 +3459,35 @@ namespace HamSmartStorage {
         }
 
         static void ApplySectionHeaderHighlight(RectTransform rt, StorageBox box, bool lit) {
-            var bg = rt.GetComponent<Image>();
-            var rule = rt.Find("Rule")?.GetComponent<Image>();
-            var title = rt.Find("Title")?.GetComponent<Text>();
+            var refs = rt.GetComponent<SectionHeadRefs>();
+            var bg = refs ? refs.Bg : rt.GetComponent<Image>();
+            var rule = refs ? refs.RuleImg : rt.Find("Rule")?.GetComponent<Image>();
+            var title = refs ? refs.Title : rt.Find("Title")?.GetComponent<Text>();
             if (bg) bg.color = lit ? Ui.SectionDropBg : Ui.SectionHeadBg;
             if (rule) rule.color = lit ? Ui.SectionDropRim : (box != null && !box.Ready ? Ui.SlotBlockedRim : Ui.SectionHeadRule);
             if (title) title.color = lit ? Ui.AccentText : (box != null && !box.Ready ? Ui.Bad : Ui.TextBody);
         }
 
         RectTransform CreateEmptyDrop() {
-            var bg = Ui.Panel(mainContent, "EmptyDrop", Ui.SlotEmptyBg, Ui.SlotEmptyRim, Ui.SlotFill, Ui.Border4, out _);
+            var bg = Ui.Panel(mainContent, "EmptyDrop", Ui.SlotEmptyBg, Ui.SlotEmptyRim, Ui.SlotFill, Ui.Border4, out var rim);
             bg.raycastTarget = true;
             var rt = bg.rectTransform;
             rt.gameObject.AddComponent<ScrollRelay>();
             var lbl = Ui.Label(rt, StorageText.T("비어 있음 / 여기에 끌어다 놓기"), 10, new Color(Ui.TextSubtle.r, Ui.TextSubtle.g, Ui.TextSubtle.b, .68f), TextAnchor.MiddleCenter);
             lbl.name = "Label";
             Ui.Inset(lbl.rectTransform, 8f, 0f, 8f, 0f);
+            var refs = rt.gameObject.AddComponent<EmptyDropRefs>();
+            refs.Bg = bg;
+            refs.Rim = rim;
+            refs.Label = lbl;
             return rt;
         }
 
         static void ApplyEmptyDropHighlight(RectTransform rt, bool lit) {
-            var bg = rt.GetComponent<Image>();
-            var rim = rt.Find("Rim")?.GetComponent<Image>();
-            var lbl = rt.Find("Label")?.GetComponent<Text>();
+            var refs = rt.GetComponent<EmptyDropRefs>();
+            var bg = refs ? refs.Bg : rt.GetComponent<Image>();
+            var rim = refs ? refs.Rim : rt.Find("Rim")?.GetComponent<Image>();
+            var lbl = refs ? refs.Label : rt.Find("Label")?.GetComponent<Text>();
             if (bg) bg.color = lit ? new Color(Ui.SectionDropBg.r, Ui.SectionDropBg.g, Ui.SectionDropBg.b, .65f) : Ui.SlotEmptyBg;
             if (rim) rim.color = lit ? Ui.SectionDropRim : Ui.SlotEmptyRim;
             if (lbl) lbl.color = lit ? Ui.AccentText : new Color(Ui.TextSubtle.r, Ui.TextSubtle.g, Ui.TextSubtle.b, .72f);
@@ -3162,7 +3546,7 @@ namespace HamSmartStorage {
                 var rect = (RectTransform)btn.transform;
                 rect.sizeDelta = new Vector2(cellSize, cellSize);
 
-                Ui.Rim(rect, "HamRim", Ui.SlotRim, Ui.Border4);
+                var rim = Ui.Rim(rect, "HamRim", Ui.SlotRim, Ui.Border4);
 
                 // A plain dark tag: with a gold frame on every stack the grid looked like it was full of warnings.
                 var badge = Ui.Box(rect, "HamBundle", new Color(.09f, .075f, .06f, .88f), Ui.Rect4);
@@ -3172,6 +3556,12 @@ namespace HamSmartStorage {
                 bt.fontStyle = FontStyle.Bold;
                 Ui.Inset(bt.rectTransform, 0f, 0f, 0f, 0f);
                 badge.gameObject.SetActive(false);
+
+                var refs = rect.gameObject.AddComponent<SlotRefs>();
+                refs.Btn = btn;
+                refs.Rim = rim;
+                refs.Bundle = badge.rectTransform;
+                refs.BundleText = bt;
                 return rect;
             }
 
@@ -3182,17 +3572,20 @@ namespace HamSmartStorage {
             bg.type = Image.Type.Sliced;
             bg.color = Ui.SlotBg;
             bg.raycastTarget = true;
-            Ui.Rim(fallback, "HamRim", Ui.SlotRim, Ui.Border4);
+            var fbRim = Ui.Rim(fallback, "HamRim", Ui.SlotRim, Ui.Border4);
             var icon = Ui.Box(fallback, "Icon", Color.white);
             Ui.Inset(icon.rectTransform, 4f, 4f, 4f, 4f);
             var count = Ui.Label(fallback, "", 11, Color.white, TextAnchor.LowerRight);
             count.name = "Count";
             Ui.Inset(count.rectTransform, 2f, 1f, 2f, 1f);
+            var fbRefs = fallback.gameObject.AddComponent<SlotRefs>();
+            fbRefs.Rim = fbRim;
             return fallback;
         }
 
         static void StyleSlot(Transform slot, Color bg, Color hover, Color press, Color rim, bool interactable, bool keepDisabledAlpha = false) {
-            var btn = slot.GetComponent<ButtonGrid>();
+            var refs = slot.GetComponent<SlotRefs>();
+            var btn = refs ? refs.Btn : slot.GetComponent<ButtonGrid>();
             if (btn) {
                 btn.keepBg = true;
                 btn.interactable = interactable;
@@ -3204,7 +3597,7 @@ namespace HamSmartStorage {
                 }
                 Ui.ApplyButtonColors(btn, bg, hover, press, keepDisabledAlpha);
             }
-            var rimImg = slot.Find("HamRim")?.GetComponent<Image>();
+            var rimImg = refs ? refs.Rim : slot.Find("HamRim")?.GetComponent<Image>();
             if (rimImg) rimImg.color = rim;
         }
 
@@ -3223,7 +3616,8 @@ namespace HamSmartStorage {
 
         static void ResetSlot(Transform slot) {
             if (!slot) return;
-            var btn = slot.GetComponent<ButtonGrid>();
+            var refs = slot.GetComponent<SlotRefs>();
+            var btn = refs ? refs.Btn : slot.GetComponent<ButtonGrid>();
             if (btn) {
                 btn.keepBg = true;
                 btn.Reset();
@@ -3235,13 +3629,14 @@ namespace HamSmartStorage {
                 if (btn.icon) btn.icon.color = Color.white;
                 if (btn.mainText) btn.mainText.text = "";
             }
-            var badge = slot.Find("HamBundle");
-            if (badge) badge.gameObject.SetActive(false);
+            var badge = refs ? refs.Bundle : slot.Find("HamBundle");
+            if (badge && badge.gameObject.activeSelf) badge.gameObject.SetActive(false);
         }
 
         void BindEmptySlot(Transform slot) {
             ResetSlot(slot);
-            var btn = slot.GetComponent<ButtonGrid>();
+            var refs = slot.GetComponent<SlotRefs>();
+            var btn = refs ? refs.Btn : slot.GetComponent<ButtonGrid>();
             if (btn && btn.icon && EClass.core && EClass.core.refs != null) {
                 btn.icon.sprite = EClass.core.refs.icons.trans;
             }
@@ -3344,18 +3739,19 @@ namespace HamSmartStorage {
                 btn.mainText.text = totalCharges > 0 && totalNum == bundleCount ? "(" + totalCharges + ")" : totalNum.ToString();
             }
 
-            var rimTr = slot.Find("HamRim");
+            var refs = slot.GetComponent<SlotRefs>();
+            var rimTr = refs && refs.Rim ? refs.Rim.transform : slot.Find("HamRim");
             if (rimTr) rimTr.SetAsLastSibling();
 
-            var badge = slot.Find("HamBundle");
+            var badge = refs ? refs.Bundle : slot.Find("HamBundle") as RectTransform;
             if (badge) {
                 if (bundleCount > 1) {
                     badge.gameObject.SetActive(true);
                     badge.SetAsLastSibling();
-                    var badgeText = badge.Find("Text").GetComponent<Text>();
+                    var badgeText = refs && refs.BundleText ? refs.BundleText : badge.Find("Text").GetComponent<Text>();
                     badgeText.text = "×" + bundleCount;
-                    ((RectTransform)badge).sizeDelta = new Vector2(Mathf.Max(18f, Mathf.Ceil(badgeText.preferredWidth) + 6f), 13f);
-                } else {
+                    badge.sizeDelta = new Vector2(Mathf.Max(18f, Mathf.Ceil(badgeText.preferredWidth) + 6f), 13f);
+                } else if (badge.gameObject.activeSelf) {
                     badge.gameObject.SetActive(false);
                 }
             }
@@ -3426,15 +3822,20 @@ namespace HamSmartStorage {
 
         internal bool WithdrawEntry(StorageEntry entry, int amount) {
             bool ok = StorageTransfer.Withdraw(entry.Box, entry.Thing, amount, out string msg);
-            ReloadAll();
+            if (ok) snapshotDirty = true;
+            ReloadAfterTransfer();
             Flash(msg, ok ? Ui.Good : Ui.Bad);
             return ok;
         }
 
-        internal bool DepositThing(Thing thing, int amount, StorageBox overrideTarget = null, bool allowImportant = false, bool allowHotItem = false, bool reloadNow = true, bool requireDistribution = false) {
+        internal bool DepositThing(Thing thing, int amount, StorageBox overrideTarget = null, bool allowImportant = false, bool allowHotItem = false, bool reloadNow = true, bool requireDistribution = false, bool scrollToBox = true) {
             var explicitTarget = overrideTarget ?? (selectedBox != null && selectedBox.Ready ? selectedBox : null);
-            bool ok = StorageTransfer.Deposit(thing, amount, explicitTarget, Boxes, out string msg, allowImportant, allowHotItem, requireDistribution);
-            if (reloadNow) ReloadAll();
+            bool ok = StorageTransfer.Deposit(thing, amount, explicitTarget, Boxes, out string msg, out var destBox, allowImportant, allowHotItem, requireDistribution);
+            if (ok) {
+                snapshotDirty = true;
+                if (scrollToBox && destBox != null && IsSectionedView) pendingScrollBoxKey = destBox.Key;
+            }
+            if (reloadNow) ReloadAfterTransfer();
             if (!string.IsNullOrEmpty(msg)) Flash(msg, ok ? Ui.Good : Ui.Bad);
             return ok;
         }
@@ -3442,7 +3843,8 @@ namespace HamSmartStorage {
         internal void DoBulkDump() {
             bool alsoMatch = Plugin.Instance && Plugin.Instance.DumpMode.Value == 1;
             StorageTransfer.BulkDump(Boxes, alsoMatch, out int stacks, out int total);
-            ReloadAll();
+            if (stacks > 0) snapshotDirty = true;
+            ReloadAfterTransfer();
             Flash(stacks > 0 ? StorageText.T("{0}묶음 (총 {1}개) 정리함", stacks, total) : StorageText.T("정리할 물건이 없다."), stacks > 0 ? Ui.Good : Ui.TextMuted);
         }
 

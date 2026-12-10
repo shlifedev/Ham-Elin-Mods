@@ -70,10 +70,15 @@ wait|5
 # A press and drag on a slot, a section heading or the viewport must not pan the grid
 call|HamSmartStorage.Automation|Run|drag-pan|120
 # Shift hover marks the destination in All view (sidebar row, section rim, bottom strip) and must not scroll the grid
+call|HamSmartStorage.Automation|Run|select|all
+wait|5
 call|HamSmartStorage.Automation|Run|shift-preview|0
 wait|10
 shot|08-shift-preview-kr
 call|HamSmartStorage.Automation|Run|shift-preview|off
+wait|5
+# Depositing an item in All view scrolls directly to the destination container section
+call|HamSmartStorage.Automation|Run|deposit-scroll|0
 wait|5
 call|HamSmartStorage.Automation|Run|check-dist-shift
 wait|5

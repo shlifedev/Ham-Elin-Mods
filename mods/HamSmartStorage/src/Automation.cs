@@ -250,7 +250,24 @@ namespace HamSmartStorage {
                     if (idx < 0 || idx >= bag.Count) return "ERROR bag index " + idx;
                     var t = bag[idx];
                     int amt = p.Length > 2 ? int.Parse(p[2]) : t.Num;
-                    return w.DepositThing(t, amt) ? "ok " + Run("state") : "ERROR deposit failed";
+                    return w.DepositThing(t, amt) ? "ok scroll=" + w.MainScrollY.ToString("0.#") + " " + Run("state") : "ERROR deposit failed";
+                }
+                case "deposit-scroll": {
+                    var w = StorageWindow.Instance;
+                    if (!w) return "ERROR not open";
+                    w.SelectNode("all");
+                    float before = w.MainScrollY;
+                    var bag = StorageTransfer.ListBagItems();
+                    int idx = p.Length > 1 ? int.Parse(p[1]) : 0;
+                    if (idx < 0 || idx >= bag.Count) return "ERROR bag index " + idx;
+                    var t = bag[idx];
+                    var expectedDest = StorageTransfer.PickDepositTarget(t, w.Boxes, false);
+                    if (!w.DepositThing(t, 1)) return "ERROR deposit failed";
+                    float after = w.MainScrollY;
+                    bool visible = expectedDest != null && w.IsBoxSectionVisibleForTest(expectedDest.Key);
+                    return visible
+                        ? "ok dest=" + expectedDest.Name + " before=" + before.ToString("0.#") + " after=" + after.ToString("0.#")
+                        : "ERROR deposited section not visible: dest=" + (expectedDest != null ? expectedDest.Name : "none") + " before=" + before.ToString("0.#") + " after=" + after.ToString("0.#");
                 }
                 case "dump":
                     if (!StorageWindow.Instance) return "ERROR not open";

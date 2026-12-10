@@ -273,18 +273,19 @@ namespace HamSmartStorage {
         internal static List<StorageEntry> CollectLiveEntries(List<StorageBox> boxes, StorageBox onlyBox = null) {
             var list = new List<StorageEntry>();
             string zoneName = EClass._zone != null ? EClass._zone.Name : "";
+            var blob = new StringBuilder(128);
             foreach (var box in boxes) {
                 if (onlyBox != null && box != onlyBox) continue;
                 if (box.State == BoxState.Locked) continue;
                 foreach (Thing t in box.Backing.things) {
                     if (t == null || t.isDestroyed || t.Num <= 0) continue;
-                    list.Add(FromThing(t, box, zoneName));
+                    list.Add(FromThing(t, box, zoneName, blob));
                 }
             }
             return list;
         }
 
-        internal static StorageEntry FromThing(Thing t, StorageBox box, string zoneName) {
+        internal static StorageEntry FromThing(Thing t, StorageBox box, string zoneName, StringBuilder sharedBlob = null) {
             var root = t.category != null ? t.category.GetRoot() : null;
             string rootId = root != null ? root.id : "other";
             string rootName = root != null ? root.GetName() : rootId;
@@ -331,18 +332,23 @@ namespace HamSmartStorage {
             };
             entry.GroupKey = entry.CardId + ":" + entry.MatId + ":" + t.refVal + ":" + (entry.IsIdentified ? "1" : "0");
 
-            var blob = new StringBuilder(96);
-            blob.Append(name.ToLowerInvariant()).Append(' ');
-            if (t.source != null) blob.Append((t.source.GetSearchName(false) ?? "").ToLowerInvariant()).Append(' ');
-            blob.Append(matName.ToLowerInvariant()).Append(' ');
-            blob.Append(box.Name.ToLowerInvariant()).Append(' ');
+            var blob = sharedBlob ?? new StringBuilder(96);
+            blob.Clear();
+            AppendLower(blob, name);
+            if (t.source != null) AppendLower(blob, t.source.GetSearchName(false));
+            AppendLower(blob, matName);
+            AppendLower(blob, box.Name);
             CollectElements(t, entry.ElementIds, blob);
             entry.SearchBlob = blob.ToString();
             return entry;
         }
 
+        internal static void AppendLower(StringBuilder blob, string text) {
+            if (string.IsNullOrEmpty(text)) return;
+            blob.Append(text.ToLowerInvariant()).Append(' ');
+        }
+
         internal static void CollectElements(Thing t, List<int> ids, StringBuilder blob, List<string> lines = null) {
-            var seen = new HashSet<int>();
             var map = EClass.sources ? EClass.sources.elements.map : null;
             if (map == null) return;
             if (t.trait is TraitGene) {
@@ -353,8 +359,11 @@ namespace HamSmartStorage {
                     int val = dna.vals[i + 1];
                     if (!map.TryGetValue(id, out var row)) continue;
                     string label = row.GetName();
-                    if (seen.Add(id)) ids.Add(id);
-                    if (blob != null) blob.Append((row.name ?? "").ToLowerInvariant()).Append(' ').Append((label ?? "").ToLowerInvariant()).Append(' ');
+                    if (!ids.Contains(id)) ids.Add(id);
+                    if (blob != null) {
+                        AppendLower(blob, row.name);
+                        AppendLower(blob, label);
+                    }
                     if (lines != null && !string.IsNullOrEmpty(label)) lines.Add(label + (val != 0 ? " " + (val > 0 ? "+" : "") + val : ""));
                 }
                 return;
@@ -364,8 +373,11 @@ namespace HamSmartStorage {
                 if (ele == null || ele.Value == 0 || ele.source == null) continue;
                 int id = ele.id;
                 string label = ele.source.GetName();
-                if (seen.Add(id)) ids.Add(id);
-                if (blob != null) blob.Append((ele.source.name ?? "").ToLowerInvariant()).Append(' ').Append((label ?? "").ToLowerInvariant()).Append(' ');
+                ids.Add(id);
+                if (blob != null) {
+                    AppendLower(blob, ele.source.name);
+                    AppendLower(blob, label);
+                }
                 if (lines != null && !string.IsNullOrEmpty(label) && lines.Count < 8)
                     lines.Add(label + (ele.ShowEncNumber ? " " + (ele.Value > 0 ? "+" : "") + ele.Value : ""));
             }
@@ -493,27 +505,55 @@ namespace HamSmartStorage {
             return count;
         }
 
-        internal static bool MatchesSearch(StorageEntry e, string query) {
-            if (string.IsNullOrWhiteSpace(query)) return true;
-            var terms = query.Trim().ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string raw in terms) {
-                string term = raw;
-                bool negate = term.Length > 1 && term[0] == '-';
-                if (negate) term = term.Substring(1);
-                bool hit = e.SearchBlob.IndexOf(term, StringComparison.Ordinal) >= 0;
-                if (negate == hit) return false;
+        static readonly char[] SearchSplit = { ' ' };
+
+        static void ParseSearchTerms(string query, out string[] terms, out bool[] negates) {
+            if (string.IsNullOrWhiteSpace(query)) {
+                terms = null;
+                negates = null;
+                return;
+            }
+            var raw = query.Trim().ToLowerInvariant().Split(SearchSplit, StringSplitOptions.RemoveEmptyEntries);
+            terms = new string[raw.Length];
+            negates = new bool[raw.Length];
+            for (int i = 0; i < raw.Length; i++) {
+                string term = raw[i];
+                if (term.Length > 1 && term[0] == '-') {
+                    negates[i] = true;
+                    terms[i] = term.Substring(1);
+                } else {
+                    terms[i] = term;
+                }
+            }
+        }
+
+        static bool MatchesParsedSearch(StorageEntry e, string[] terms, bool[] negates) {
+            if (terms == null) return true;
+            string blob = e.SearchBlob;
+            for (int i = 0; i < terms.Length; i++) {
+                bool hit = blob.IndexOf(terms[i], StringComparison.Ordinal) >= 0;
+                if (negates[i] == hit) return false;
             }
             return true;
+        }
+
+        internal static bool MatchesSearch(StorageEntry e, string query) {
+            ParseSearchTerms(query, out var terms, out var negates);
+            return MatchesParsedSearch(e, terms, negates);
         }
 
         internal static List<StorageEntry> FilterAndSort(List<StorageEntry> source, HashSet<string> catIds, string query, HashSet<StatusFilter> statuses, bool matchAllStatuses, HashSet<int> effectIds, bool matchAllEffects, SortKind sort, bool descending) {
             var list = new List<StorageEntry>(source.Count);
             bool hasCats = catIds != null && catIds.Count > 0;
-            foreach (var e in source) {
+            bool hasStatuses = statuses != null && statuses.Count > 0;
+            bool hasEffects = effectIds != null && effectIds.Count > 0;
+            ParseSearchTerms(query, out var searchTerms, out var searchNegates);
+            for (int i = 0; i < source.Count; i++) {
+                var e = source[i];
                 if (hasCats && !catIds.Contains(e.RootCatId)) continue;
-                if (!MatchesStatuses(e, statuses, matchAllStatuses)) continue;
-                if (!MatchesEffects(e, effectIds, matchAllEffects)) continue;
-                if (!MatchesSearch(e, query)) continue;
+                if (hasStatuses && !MatchesStatuses(e, statuses, matchAllStatuses)) continue;
+                if (hasEffects && !MatchesEffects(e, effectIds, matchAllEffects)) continue;
+                if (searchTerms != null && !MatchesParsedSearch(e, searchTerms, searchNegates)) continue;
                 list.Add(e);
             }
             list.Sort((a, b) => {
@@ -665,9 +705,8 @@ namespace HamSmartStorage {
                 explicitRule = true;
                 return data.cats != null && t.category != null && data.cats.Contains(t.category.uid);
             }
-            ContainerFlag flag = t.category != null ? t.category.GetRoot().id.ToEnum<ContainerFlag>() : ContainerFlag.other;
-            if (flag == ContainerFlag.none) flag = ContainerFlag.other;
-            if (!data.flag.HasFlag(flag)) {
+            ContainerFlag flag = ResolveRootFlag(t);
+            if ((data.flag & flag) != flag) {
                 explicitRule = data.flag != ContainerFlag.none || data.userFilter || data.onlyRottable || data.noRotten;
                 return true;
             }
@@ -683,9 +722,8 @@ namespace HamSmartStorage {
             if (data.advDistribution) {
                 return data.cats != null && t.category != null && data.cats.Contains(t.category.uid);
             }
-            ContainerFlag flag = t.category != null ? t.category.GetRoot().id.ToEnum<ContainerFlag>() : ContainerFlag.other;
-            if (flag == ContainerFlag.none) flag = ContainerFlag.other;
-            return !data.flag.HasFlag(flag);
+            ContainerFlag flag = ResolveRootFlag(t);
+            return (data.flag & flag) != flag;
         }
 
         internal static bool HasCustomDistribution(StorageBox box) {
@@ -826,8 +864,9 @@ namespace HamSmartStorage {
             return tierExplicit ?? tierSameCat ?? tierAccept ?? tierUnblocked;
         }
 
-        internal static bool Deposit(Thing thing, int amount, StorageBox explicitTarget, List<StorageBox> allBoxes, out string message, bool allowImportant = false, bool allowHotItem = false, bool requireDistribution = false) {
+        internal static bool Deposit(Thing thing, int amount, StorageBox explicitTarget, List<StorageBox> allBoxes, out string message, out StorageBox depositedBox, bool allowImportant = false, bool allowHotItem = false, bool requireDistribution = false) {
             message = "";
+            depositedBox = null;
             if (!StorageData.IsLiveZone() || !CanMoveFromBag(thing, allowHotItem)) {
                 message = StorageText.T("넣을 수 없다.");
                 return false;
@@ -861,6 +900,7 @@ namespace HamSmartStorage {
             dest.Backing.AddThing(moved, true);
             MarkDirty(dest.Backing);
             SE.PopInventory();
+            depositedBox = dest;
             message = StorageText.T("{0} x{1} -> {2}", label, put, dest.Name);
             return true;
         }
@@ -899,20 +939,33 @@ namespace HamSmartStorage {
         internal static void BulkDump(List<StorageBox> allBoxes, bool alsoMatchExisting, out int stacks, out int totalCount) {
             stacks = 0;
             totalCount = 0;
-            if (!StorageData.IsLiveZone()) return;
-            var targets = allBoxes.Where(b => b.Ready && b.AllowAutoDeposit).OrderByDescending(b => b.Priority).ThenBy(b => b.Distance).ToList();
+            if (!StorageData.IsLiveZone() || allBoxes == null || allBoxes.Count == 0) return;
+            List<StorageBox> targets;
+            if (IsOrderedForDeposit(allBoxes)) {
+                targets = new List<StorageBox>(allBoxes.Count);
+                for (int i = 0; i < allBoxes.Count; i++) {
+                    var b = allBoxes[i];
+                    if (b != null && b.Ready && b.AllowAutoDeposit) targets.Add(b);
+                }
+            } else {
+                targets = allBoxes.Where(b => b != null && b.Ready && b.AllowAutoDeposit)
+                    .OrderByDescending(b => b.Priority).ThenBy(b => b.Distance).ToList();
+            }
             if (targets.Count == 0) return;
 
-            var bag = ListBagItems().Where(EligibleForDump).ToList();
+            var bag = ListBagItems();
             var dirty = new HashSet<Thing>();
-            foreach (Thing t in bag) {
-                if (t.isDestroyed || t.Num <= 0) continue;
+            for (int bi = 0; bi < bag.Count; bi++) {
+                Thing t = bag[bi];
+                if (t.isDestroyed || t.Num <= 0 || !EligibleForDump(t)) continue;
                 StorageBox chosen = null;
-                foreach (var box in targets) {
+                for (int i = 0; i < targets.Count; i++) {
+                    var box = targets[i];
                     if (CanBoxHold(box, t) && MatchesAutodump(box, t)) { chosen = box; break; }
                 }
                 if (chosen == null && alsoMatchExisting) {
-                    foreach (var box in targets) {
+                    for (int i = 0; i < targets.Count; i++) {
+                        var box = targets[i];
                         if (CanBoxHold(box, t) && !BlockedByRules(box, t, out _) && box.Backing.things.CanStack(t) != t) {
                             chosen = box;
                             break;
