@@ -35,7 +35,7 @@ jobs:
       MOD_SELECTION: ${{ inputs.mods || 'changed' }}
 
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # Release tags and history decide which mods changed and which patch number comes next.
@@ -108,7 +108,7 @@ jobs:
       RELEASE_PLAN: ${{ needs.plan.outputs.plan }}
 
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
