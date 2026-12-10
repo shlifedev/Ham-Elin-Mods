@@ -4,6 +4,9 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 
 ## 0.1
 
+### Workshop
+- Updated the Workshop thumbnail with a pink double frame and a pixel-art thinking pink beaver mascot on the full-screen map view.
+
 ### Performance
 - Reduced redundant work during auto-explore scans (stops queueing deeper tiles once a target at the nearest distance is found, checks lockpicking skill once per scan, and exits ignore and pickup filters earlier; included since 0.1.12 with no behavior changes).
 - Clamped the repeat preview scan to the map bounds and skipped unnecessary plant-family and harvest checks on non-matching tiles (included since 0.1.12).
