@@ -196,6 +196,45 @@ $layerBody
 <h1>$(ConvertTo-Html $spec.title)</h1><h2>$(ConvertTo-Html $spec.subtitle)</h2>
 <div class="chips">$chips</div></body>
 "@
+        } elseif ($spec.corner) {
+            # Full-bleed capture with a pixel-art mascot anchored cleanly in a lower corner above the chips.
+            $c = $spec.corner
+            $cornerUrl = Get-FileUrl (Join-Path $source $c.image)
+            $bgColor = if ($f -and $f.bg) { $f.bg } else { '#1A0814' }
+            $topGrad = if ($f -and $f.topGrad) { $f.topGrad } else { '#180612F6 0,#180612C8 48%,#18061200 100%' }
+            $topHeight = if ($f -and $f.topHeight) { [int]$f.topHeight } else { 390 }
+            $botGrad = if ($f -and $f.botGrad) { $f.botGrad } else { '#18061200 0,#180612D8 52%,#180612FC 100%' }
+            $botHeight = if ($f -and $f.botHeight) { [int]$f.botHeight } else { 170 }
+            $h1Top = if ($f -and $f.titleTop) { [int]$f.titleTop } else { 26 }
+            $h2Top = if ($f -and $f.subtitleTop) { [int]$f.subtitleTop } else { 164 }
+            $h2Size = if ($f -and $f.subtitleSize) { [int]$f.subtitleSize } else { 70 }
+            $chipGap = if ($f -and $f.chipGap) { [int]$f.chipGap } else { 12 }
+            $chipFont = if ($f -and $f.chipFont) { [int]$f.chipFont } else { 27 }
+            $chipPad = if ($f -and $f.chipPad) { $f.chipPad } else { '13px 20px 15px' }
+            $cf = if ($c.filter) { $c.filter } else { "drop-shadow(0 0 22px $($f.color)AA) drop-shadow(0 8px 18px #000D)" }
+            $edgeCss = if ($c.leftShade) { ".left-shade{position:absolute;left:0;bottom:0;width:62px;height:250px;background:radial-gradient(ellipse at 0% 80%,$($c.leftShade) 0,$($c.leftShade) 48%,transparent 100%);pointer-events:none}" } else { '' }
+            $edgeHtml = if ($c.leftShade) { '<div class="left-shade"></div>' } else { '' }
+            $html = @"
+<!doctype html><meta charset="utf-8"><style>
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:$bgColor}
+*{box-sizing:border-box}
+.shot{position:absolute;inset:0;$shot}
+.top{position:absolute;left:0;right:0;top:0;height:${topHeight}px;background:linear-gradient($topGrad)}
+$edgeCss
+.corner{position:absolute;left:$($c.left)px;bottom:$($c.bottom)px;width:$($c.width)px;display:block;image-rendering:pixelated;filter:$cf}
+.bottom{position:absolute;left:0;right:0;bottom:0;height:${botHeight}px;background:linear-gradient($botGrad)}
+.frame{$frameCss}
+$innerFrameCss
+h1{position:absolute;left:0;right:0;top:${h1Top}px;margin:0;text-align:center;font:bold 136px/1 Georgia,serif;color:$titleColor;text-shadow:0 5px 0 $titleShadow,0 10px 28px #000;white-space:nowrap}
+h2{position:absolute;left:0;right:0;top:${h2Top}px;margin:0;text-align:center;font:bold ${h2Size}px/1 Georgia,serif;color:$subtitleColor;text-shadow:0 4px 0 $subtitleShadow,0 8px 22px #000}
+.chips{position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:center;gap:${chipGap}px}
+.chips span{font:bold ${chipFont}px/1 Georgia,serif;color:$chipText;padding:$chipPad;border:2px solid $chipBorder;border-radius:40px;background:$chipBg;white-space:nowrap$chipShadow}
+</style><body><div class="shot"></div><div class="top"></div>$edgeHtml
+<img class="corner" src="$cornerUrl">
+<div class="bottom"></div><div class="frame"></div>$innerFrameHtml
+<h1>$(ConvertTo-Html $spec.title)</h1><h2>$(ConvertTo-Html $spec.subtitle)</h2>
+<div class="chips">$chips</div></body>
+"@
         } else {
             # veil: a darker band behind the title, for captures with text or panels in that part.
             $band = if ($spec.veil) { '#0F0C08FA 0,#0F0C08F5 60%,#0F0C0800 100%' } else { '#0F0C08F2 0,#0F0C08D9 46%,#0F0C0800 100%' }
