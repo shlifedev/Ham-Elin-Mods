@@ -13,6 +13,7 @@ Player-facing changes to Ham Smart Training, newest first, in one section per `<
 - When another Ham mod you have brings a guide, the window first shows every guide as a card with the mod's picture and its pages, and the menu at the top left switches between them. A guide you have not seen yet is marked **New**.
 
 ### Smart Training
+- Updated the Workshop thumbnail with a yellow double frame, radial highlight, and a pixel-art chibi hoodie hamster peeking behind the training windows.
 - New ability **Smart Training**, always known, next to Quick Craft. It opens a window that lists every kind of trainer on the left and the skills of the selected trainer in the middle.
 - A trainer teaches you from any map once you have a contract. Talk to a trainer of that kind once, choose **I want to learn from you anywhere.** and pay 20 platinum coins or 10,000 orens.
 - Until then the window shows the trainer's skills faded and tells you which town to visit. On a map that has the trainer, **Go to the trainer** walks your character there.
