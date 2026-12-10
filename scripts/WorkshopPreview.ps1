@@ -66,7 +66,7 @@ try {
                     $winPath = Join-Path $profileDir "$name-window-$idx.png"
                     try { $winBmp.Save($winPath, [Drawing.Imaging.ImageFormat]::Png) }
                     finally { $winBmp.Dispose() }
-                    $windowCropUrls += [pscustomobject]@{ Url = (Get-FileUrl $winPath); Left = $wc.left; Width = $wc.widthPx }
+                    $windowCropUrls += [pscustomobject]@{ Url = (Get-FileUrl $winPath); Left = $wc.left; Width = $wc.widthPx; Top = $wc.topPx }
                     $idx++
                 }
             }
@@ -109,9 +109,14 @@ try {
             $shotFilter = if ($f -and $f.shotFilter) { $f.shotFilter } else { 'brightness(.55)' }
             $glowColor = if ($f) { $f.color } else { $ring }
             $auraCss = if ($f -and $f.aura) { $f.aura } else { "width:480px;height:280px;top:268px;background:radial-gradient(ellipse at 50% 68%,${glowColor}66 0,#6B21A822 48%,transparent 74%)" }
+            $raysTop = if ($f -and $f.raysTop) { [int]$f.raysTop } else { 420 }
             $raysHtml = if ($f -and $f.rays) { '<div class="rays"></div>' } else { '' }
             $raysCss = if ($f -and $f.rays) {
-                ".rays{position:absolute;left:50%;top:420px;width:1400px;height:1400px;transform:translate(-50%,-50%);background:repeating-conic-gradient(from -8deg,${glowColor}24 0deg 10deg,transparent 10deg 20deg);-webkit-mask-image:radial-gradient(circle at center,#000 0,#000 32%,transparent 68%);mask-image:radial-gradient(circle at center,#000 0,#000 32%,transparent 68%)}"
+                ".rays{position:absolute;left:50%;top:${raysTop}px;width:1400px;height:1400px;transform:translate(-50%,-50%);background:repeating-conic-gradient(from -8deg,${glowColor}24 0deg 10deg,transparent 10deg 20deg);-webkit-mask-image:radial-gradient(circle at center,#000 0,#000 32%,transparent 68%);mask-image:radial-gradient(circle at center,#000 0,#000 32%,transparent 68%)}"
+            } else { '' }
+            $sideMaskHtml = if ($f -and $f.sideMask) { '<div class="side-mask"></div>' } else { '' }
+            $sideMaskCss = if ($f -and $f.sideMask) {
+                ".side-mask{position:absolute;inset:0;background:linear-gradient(90deg,$($f.sideMask) 0,$($f.sideMask) 5.2%,transparent 9%,transparent 91%,$($f.sideMask) 94.8%,$($f.sideMask) 100%);pointer-events:none}"
             } else { '' }
             $rulesHtml = if ($b.ruleWidth) { '<div class="rule l"></div><div class="rule r"></div>' } else { '' }
             $rulesCss = if ($b.ruleWidth) {
@@ -120,8 +125,14 @@ try {
             $winRing = if ($b.winRing) { $b.winRing } else { '1px #000' }
             $h1Top = if ($f -and $f.titleTop) { [int]$f.titleTop } else { 36 }
             $h2Top = if ($f -and $f.subtitleTop) { [int]$f.subtitleTop } else { 178 }
+            $chipGap = if ($f -and $f.chipGap) { [int]$f.chipGap } else { 16 }
+            $chipFont = if ($f -and $f.chipFont) { [int]$f.chipFont } else { 30 }
+            $chipPad = if ($f -and $f.chipPad) { $f.chipPad } else { '13px 24px 15px' }
             if ($b.pixelated) {
-                $behindCss = ".behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX(-50%);width:$($b.size)px;image-rendering:pixelated;filter:drop-shadow(0 0 20px ${glowColor}88);-webkit-mask-image:linear-gradient(#000 0,#000 84%,transparent 100%);mask-image:linear-gradient(#000 0,#000 84%,transparent 100%)}"
+                $ox = if ($b.offsetX) { $b.offsetX } else { '-50%' }
+                $bf = if ($b.filter) { $b.filter } else { "drop-shadow(0 0 20px ${glowColor}88)" }
+                $bMask = if ($b.inFront) { '' } else { ';-webkit-mask-image:linear-gradient(#000 0,#000 84%,transparent 100%);mask-image:linear-gradient(#000 0,#000 84%,transparent 100%)' }
+                $behindCss = ".behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX($ox);width:$($b.size)px;display:block;image-rendering:pixelated;filter:${bf}${bMask}}"
                 $behindHtml = "<img class=`"behind`" src=`"$behindUrl`">"
             } else {
                 $behindCss = ".behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX(-51%);width:$($b.size)px;height:$($b.size)px;filter:brightness(1.10) contrast(1.06) drop-shadow(0 -2px 14px ${glowColor}66)}"
@@ -134,8 +145,11 @@ try {
                 $crackHtml = '<div class="crack-shade"></div>'
             }
             if ($windowCropUrls.Count -gt 0) {
-                $winCss = ".win{position:absolute;top:$($b.windowTop)px;display:block;box-shadow:0 16px 40px #000E,0 0 0 $winRing}"
-                $winHtml = ($windowCropUrls | ForEach-Object { "<img class=`"win`" src=`"$($_.Url)`" style=`"left:$($_.Left)px;width:$($_.Width)px`">" }) -join ''
+                $winCss = ".win{position:absolute;display:block;box-shadow:0 16px 40px #000E,0 0 0 $winRing}"
+                $winHtml = ($windowCropUrls | ForEach-Object {
+                    $tp = if ($null -ne $_.Top) { $_.Top } else { $b.windowTop }
+                    "<img class=`"win`" src=`"$($_.Url)`" style=`"left:$($_.Left)px;top:${tp}px;width:$($_.Width)px`">"
+                }) -join ''
                 $shadowCss = ''; $shadowHtml = ''
             } else {
                 $winLeft = [Math]::Round((1024 - [int]$b.windowWidth) / 2)
@@ -152,11 +166,13 @@ try {
                 $pawCss = ".paw{position:absolute;top:$($pw.top)px;width:$($pw.width)px;image-rendering:pixelated;filter:drop-shadow(0 4px 6px #0009)}.paw.l{left:$($pw.left)px}.paw.r{left:$($pw.rightLeft)px;transform:scaleX(-1)}"
                 $pawHtml = "<img class=`"paw l`" src=`"$pawUrl`"><img class=`"paw r`" src=`"$pawUrl`">"
             }
+            $layerBody = if ($b.inFront) { "$crackHtml$shadowHtml$winHtml$behindHtml$pawHtml" } else { "$behindHtml$crackHtml$shadowHtml$winHtml$pawHtml" }
             $html = @"
 <!doctype html><meta charset="utf-8"><style>
 html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:$bgColor}
 *{box-sizing:border-box}
 .shot{position:absolute;inset:0;$shot;filter:$shotFilter}
+$sideMaskCss
 .top{position:absolute;left:0;right:0;top:0;height:520px;background:linear-gradient($topGrad)}
 $raysCss
 .aura{position:absolute;left:50%;transform:translateX(-50%);$auraCss}
@@ -171,12 +187,11 @@ $pawCss
 $innerFrameCss
 h1{position:absolute;left:0;right:0;top:${h1Top}px;margin:0;text-align:center;font:bold 136px/1 Georgia,serif;color:$titleColor;text-shadow:0 5px 0 $titleShadow,0 10px 28px #000;white-space:nowrap}
 h2{position:absolute;left:0;right:0;top:${h2Top}px;margin:0;text-align:center;font:bold 72px/1 Georgia,serif;color:$subtitleColor;text-shadow:0 4px 0 $subtitleShadow,0 8px 22px #000}
-.chips{position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:center;gap:16px}
-.chips span{font:bold 30px/1 Georgia,serif;color:$chipText;padding:13px 24px 15px;border:2px solid $chipBorder;border-radius:40px;background:$chipBg;white-space:nowrap$chipShadow}
-</style><body><div class="shot"></div><div class="top"></div>$raysHtml<div class="aura"></div>
+.chips{position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:center;gap:${chipGap}px}
+.chips span{font:bold ${chipFont}px/1 Georgia,serif;color:$chipText;padding:$chipPad;border:2px solid $chipBorder;border-radius:40px;background:$chipBg;white-space:nowrap$chipShadow}
+</style><body><div class="shot"></div>$sideMaskHtml<div class="top"></div>$raysHtml<div class="aura"></div>
 $rulesHtml
-$behindHtml
-$crackHtml$shadowHtml$winHtml$pawHtml
+$layerBody
 <div class="bottom"></div><div class="frame"></div>$innerFrameHtml
 <h1>$(ConvertTo-Html $spec.title)</h1><h2>$(ConvertTo-Html $spec.subtitle)</h2>
 <div class="chips">$chips</div></body>
