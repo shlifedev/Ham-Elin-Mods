@@ -78,10 +78,12 @@ namespace HamSmartTraining {
         // What this character teaches on the current map. Inside a guild hall every trainer teaches
         // that guild's skills, whatever kind the character itself has, as in the game's own list.
         internal static TrainerKind KindOf(Chara c) {
-            if (c == null || c.trait == null) return null;
+            if (c == null || c.trait == null || string.IsNullOrEmpty(c.trait.IDTrainer)) return null;
+            return KindOf(c, Guild.GetCurrentGuild());
+        }
+
+        static TrainerKind KindOf(Chara c, Guild guild) {
             string id = c.trait.IDTrainer;
-            if (string.IsNullOrEmpty(id)) return null;
-            var guild = Guild.GetCurrentGuild();
             if (guild == null) return Find(id);
             foreach (var kind in All) if (kind.IsGuild && ReferenceEquals(kind.Faction, guild)) return kind;
             return null;
@@ -112,6 +114,31 @@ namespace HamSmartTraining {
 
         // The nearest trainer of this kind on the current map. A player-made map has none: the game
         // offers no training there.
+        // Nearest trainer of each kind on the current map in a single scan.
+        internal static Dictionary<TrainerKind, Chara> SnapshotOnMap() {
+            var found = new Dictionary<TrainerKind, Chara>();
+            if (EClass._map == null || EClass._zone == null || EClass._zone.IsUserZone || EClass.pc == null) return found;
+            var distances = new Dictionary<TrainerKind, int>();
+            bool checkedGuild = false;
+            Guild guild = null;
+            foreach (var chara in EClass._map.charas) {
+                if (chara == null || chara.isDead || chara.IsPC || chara.pos == null) continue;
+                if (chara.trait == null || string.IsNullOrEmpty(chara.trait.IDTrainer)) continue;
+                if (!checkedGuild) {
+                    guild = Guild.GetCurrentGuild();
+                    checkedGuild = true;
+                }
+                var kind = KindOf(chara, guild);
+                if (kind == null) continue;
+                int distance = EClass.pc.pos.Distance(chara.pos);
+                if (!distances.TryGetValue(kind, out int bestDistance) || distance < bestDistance) {
+                    distances[kind] = distance;
+                    found[kind] = chara;
+                }
+            }
+            return found;
+        }
+
         internal static Chara OnMap(TrainerKind kind) {
             if (EClass._map == null || EClass._zone == null || EClass._zone.IsUserZone || EClass.pc == null) return null;
             Chara best = null;
@@ -138,9 +165,14 @@ namespace HamSmartTraining {
         internal static bool RequireContract => Plugin.Instance.RequireContract.Value;
 
         internal static TrainState State(TrainerKind kind) {
+            return State(kind, null);
+        }
+
+        internal static TrainState State(TrainerKind kind, Dictionary<TrainerKind, Chara> onMap) {
             if (kind.IsGuild && !kind.Faction.IsMember) return TrainState.GuildOnly;
             if (!RequireContract || Unlocked(kind)) return TrainState.Open;
-            return OnMap(kind) != null ? TrainState.Here : TrainState.Far;
+            bool here = onMap != null ? onMap.ContainsKey(kind) : OnMap(kind) != null;
+            return here ? TrainState.Here : TrainState.Far;
         }
 
         // The price of one lesson in platinum coins, 0 when the skill cannot be trained further.

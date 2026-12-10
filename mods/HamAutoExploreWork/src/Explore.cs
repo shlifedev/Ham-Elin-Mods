@@ -32,7 +32,7 @@ namespace HamAutoExploreWork {
         internal int Picked, Opened, Floors;
         internal bool ChangingZone;                          // the job itself is taking the stairs
         Step step;
-        int target = -1, hpSeen, foeHp, fightHp, fightVital, fightAllies, restHp, restMana, restFails, scanFrame, idleFrame;
+        int target = -1, hpSeen, foeHp, fightHp, fightVital, fightAllies, restHp, restMana, restFails, scanFrame, idleFrame, scanLockSkill;
         Chara foe;
         Thing lockTarget, walkItem;
         Thing inHand;                                        // what the character held before a meal
@@ -491,6 +491,7 @@ namespace HamAutoExploreWork {
             // Where the character can put things away, a heavy find is carried there. Elsewhere it stays on the floor.
             light = Plugin.Instance.SkipOverload.Value && !(want.OwnLand && Plugin.Instance.DumpWhenOverweight.Value);
             ReadExcluded();
+            scanLockSkill = -1;
             bool any = false;
             int bestDepth = 0;
             walked[pc.pos.x + pc.pos.z * size] = stamp;
@@ -512,7 +513,7 @@ namespace HamAutoExploreWork {
                             }
                         }
                     }
-                    if ((dx != 0 || dz != 0) && walked[index] != stamp && !cell.blocked) {
+                    if (!any && (dx != 0 || dz != 0) && walked[index] != stamp && !cell.blocked) {
                         walked[index] = stamp;
                         queue.Enqueue(tx); queue.Enqueue(tz); queue.Enqueue(depth + 1);
                     }
@@ -570,7 +571,7 @@ namespace HamAutoExploreWork {
             var snare = t.trait as TraitTrap;
             if (want.Traps && snare != null && t.IsInstalled) return snare.CanDisarmTrap ? Step.Trap : Step.None;
             if ((want.Containers || want.HardLocks) && t.trait is TraitContainer && Openable(t)) {
-                if (t.c_lockLv > 0 && LockSkill(EClass.pc) <= t.c_lockLv) {
+                if (t.c_lockLv > 0 && CachedLockSkill() <= t.c_lockLv) {
                     if (want.HardLocks && !Noted(t.uid)) { why = "열 수 없는 자물쇠를 발견했다"; return Step.Notice; }
                 } else if (want.Containers && WorthOpening(t)) return Step.Chest;
             }
@@ -601,8 +602,9 @@ namespace HamAutoExploreWork {
         // A plant to gather. On the player's land only wild ones count: nothing sown, nothing on a field.
         TaskPoint WildPlant(Map map, Cell cell, int x, int z, ref Interest want) {
             if (want.OwnLand && want.Protect && Tended(map, cell)) return null;
+            if (excluded.Count > 0 && cell.sourceObj != null && excluded.Contains(cell.sourceObj.alias)) return null;
             var harvest = TaskHarvest.TryGetAct(EClass.pc, new Point(x, z));
-            if (harvest == null || harvest.mode != BaseTaskHarvest.HarvestType.Obj || excluded.Contains(cell.sourceObj.alias)) return null;
+            if (harvest == null || harvest.mode != BaseTaskHarvest.HarvestType.Obj) return null;
             harvest.SetTarget(EClass.pc);
             return Doable(harvest) ? harvest : null;
         }
@@ -628,7 +630,7 @@ namespace HamAutoExploreWork {
         // A container this job may open: lying or standing on the floor, nobody's property, not the
         // shell of a creature, and either locked within the character's skill or holding something wanted.
         bool WorthOpening(Thing box) {
-            if (box.c_lockLv > 0) return LockSkill(EClass.pc) > box.c_lockLv;
+            if (box.c_lockLv > 0) return CachedLockSkill() > box.c_lockLv;
             foreach (var item in box.things) if (Wanted(item)) return true;
             return false;
         }
@@ -640,6 +642,10 @@ namespace HamAutoExploreWork {
             if (box.placeState != PlaceState.roaming && !box.IsInstalled) return false;
             if (box.isNPCProperty || box.isLostProperty || box.ignoreAutoPick || !box.c_idRefCard.IsEmpty()) return false;
             return !(box.trait is TraitChestMerchant) && box.trait.CanOpenContainer;
+        }
+
+        int CachedLockSkill() {
+            return scanLockSkill >= 0 ? scanLockSkill : (scanLockSkill = LockSkill(EClass.pc));
         }
 
         // The game's own rule for an attempt on a lock: the lockpicking skill, better with a lockpick.
@@ -658,6 +664,7 @@ namespace HamAutoExploreWork {
         }
 
         bool Excluded(Thing t) {
+            if (excluded.Count == 0) return false;
             var category = t.category;
             return excluded.Contains(t.id) || excluded.Contains(category.id) || excluded.Contains(category.GetRoot().id);
         }
@@ -667,8 +674,6 @@ namespace HamAutoExploreWork {
         static bool PickupFilterAllows(Thing t) {
             if (!EClass.core.config.game.advancedMenu) return true;
             var rule = EClass.player.dataPick;
-            var group = t.category.GetRoot().id.ToEnum<ContainerFlag>();
-            if (group == ContainerFlag.none) group = ContainerFlag.other;
             if (rule.noRotten && t.IsDecayed) return false;
             if (rule.onlyRottable && t.trait.Decay == 0) return false;
             if (rule.userFilter) {
@@ -677,7 +682,11 @@ namespace HamAutoExploreWork {
                     case Window.SaveData.FilterResult.Block: return false;
                 }
             }
-            if (!rule.advDistribution) return !rule.flag.HasFlag(group);
+            if (!rule.advDistribution) {
+                var group = t.category.GetRoot().id.ToEnum<ContainerFlag>();
+                if (group == ContainerFlag.none) group = ContainerFlag.other;
+                return (rule.flag & group) != group;
+            }
             foreach (int uid in rule.cats) if (uid == t.category.uid) return true;
             return false;
         }
