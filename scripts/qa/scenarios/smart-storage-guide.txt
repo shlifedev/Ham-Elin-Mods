@@ -1,0 +1,60 @@
+# The guide of Ham Smart Storage in Korean: top, middle and bottom of each page, confirming every
+# per-feature clip plays and zero pictures or inline icons are missing.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-storage-guide.txt -ExtraMod HamSmartStorage -OnlyRepoMods -Keep -Speed 2
+load
+language|KR
+wait|60
+call|HamSmartStorage.Automation|Run|guide|hooks
+call|HamSmartStorage.Automation|Run|guide|lang|game
+call|HamSmartStorage.Automation|Run|guide|open|start
+wait|40
+call|HamSmartStorage.Automation|Run|guide|book|HamSmartStorage|start
+wait|40
+call|HamSmartStorage.Automation|Run|guide|expect|page=start lang=KR file=start-KR.md
+call|HamSmartStorage.Automation|Run|guide|expect|missing-pictures=0
+wait|220
+call|HamSmartStorage.Automation|Run|guide|clips
+shot|guide-start-KR-1
+call|HamSmartStorage.Automation|Run|guide|scroll|1
+wait|20
+shot|guide-start-KR-2
+call|HamSmartStorage.Automation|Run|guide|scroll|2
+wait|20
+shot|guide-start-KR-3
+call|HamSmartStorage.Automation|Run|guide|book|HamSmartStorage|moving
+wait|40
+call|HamSmartStorage.Automation|Run|guide|expect|page=moving lang=KR file=moving-KR.md
+call|HamSmartStorage.Automation|Run|guide|expect|missing-pictures=0
+wait|220
+call|HamSmartStorage.Automation|Run|guide|clips
+shot|guide-moving-KR-1
+call|HamSmartStorage.Automation|Run|guide|scroll|1
+wait|20
+shot|guide-moving-KR-2
+call|HamSmartStorage.Automation|Run|guide|scroll|2
+wait|20
+shot|guide-moving-KR-3
+call|HamSmartStorage.Automation|Run|guide|book|HamSmartStorage|search
+wait|40
+call|HamSmartStorage.Automation|Run|guide|expect|page=search lang=KR file=search-KR.md
+call|HamSmartStorage.Automation|Run|guide|expect|missing-pictures=0
+wait|220
+call|HamSmartStorage.Automation|Run|guide|clips
+shot|guide-search-KR-1
+call|HamSmartStorage.Automation|Run|guide|scroll|1
+wait|20
+shot|guide-search-KR-2
+call|HamSmartStorage.Automation|Run|guide|scroll|2
+wait|20
+shot|guide-search-KR-3
+call|HamSmartStorage.Automation|Run|guide|book|HamSmartStorage|snapshots
+wait|40
+call|HamSmartStorage.Automation|Run|guide|expect|page=snapshots lang=KR file=snapshots-KR.md
+call|HamSmartStorage.Automation|Run|guide|expect|missing-pictures=0
+wait|220
+call|HamSmartStorage.Automation|Run|guide|clips
+shot|guide-snapshots-KR-1
+call|HamSmartStorage.Automation|Run|guide|scroll|1
+wait|20
+shot|guide-snapshots-KR-2
+call|HamSmartStorage.Automation|Run|guide|close

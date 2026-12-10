@@ -1,4 +1,4 @@
-param([string]$GameRoot, [string[]]$PublishedRoot = @(), [string[]]$Mod = @(), [string]$Report)
+﻿param([string]$GameRoot, [string[]]$PublishedRoot = @(), [string[]]$Mod = @(), [string]$Report)
 # Checks every mod against the installed game, as steps 1, 3 and 4 of scripts/docs/game-update.md do by hand:
 #  1. The DLL players have now: ApiCheck.ps1 on the Workshop copy of each mod.
 #  2. The current source: Build.ps1, then ApiCheck.ps1 on the new build.
@@ -108,7 +108,13 @@ $summary = @(
     ''
 ) + $details
 $text = $summary -join "`n"
-if ($Report) { Set-Content -LiteralPath $Report -Value $text -Encoding utf8NoBOM }
+if ($Report) {
+    $reportText = $text
+    if ($reportText.Length -gt 60000) {
+        $reportText = $reportText.Substring(0, 59500) + "`n`n...`n*(Report truncated to fit GitHub's issue length limit.)*"
+    }
+    Set-Content -LiteralPath $Report -Value $reportText -Encoding utf8NoBOM
+}
 Write-Output ''
 Write-Output $text
 if ($failed) { exit 1 }

@@ -1,0 +1,12 @@
+{
+  "name": "Ham Smart Storage",
+  "version": "0.1",
+  "assembly": "HamSmartStorage",
+  "namespace": "HamSmartStorage",
+  "resourcePrefix": "HamSmartStorage",
+  "packageFolder": "HamSmartStorage",
+  "packageFiles": ["package.xml", "USAGE.md", "preview.jpg"],
+  "packageFolders": ["Guide"],
+  "workshopItemId": "",
+  "shared": ["HamMenu", "HamCore", "HamOptions", "HamAbility", "HamMarkdown"]
+}

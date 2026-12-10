@@ -2,12 +2,12 @@
 
 ## Fishing
 
-Fish as usual and the mod helps you along. It eats when you are hungry, puts the catch away at home when it gets heavy, and fights back when attacked, then fishes on. It stops before your stamina runs out.
+Assists automatically while fishing as usual. Eats when hungry, stores heavy loads at your base, fights back when attacked and resumes fishing. Stops before stamina runs out.
 
-![Fishing](clips/fishing.webm)
+![Fishing|540](clips/fishing.webm)
 
 ## Shearing and brushing
 
-Hold <kbd>Left Shift</kbd> as you shear or brush one animal, and it goes round the animals nearby. Brushing is done on your own animals only.
+Hold <kbd>Left Shift</kbd> while shearing or brushing one animal to handle nearby animals in turn. Brushing applies only to your own animals.
 
-![Shearing](clips/animals.webm)
+![Shearing|540](clips/animals.webm)

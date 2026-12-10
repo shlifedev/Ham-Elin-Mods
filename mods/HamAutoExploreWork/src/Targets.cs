@@ -189,14 +189,22 @@ namespace HamAutoExploreWork {
             } else if (!cell.isSeen && !Plugin.Instance.UnseenTargets.Value) {
                 return null;
             } else if (key.ThingId == null) {
-                if (!cell.HasObj || !SameObj(key, cell.obj, key.Family != null ? Family(cell) : null)) return null;
+                if (!cell.HasObj) return null;
+                System.Type family = key.Family != null && Plugin.Instance.SimilarTargets.Value ? Family(cell) : null;
+                if (!SameObj(key, cell.obj, family)) return null;
                 if (!SameState(key, cell)) return null;
                 if (protect && (map.TryGetPlant(cell) != null) != key.Owned) return null;
                 var harvest = TaskHarvest.TryGetAct(pc, new Point(x, z));
                 if (harvest == null || harvest.mode != BaseTaskHarvest.HarvestType.Obj) return null;
                 task = harvest;
             } else {
-                if (cell.Things == null || cell.Things.Count == 0) return null;
+                var things = cell.Things;
+                if (things == null || things.Count == 0) return null;
+                bool hasMatch = false;
+                for (int i = 0; i < things.Count; i++) {
+                    if (things[i] != null && things[i].id == key.ThingId) { hasMatch = true; break; }
+                }
+                if (!hasMatch) return null;
                 var harvest = TaskHarvest.TryGetAct(pc, new Point(x, z));
                 if (harvest == null || harvest.mode != BaseTaskHarvest.HarvestType.Thing || harvest.target == null || harvest.target.id != key.ThingId) return null;
                 task = harvest;

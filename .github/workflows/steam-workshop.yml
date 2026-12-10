@@ -13,23 +13,25 @@ on:
         default: changed
 
 permissions:
-  contents: write # create the release tags
+  contents: write # create the release tags and GitHub Releases
 
 concurrency:
   group: steam-workshop-main
   cancel-in-progress: false
 
 jobs:
-  publish:
+  plan:
+    name: Plan release
     if: github.ref == 'refs/heads/main'
-    runs-on: windows-latest
-    environment: steam-workshop
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         shell: pwsh
+    outputs:
+      publish_count: ${{ steps.plan.outputs.publish_count }}
+      plan: ${{ steps.plan.outputs.plan }}
     env:
-      STEAM_USERNAME: ${{ vars.STEAM_USERNAME }}
       MOD_SELECTION: ${{ inputs.mods || 'changed' }}
 
     steps:
@@ -38,80 +40,208 @@ jobs:
           persist-credentials: false
           # Release tags and history decide which mods changed and which patch number comes next.
           fetch-depth: 0
+          filter: blob:none
 
       - name: Plan the release
         id: plan
-        run: |
-          if ($env:MOD_SELECTION -notmatch '^[A-Za-z0-9, ]+$') { throw 'The mods input accepts changed, all, or mod names separated by commas.' }
-          . ./scripts/Common.ps1
-          $plan = @(Get-ReleasePlan $env:MOD_SELECTION.Trim())
-          # -InputObject keeps the array as one JSON array. Adding -AsArray would nest it in a second one.
-          ConvertTo-Json -InputObject $plan -Depth 3 | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'release-plan.json') -Encoding utf8NoBOM
-          "count=$($plan.Count)" >> $env:GITHUB_OUTPUT
-          $summary = if ($plan.Count) {
-              @('| Mod | Version | Reason |', '|---|---|---|') + @($plan | ForEach-Object { "| $($_.Name) | $($_.Version) | $($_.Reason) |" })
-          } else { @('No mod changed since its last release. Nothing to publish.') }
-          $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
-          $summary | Write-Output
-
-      - name: Prepare SteamCMD and install Elin
-        if: steps.plan.outputs.count != '0'
-        env:
-          STEAM_CONFIG_VDF_BASE64: ${{ secrets.STEAM_CONFIG_VDF_BASE64 }}
-        run: |
-          if ($env:STEAM_USERNAME -notmatch '^[A-Za-z0-9][A-Za-z0-9_.@-]*$' -or
-              [string]::IsNullOrWhiteSpace($env:STEAM_CONFIG_VDF_BASE64)) {
-              throw 'Configure STEAM_USERNAME and STEAM_CONFIG_VDF_BASE64 in the steam-workshop environment. See scripts/docs/release.md.'
-          }
-          $steam = Join-Path $env:RUNNER_TEMP 'steamcmd'
-          $archive = Join-Path $env:RUNNER_TEMP 'steamcmd.zip'
-          Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $archive
-          Expand-Archive -LiteralPath $archive -DestinationPath $steam
-          Set-Location -LiteralPath $steam
-          & .\steamcmd.exe +quit
-          # The Windows bootstrapper can return 7 after replacing itself.
-          if ($LASTEXITCODE -eq 7) { & .\steamcmd.exe +quit }
-          if ($LASTEXITCODE) { throw "SteamCMD initialization failed ($LASTEXITCODE)." }
-          New-Item -ItemType Directory -Force config | Out-Null
-          [IO.File]::WriteAllBytes((Join-Path $steam 'config/config.vdf'), [Convert]::FromBase64String($env:STEAM_CONFIG_VDF_BASE64))
-          Remove-Item Env:STEAM_CONFIG_VDF_BASE64
-          $game = Join-Path $env:RUNNER_TEMP 'Elin'
-          & .\steamcmd.exe +@ShutdownOnFailedCommand 1 +@NoPromptForPassword 1 +force_install_dir $game +login $env:STEAM_USERNAME +app_update 2135150 validate +quit | Out-Null
-          if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$game/Elin_Data/Managed/Elin.dll") -or !(Test-Path -LiteralPath "$game/BepInEx/core/Mono.Cecil.dll")) {
-              throw 'Elin installation failed. Check the SteamCMD session and the account license for Elin.'
-          }
-
-      - name: Build, check and publish each mod
-        if: steps.plan.outputs.count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A newer push is queued behind this run and will publish the same changes from its own commit.
+          if ($env:MOD_SELECTION -notmatch '^[A-Za-z0-9, ]+$') { throw 'The mods input accepts changed, all, or mod names separated by commas.' }
+
+          # Skip early before booting Windows or downloading Elin when a newer push is already on main.
           $head = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
           if ($LASTEXITCODE) { throw 'Could not read the main branch.' }
           if ($head -ne $env:GITHUB_SHA) {
               Write-Output "::warning::main moved to $head. Skipping $env:GITHUB_SHA; the newer run publishes it."
+              "Skipped ``$($env:GITHUB_SHA.Substring(0, 7))`` because ``main`` already moved to ``$($head.Substring(0, 7))``." >> $env:GITHUB_STEP_SUMMARY
+              'publish_count=0' >> $env:GITHUB_OUTPUT
+              'plan=[]' >> $env:GITHUB_OUTPUT
               exit 0
           }
+
+          . ./scripts/Common.ps1
+          $all = @(Get-ReleasePlan $env:MOD_SELECTION.Trim())
+          $publishable = @($all | Where-Object { $_.WorkshopItemId })
+          $unpublished = @($all | Where-Object { !$_.WorkshopItemId })
+
+          # -InputObject keeps a single item as a one-element JSON array.
+          "publish_count=$($publishable.Count)" >> $env:GITHUB_OUTPUT
+          "plan=$(ConvertTo-Json -InputObject $publishable -Depth 3 -Compress)" >> $env:GITHUB_OUTPUT
+
+          $summary = [Collections.Generic.List[string]]::new()
+          if ($publishable.Count) {
+              $summary.Add('| Mod | Version | Reason |')
+              $summary.Add('|---|---|---|')
+              foreach ($item in $publishable) { $summary.Add("| $($item.Name) | $($item.Version) | $($item.Reason) |") }
+          } else {
+              $summary.Add('No published mod changed since its last release. Nothing to publish.')
+          }
+          if ($unpublished.Count) {
+              $summary.Add('')
+              $summary.Add("Skipped unpublished mods without ``workshopItemId``: $(($unpublished | ForEach-Object Name) -join ', ').")
+              if ($env:MOD_SELECTION.Trim() -notin 'changed', 'all') {
+                  foreach ($item in $unpublished) {
+                      Write-Output "::warning::$($item.Mod) has no workshopItemId in mods/$($item.Mod)/mod.json. Create its Workshop item first. Skipped."
+                  }
+              }
+          }
+          $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
+          $summary | Write-Output
+
+  publish:
+    name: Build and publish
+    needs: plan
+    if: needs.plan.outputs.publish_count != '0'
+    runs-on: windows-latest
+    environment: steam-workshop
+    timeout-minutes: 60
+    # Shared across workflows that log in with the same Steam account (also used by elin-update.yml).
+    concurrency:
+      group: steam-account-login
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      STEAM_USERNAME: ${{ vars.STEAM_USERNAME }}
+      RELEASE_PLAN: ${{ needs.plan.outputs.plan }}
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check main is still at this commit
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
+          if ($LASTEXITCODE) { throw 'Could not read the main branch.' }
+          if ($head -ne $env:GITHUB_SHA) {
+              Write-Output "::warning::main moved to $head while queued. Skipping $env:GITHUB_SHA; the newer run publishes it."
+              'stale=true' >> $env:GITHUB_OUTPUT
+          } else {
+              'stale=false' >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Setup SteamCMD
+        id: steamcmd
+        if: steps.head.outputs.stale != 'true'
+        uses: ./.github/actions/setup-steamcmd
+        with:
+          config-vdf-base64: ${{ secrets.STEAM_CONFIG_VDF_BASE64 }}
+
+      - name: Install Elin
+        if: steps.head.outputs.stale != 'true'
+        env:
+          STEAMCMD_DIR: ${{ steps.steamcmd.outputs.steamcmd-dir }}
+        run: |
+          if ($env:STEAM_USERNAME -notmatch '^[A-Za-z0-9][A-Za-z0-9_.@-]*$' -or
+              !(Test-Path -LiteralPath (Join-Path $env:STEAMCMD_DIR 'config/config.vdf'))) {
+              throw 'Configure STEAM_USERNAME and STEAM_CONFIG_VDF_BASE64 in the steam-workshop environment. See scripts/docs/release.md.'
+          }
           $game = Join-Path $env:RUNNER_TEMP 'Elin'
-          $steamCmd = Join-Path $env:RUNNER_TEMP 'steamcmd/steamcmd.exe'
-          $plan = @(Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'release-plan.json') -Raw | ConvertFrom-Json)
+          Push-Location -LiteralPath $env:STEAMCMD_DIR
+          try {
+              $output = @(& .\steamcmd.exe +@ShutdownOnFailedCommand 1 +@NoPromptForPassword 1 +force_install_dir $game +login $env:STEAM_USERNAME +app_update 2135150 validate +quit 2>&1 | ForEach-Object { "$_" })
+              $code = $LASTEXITCODE
+          } finally { Pop-Location }
+          $output | Where-Object { $_ -match 'ERROR|Success|App ''2135150''' } | Write-Output
+          if ($code -or !(Test-Path -LiteralPath "$game/Elin_Data/Managed/Elin.dll") -or !(Test-Path -LiteralPath "$game/BepInEx/core/Mono.Cecil.dll")) {
+              Write-Output 'Last SteamCMD lines:'
+              $output | Select-Object -Last 30 | ForEach-Object { $_.Replace($env:STEAM_USERNAME, '***') } | Write-Output
+              throw "Elin installation failed (SteamCMD exit $code). Check the SteamCMD session and the account license for Elin."
+          }
+
+      - name: Build, check and pack all planned mods
+        if: steps.head.outputs.stale != 'true'
+        run: |
+          # Verify and package every planned mod before uploading any, so a shared-code breakage
+          # never leaves a half-published release on Steam Workshop.
+          $game = Join-Path $env:RUNNER_TEMP 'Elin'
+          $plan = @($env:RELEASE_PLAN | ConvertFrom-Json)
+          $failed = @()
+          foreach ($release in $plan) {
+              Write-Output "::group::Pack $($release.Name) $($release.Version)"
+              try {
+                  ./scripts/Pack.ps1 -Mod $release.Mod -Version $release.Version -GameRoot $game
+              } catch {
+                  Write-Output "::error::Pack failed for $($release.Name) $($release.Version): $($_.Exception.Message)"
+                  "- $($release.Name) $($release.Version): pack failed. $($_.Exception.Message)" >> $env:GITHUB_STEP_SUMMARY
+                  $failed += $release.Mod
+              } finally {
+                  Write-Output '::endgroup::'
+              }
+          }
+          if ($failed) { throw "Packaging failed before publish for: $($failed -join ', ')" }
+
+      - name: Upload manual-install archives
+        if: steps.head.outputs.stale != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-packages-${{ github.run_id }}
+          path: scripts/out/*.zip
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Publish to Steam Workshop, tag and create GitHub Releases
+        if: steps.head.outputs.stale != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STEAMCMD_PATH: ${{ steps.steamcmd.outputs.steamcmd-path }}
+        run: |
+          $head = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
+          if ($LASTEXITCODE) { throw 'Could not read the main branch.' }
+          if ($head -ne $env:GITHUB_SHA) {
+              Write-Output "::warning::main moved to $head. Skipping upload of $env:GITHUB_SHA; the newer run publishes it."
+              exit 0
+          }
+          . ./scripts/Common.ps1
+          $steamCmd = $env:STEAMCMD_PATH
+          $plan = @($env:RELEASE_PLAN | ConvertFrom-Json)
           $failed = @()
           foreach ($release in $plan) {
               $tag = "$($release.Mod)/v$($release.Version)"
-              Write-Output "::group::$($release.Name) $($release.Version)"
+              Write-Output "::group::Publish $($release.Name) $($release.Version)"
               try {
-                  if (!$release.WorkshopItemId) {
-                      Write-Output "::warning::$($release.Mod) has no workshopItemId in mods/$($release.Mod)/mod.json. Create its Workshop item first. Skipped."
-                      "- $($release.Name): skipped, no Workshop item ID" >> $env:GITHUB_STEP_SUMMARY
-                      continue
-                  }
-                  ./scripts/Pack.ps1 -Mod $release.Mod -Version $release.Version -GameRoot $game
                   ./scripts/PublishWorkshop.ps1 -SteamCmd $steamCmd -Account $env:STEAM_USERNAME -Mod $release.Mod -Version $release.Version -ItemId $release.WorkshopItemId -Revision $env:GITHUB_SHA
-                  # The tag marks what was published. The next run diffs against it and continues the patch numbers.
-                  gh api "repos/$env:GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$env:GITHUB_SHA" | Out-Null
-                  if ($LASTEXITCODE) { throw "Published, but could not create the tag $tag. Create it on $env:GITHUB_SHA before the next release." }
-                  "- [$($release.Name) $($release.Version)](https://steamcommunity.com/sharedfiles/filedetails/?id=$($release.WorkshopItemId)) published from $env:GITHUB_SHA, tagged $tag" >> $env:GITHUB_STEP_SUMMARY
+
+                  # The tag marks what was published. Retry transient API failures so a published
+                  # build is not left untagged.
+                  $tagged = $false
+                  for ($try = 1; $try -le 3; $try++) {
+                      gh api "repos/$env:GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$env:GITHUB_SHA" | Out-Null
+                      if ($LASTEXITCODE -eq 0) { $tagged = $true; break }
+                      if ($try -lt 3) { Start-Sleep -Seconds (5 * $try) }
+                  }
+                  if (!$tagged) { throw "Published, but could not create the tag $tag. Create it on $env:GITHUB_SHA before the next release." }
+
+                  # Attach the manual-install ZIP to a GitHub Release for that tag (best-effort).
+                  $config = Get-ModConfig $release.Mod
+                  $zip = Get-ChildItem -LiteralPath 'scripts/out' -Filter "$($config.PackageFolder)-$($release.Version)-for-*.zip" -File | Select-Object -First 1
+                  $noteFile = Join-Path "scripts/out/$($release.Mod)" 'changenote.txt'
+                  $mdNote = Join-Path $env:RUNNER_TEMP "release-$($release.Mod).md"
+                  if (Test-Path -LiteralPath $noteFile) {
+                      $bb = Get-Content -LiteralPath $noteFile -Raw -Encoding utf8
+                      $md = $bb -replace '\[b\](.*?)\[/b\]', '**$1**' -replace '(?m)^\[/?list\]\r?\n?', '' -replace '(?m)^\[\*\]', '- '
+                      "$($md.Trim())`n`n[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=$($release.WorkshopItemId)) · Build ``$($env:GITHUB_SHA.Substring(0, 7))``" |
+                          Set-Content -LiteralPath $mdNote -Encoding utf8NoBOM
+                  } else {
+                      "Published to [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=$($release.WorkshopItemId)) from ``$($env:GITHUB_SHA.Substring(0, 7))``." |
+                          Set-Content -LiteralPath $mdNote -Encoding utf8NoBOM
+                  }
+                  $releaseArgs = @('release', 'create', $tag, '--repo', $env:GITHUB_REPOSITORY, '--title', "$($release.Name) $($release.Version)", '--notes-file', $mdNote)
+                  if ($zip) { $releaseArgs += $zip.FullName }
+                  gh @releaseArgs | Out-Null
+                  if ($LASTEXITCODE) {
+                      Write-Output "::warning::Published and tagged $tag, but could not create the GitHub Release."
+                  }
+
+                  "- [$($release.Name) $($release.Version)](https://steamcommunity.com/sharedfiles/filedetails/?id=$($release.WorkshopItemId)) published from ``$($env:GITHUB_SHA.Substring(0, 7))``, tagged ``$tag``" >> $env:GITHUB_STEP_SUMMARY
               } catch {
                   Write-Output "::error::$($release.Name) $($release.Version): $($_.Exception.Message)"
                   "- $($release.Name) $($release.Version): failed. $($_.Exception.Message)" >> $env:GITHUB_STEP_SUMMARY
@@ -124,6 +254,7 @@ jobs:
 
       - name: Remove the cached Steam login
         if: always()
+        env:
+          STEAMCMD_DIR: ${{ steps.steamcmd.outputs.steamcmd-dir }}
         run: |
-          $config = Join-Path $env:RUNNER_TEMP 'steamcmd/config/config.vdf'
-          if (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config -Force }
+          if ($env:STEAMCMD_DIR -and (Test-Path -LiteralPath $env:STEAMCMD_DIR)) { Remove-Item -LiteralPath $env:STEAMCMD_DIR -Recurse -Force }

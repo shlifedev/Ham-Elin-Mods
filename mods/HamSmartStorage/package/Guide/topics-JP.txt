@@ -1,0 +1,5 @@
+$機能
+start,スマート倉庫
+moving,アイテムの出し入れ
+search,検索とフィルター
+snapshots,他の拠点とテント

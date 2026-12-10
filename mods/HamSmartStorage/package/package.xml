@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Meta>
+  <title>Ham Smart Storage</title>
+  <id>HamSmartStorage</id>
+  <author>HolyHamster</author>
+  <version>0.23.362</version>
+  <loadPriority>100</loadPriority>
+  <tags>Utility,QoL</tags>
+  <description>Browse, search, filter, withdraw and deposit items across every reachable container in your base from one window, without changing container capacity, cooling, stacking or carry weight.
+
+[h2]Features[/h2]
+[list]
+[*]Compact walnut-ironstone icon grid (36/40/44 px slots, 1:1 native sprites by default) divided into per-container sections in the All view for clear browsing and direct drag-and-drop into any box, resizable from any corner or edge with automatic column reflow
+[*]Header displays the selected container's icon and name with inline renaming, a capacity gauge bar pill, and a quick gear shortcut straight to this mod's page in the shared Ham settings window
+[*]Hover gear buttons on sidebar containers and section headers open Elin's native container configuration menu (distribution priority, simple and advanced filters, rot options, autodump and container tools)
+[*]Vanilla-matching interactions: native drag-and-drop to and from your hot bar, floating bags, equipment window, container sections or sidebar rows, Shift-hover target highlighting, Shift+click/drag quick sweep (honoring container distribution rules when a container or category is selected on the left), Ctrl+click split slider and Alt+click drop
+[*]Search by name, material, container name, enchant, food trait or gene; custom horizontally grouped multi-select dropdown filters for status and effect (with Any/All matching and live effect search), sidebar category selection (Ctrl+click for multiple) and one-click reset
+[*]Optional visual grouping of items that share the same kind, material and spell/effect, with an inline strip to drag or transfer a specific charge or state
+[*]One-click bulk dump honoring vanilla autodump rules
+[*]Read-only snapshots of your other bases and visited tents so you can check where an item is stored from any map
+[*]Open any original container window directly or walk your character straight to it
+[*]Optional purist mode that walks to and opens the container instead of transferring directly
+[/list]
+
+[hr][/hr]
+[b]How to open[/b]: use Smart Storage next to Quick Craft in the ability list (drag it to your hot bar or bind an optional hotkey in settings)
+[b]Settings[/b]: Esc menu → Ham → the first entry → Smart Storage
+[b]Removing[/b]: remove it at any time. Your saves and items stay intact
+[b]Languages[/b]: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language)
+[b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
+</Meta>

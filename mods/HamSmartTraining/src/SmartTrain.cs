@@ -17,11 +17,33 @@ namespace HamSmartTraining {
         static TrainSidebar sidebar;
         static RectTransform header;
         static UIButton goButton;
+        static Dictionary<TrainerKind, Chara> onMapSnapshot;
+        static Zone snapshotZone;
+        static int rowCacheFrame = -1;
+        static int cachedPlat;
+        static bool cachedOpen;
 
         internal static TrainerKind Kind => Trainers.Find(selected) ?? Trainers.All[0];
 
+        static void RefreshSnapshot() {
+            onMapSnapshot = Trainers.SnapshotOnMap();
+            snapshotZone = EClass._zone;
+            rowCacheFrame = -1;
+        }
+
+        internal static Chara OnMapOf(TrainerKind kind) {
+            if (onMapSnapshot == null || !ReferenceEquals(snapshotZone, EClass._zone)) return Trainers.OnMap(kind);
+            return onMapSnapshot.TryGetValue(kind, out var chara) ? chara : null;
+        }
+
+        internal static TrainState StateOf(TrainerKind kind) {
+            if (onMapSnapshot == null || !ReferenceEquals(snapshotZone, EClass._zone)) return Trainers.State(kind);
+            return Trainers.State(kind, onMapSnapshot);
+        }
+
         internal static void Open() {
             if (Layer || EClass.pc == null || EClass._zone == null) return;
+            RefreshSnapshot();
             if (Trainers.Find(selected) == null) selected = FirstChoice().Id;
             sidebar = null; header = null; goButton = null;
             var layer = Layer = EClass.ui.AddLayer<LayerList>();
@@ -43,13 +65,13 @@ namespace HamSmartTraining {
                 // The game hangs the purse on the left of a window, where the sidebar is. It moves to the sidebar's left.
                 Util.Instantiate<UICurrency>("UI/Util/UICurrency", sidebar.Root).Build(new UICurrency.Options { plat = true, money = true });
             });
-            Refresh(false);
+            Refresh(false, false);
         }
 
         // The trainer to show first: one that stands on this map, then one that already teaches.
         static TrainerKind FirstChoice() {
-            return Trainers.All.FirstOrDefault(k => Trainers.State(k) == TrainState.Here)
-                ?? Trainers.All.FirstOrDefault(k => Trainers.State(k) == TrainState.Open)
+            return Trainers.All.FirstOrDefault(k => StateOf(k) == TrainState.Here)
+                ?? Trainers.All.FirstOrDefault(k => StateOf(k) == TrainState.Open)
                 ?? Trainers.All[0];
         }
 
@@ -59,8 +81,10 @@ namespace HamSmartTraining {
             Refresh(true);
         }
 
-        static void Refresh(bool relist) {
+        static void Refresh(bool relist, bool rescan = true) {
             if (!Layer) return;
+            if (rescan) RefreshSnapshot();
+            else rowCacheFrame = -1;
             if (relist) Layer.list.List();
             Plugin.Guard("training header", RefreshHeader);
             if (sidebar != null) Plugin.Guard("training sidebar", sidebar.Refresh);
@@ -83,6 +107,7 @@ namespace HamSmartTraining {
             // The same two calls as the game's own training list.
             if (pc.elements.HasBase(a.id)) pc.elements.Train(a.id);
             else pc.elements.Learn(a.id);
+            rowCacheFrame = -1;
             Layer.list.Redraw();
             UIButton.TryShowTip();
         }
@@ -91,16 +116,21 @@ namespace HamSmartTraining {
         static void Redraw(Element a, ButtonElement b) {
             var pc = EClass.pc;
             var kind = Kind;
+            if (rowCacheFrame != Time.frameCount) {
+                rowCacheFrame = Time.frameCount;
+                cachedPlat = pc.GetCurrency("plat");
+                cachedOpen = StateOf(kind) == TrainState.Open;
+            }
             bool known = pc.elements.HasBase(a.id);
             b.imagePotential.enabled = known;
             b.SetElement(pc.elements.GetElement(a.id) ?? a, pc.elements);
-            int plat = pc.GetCurrency("plat");
+            int plat = cachedPlat;
             int cost = Trainers.Cost(a, kind);
             b.mainText.text = b.mainText.text + " " + (known ? "" : "notLearned".lang() + " ");
             b.subText2.text = (cost == 0 ? "-" : cost.ToString()).TagColor(() => plat >= cost && cost != 0);
             var fade = b.GetComponent<CanvasGroup>();
             if (!fade) fade = b.gameObject.AddComponent<CanvasGroup>();
-            fade.alpha = Trainers.State(kind) == TrainState.Open ? 1f : .5f;
+            fade.alpha = cachedOpen ? 1f : .5f;
             b.RebuildLayout();
         }
 
@@ -126,9 +156,9 @@ namespace HamSmartTraining {
         static void RefreshHeader() {
             if (!header) return;
             var kind = Kind;
-            var state = Trainers.State(kind);
-            var here = Trainers.OnMap(kind);
-            var home = Trainers.Home(kind);
+            var state = StateOf(kind);
+            var here = state == TrainState.Here ? OnMapOf(kind) : null;
+            var home = state == TrainState.Far ? Trainers.Home(kind) : null;
             var window = Layer.windows[0];
             // The caption names the trainer; the sidebar carries the name of the ability.
             window.SetCaption(kind.Name);
@@ -411,25 +441,30 @@ namespace HamSmartTraining {
                 old.SetParent(null, false);
                 UnityEngine.Object.Destroy(old.gameObject);
             }
+            var states = new Dictionary<TrainerKind, TrainState>(Trainers.All.Length);
             var open = new List<TrainerKind>();
             var closed = new List<TrainerKind>();
-            foreach (var kind in Trainers.All) (Trainers.State(kind) == TrainState.Open ? open : closed).Add(kind);
+            foreach (var kind in Trainers.All) {
+                var state = SmartTrain.StateOf(kind);
+                states[kind] = state;
+                (state == TrainState.Open ? open : closed).Add(kind);
+            }
             // A trainer on this map comes first among those the player still has to meet.
-            closed = closed.OrderBy(kind => Trainers.State(kind) == TrainState.Here ? 0 : Trainers.State(kind) == TrainState.Far ? 1 : 2).ToList();
+            closed = closed.OrderBy(kind => states[kind] == TrainState.Here ? 0 : states[kind] == TrainState.Far ? 1 : 2).ToList();
             if (Trainers.RequireContract) {
-                Section(TrainText.T("계약한 트레이너"), open);
-                Section(TrainText.T("계약하지 않은 트레이너"), closed);
+                Section(TrainText.T("계약한 트레이너"), open, states);
+                Section(TrainText.T("계약하지 않은 트레이너"), closed, states);
             } else {
                 // Without the contract rule only the guild trainers can still be closed.
-                Section(TrainText.T("트레이너"), open);
-                Section(TrainText.T("길드원 전용"), closed);
+                Section(TrainText.T("트레이너"), open, states);
+                Section(TrainText.T("길드원 전용"), closed, states);
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             float limit = Mathf.Max(0, content.rect.height - ((RectTransform)content.parent).rect.height);
             content.anchoredPosition = new Vector2(0, Mathf.Clamp(scrollY, 0, limit));
         }
 
-        void Section(string title, List<TrainerKind> kinds) {
+        void Section(string title, List<TrainerKind> kinds, Dictionary<TrainerKind, TrainState> states) {
             if (kinds.Count == 0) return;
             var head = Row(RowHeight + 2);
             var label = Ui.Label(head, title, 12, Ui.Heading, TextAnchor.LowerLeft);
@@ -437,11 +472,10 @@ namespace HamSmartTraining {
             var line = Ui.Box(head, "Line", new Color(Ui.Tint.r, Ui.Tint.g, Ui.Tint.b, .22f));
             line.raycastTarget = false;
             line.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(.5f, 0), new Vector2(0, 1), new Vector2(-4, 1));
-            foreach (var kind in kinds) Item(kind);
+            foreach (var kind in kinds) Item(kind, states[kind]);
         }
 
-        void Item(TrainerKind kind) {
-            var state = Trainers.State(kind);
+        void Item(TrainerKind kind, TrainState state) {
             bool chosen = ReferenceEquals(SmartTrain.Kind, kind);
             var row = Row(RowHeight);
             row.name = kind.Id;

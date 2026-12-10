@@ -2,12 +2,12 @@
 
 **Elin Kit** is an editor that opens right inside the game.
 
-Open it from <kbd>Esc</kbd> → **Ham** → **Elin Kit**, or press its key, <kbd>F9</kbd> at first. The key can be changed in <kbd>Esc</kbd> → **Ham** → the first entry → **Elin Kit**.
+Open it with <kbd>F9</kbd> or <kbd>Esc</kbd> → **Ham** → **Elin Kit**. Change the hotkey in <kbd>Esc</kbd> → **Ham** → the first entry → **Elin Kit**.
 
-![Elin Kit opens, places an item and a monster on the map, shows the monster in the Inspector and paints a patch of floor](clips/edit.webm)
+![Elin Kit opens, places an item and a monster on the map, shows the monster in the Inspector and paints a patch of floor|540](clips/edit.webm)
 
-- **Spawn**: pick **Items** or **Characters** in **Assets** at the bottom. Double-click a picture to get it, or click it and then a tile on the map.
-- **Edit**: with the **Select** tool, click a character, an item or a tile, and change it in the **Inspector**.
-- **Paint the map**: pick a floor or a wall in **Assets** and drag across the map.
-- **Cheats**: healing, orens, time, weather and more are in the **Cheats** tab.
-- **Everything else**: it is in **Tools** on the left, and its search box finds a page.
+- **Spawn**: select **Items** or **Characters** in **Assets** at the bottom. Double-click an entry to create it immediately, or click it and then click a map tile to place it there.
+- **Edit**: pick a character, item or tile with the **Select** tool and edit it in the **Inspector**.
+- **Paint terrain**: select a floor or wall in **Assets** and drag across the map.
+- **Cheats**: healing, orens, time, weather and more live in the **Cheats** tab.
+- **Everything else**: search and open pages from **Tools** on the left.

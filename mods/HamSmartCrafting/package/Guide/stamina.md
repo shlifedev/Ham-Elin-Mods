@@ -1,9 +1,9 @@
 # Stamina warnings
 
-Crafting costs stamina for every item. Once it runs out, each further item costs HP, and a long batch can kill your character. The mod warns you before you start, in this window and in every crafting window of the game.
+Crafting consumes stamina per item. Once stamina runs out, further items drain HP and overdoing it causes death from overwork. This warning appears not only in **Smart Craft**, but in every crafting window in the game.
 
 ![Raising the quantity shows a warning, and Safe sets a quantity that keeps stamina](clips/stamina.webm)
 
-- A line above the quantity says from which item you start losing HP.
-- **Safe** sets the largest quantity that keeps stamina at zero or above.
-- Before a batch that could kill your character, it asks first.
+- Displays directly above the quantity which item begins draining HP.
+- **Safe** sets the maximum quantity that keeps stamina at zero or above.
+- Prompts once more before starting a batch that can be fatal.

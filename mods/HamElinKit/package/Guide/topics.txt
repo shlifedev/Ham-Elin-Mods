@@ -2,4 +2,4 @@
 # topics-<code>.txt is the sidebar in another language (KR, JP, CN, ZHTW); a language without one shows this.
 $Elin Kit
 start,Getting started
-save,Your save stays safe
+save,Save protection

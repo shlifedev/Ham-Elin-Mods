@@ -1,6 +1,6 @@
 param([string]$SourceSlot, [string]$GameRoot, [string]$Dll, [string[]]$ExtraMod = @(), [string]$Setup,
-      [int]$Width = 1600, [int]$Height = 900, [switch]$AllMods, [string[]]$KeepMod = @('elin_language_korean'), [switch]$Keep,
-      [switch]$OnlyExtra, [string[]]$AlsoFrom, [string[]]$KeepLocal = @('HamRainGuard'))
+      [int]$Width = 0, [int]$Height = 0, [switch]$AllMods, [string[]]$KeepMod = @('elin_language_korean'), [switch]$Keep,
+      [switch]$OnlyExtra, [string[]]$AlsoFrom, [string[]]$KeepLocal = @('HamRainGuard'), [switch]$Sound)
 # Opens an isolated player in a normal window for hand testing: a second Elin beside the installed one,
 # on a copy of the save, with Elin Kit and every mod of this repository that has a built DLL.
 # A mod this checkout has not built is taken from the main checkout when this is a worktree, so the
@@ -12,8 +12,22 @@ param([string]$SourceSlot, [string]$GameRoot, [string]$Dll, [string[]]$ExtraMod 
 # Unity's particle code when rain splashes pile up after a hitch, which ends a hand test at random.
 # -Setup is a step file that runs after the save loads, such as zone or call steps. The window then
 # stays open until you close it. Nothing is written to the installed game or to the original save.
+# The window is as large as the main screen allows at 16:9, which the user asked for: at 1600x900 the
+# windows of the mods were too small to judge. -Width and -Height set another size. The game is
+# silent unless -Sound is given.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/QaCommon.ps1"
+if ($Width -le 0 -or $Height -le 0) {
+    $Width = 1600; $Height = 900
+    try {
+        Add-Type -AssemblyName System.Windows.Forms
+        $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+        # Leave room for the title bar and a margin, so the whole window stays on the screen.
+        $fit = [Math]::Min(($area.Height - 48) * 0.94, $area.Width * 0.94 * 9 / 16)
+        $rows = [int]([Math]::Floor($fit / 90) * 90)
+        if ($rows -gt $Height) { $Height = $rows; $Width = [int]($rows * 16 / 9) }
+    } catch { }
+}
 $game = Get-ElinRoot $GameRoot
 $source = Resolve-SaveSlot $SourceSlot
 $repo = (Resolve-Path -LiteralPath (Get-RepoRoot)).Path
@@ -54,7 +68,7 @@ if (!$OnlyExtra) {
     }
     foreach ($name in $unbuilt.Keys) { Write-Warning "$name has no built DLL and is not loaded. Run: pwsh scripts/Build.ps1 -Mod $name" }
 }
-$qa = New-QaPlayer $game $source $Dll 'play' $local (!$AllMods)
+$qa = New-QaPlayer $game $source $Dll 'play' $local (!$AllMods) $Sound.IsPresent
 foreach ($mod in $foreign) {
     $target = "$($qa.Player)/Package/$($mod.Folder)"
     # With -AllMods the installed copy of the mod is linked here. Drop the link, never write through it.

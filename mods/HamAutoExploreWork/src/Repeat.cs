@@ -31,9 +31,13 @@ namespace HamAutoExploreWork {
             var key = Targets.Describe(act);
             if (key == null) return false;
             var map = EClass._map;
+            var bounds = map.bounds;
             int range = Plugin.Instance.Range.Value, size = map.Size;
-            for (int x = Mathf.Max(0, pos.x - range); x <= pos.x + range && x < size; x++) for (int z = Mathf.Max(0, pos.z - range); z <= pos.z + range && z < size; z++) {
-                if (!map.bounds.Contains(x, z)) continue;
+            int minX = Mathf.Max(0, Mathf.Max(bounds.x, pos.x - range));
+            int maxX = Mathf.Min(size - 1, Mathf.Min(bounds.maxX, pos.x + range));
+            int minZ = Mathf.Max(0, Mathf.Max(bounds.z, pos.z - range));
+            int maxZ = Mathf.Min(size - 1, Mathf.Min(bounds.maxZ, pos.z + range));
+            for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) {
                 if (Targets.Candidate(key, map, x, z) != null) { tiles.Add(x); tiles.Add(z); }
             }
             return tiles.Count > 0;

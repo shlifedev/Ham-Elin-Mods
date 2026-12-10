@@ -1,0 +1,9 @@
+{
+  "title": "Ham Smart",
+  "subtitle": "Storage",
+  "capture": "capture.png",
+  "crop": {"x": 559, "y": -339, "width": 1440},
+  "veil": true,
+  "figure": "figure.png",
+  "chips": ["Every container", "Smart sorting", "Snapshots"]
+}

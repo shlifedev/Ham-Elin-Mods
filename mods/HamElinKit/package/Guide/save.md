@@ -1,14 +1,13 @@
-# Your save stays safe
+# Save protection
 
-Elin Kit does not change your save until you choose how. The first time you change something, it asks:
+The original save is left untouched until you choose how changes apply. On the first edit, these choices appear:
 
-- **Create and open a test copy (recommended)**: you go on in a copy, and the original save stays as you last saved it.
-- **Allow changes to the original for this session**: changes go straight into your save.
+- **Create and open a test copy (recommended)**: continue working in a copy. The original remains in its last saved state.
+- **Allow changes to the original for this session**: write changes straight to the original save.
 
-Then do the change once more.
+After choosing, run the same action once more.
 
-![A change asks where it goes, a test copy opens, and the same change is made in the copy](clips/save.webm)
+![A change asks where it goes, a test copy opens, and the same change is made in the copy|540](clips/save.webm)
 
-- A copy has **[Test]** in front of its name in the game's load list.
-- To go back to the original, load it from the game's load menu.
-- **Save sandbox** under **Home** in **Tools** keeps checkpoints of the copy to go back to.
+- Copies appear in the load list prefixed with **[Test]**.
+- Save and restore checkpoints of the copy from **Save sandbox** in **Tools**.
