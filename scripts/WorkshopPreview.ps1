@@ -123,16 +123,21 @@ try {
                 ".rule{position:absolute;top:$($b.ruleTop)px;height:3px;width:$($b.ruleWidth)px}.rule.l{left:88px;background:linear-gradient(90deg,$accentFade,$accent)}.rule.r{right:88px;background:linear-gradient(270deg,$accentFade,$accent)}"
             } else { '' }
             $winRing = if ($b.winRing) { $b.winRing } else { '1px #000' }
+            $winRadius = if ($null -ne $b.winRadius) { [int]$b.winRadius } else { 2 }
+            $topHeightB = if ($f -and $f.topHeight) { [int]$f.topHeight } else { 520 }
+            $h1Size = if ($f -and $f.titleSize) { [int]$f.titleSize } else { 136 }
+            $h2SizeB = if ($f -and $f.subtitleSize) { [int]$f.subtitleSize } else { 72 }
             $h1Top = if ($f -and $f.titleTop) { [int]$f.titleTop } else { 36 }
             $h2Top = if ($f -and $f.subtitleTop) { [int]$f.subtitleTop } else { 178 }
             $chipGap = if ($f -and $f.chipGap) { [int]$f.chipGap } else { 16 }
             $chipFont = if ($f -and $f.chipFont) { [int]$f.chipFont } else { 30 }
             $chipPad = if ($f -and $f.chipPad) { $f.chipPad } else { '13px 24px 15px' }
-            if ($b.pixelated) {
+            if ($b.pixelated -or $b.rawImage) {
                 $ox = if ($b.offsetX) { $b.offsetX } else { '-50%' }
                 $bf = if ($b.filter) { $b.filter } else { "drop-shadow(0 0 20px ${glowColor}88)" }
-                $bMask = if ($b.inFront) { '' } else { ';-webkit-mask-image:linear-gradient(#000 0,#000 84%,transparent 100%);mask-image:linear-gradient(#000 0,#000 84%,transparent 100%)' }
-                $behindCss = ".behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX($ox);width:$($b.size)px;display:block;image-rendering:pixelated;filter:${bf}${bMask}}"
+                $imgRend = if ($b.pixelated) { 'image-rendering:pixelated;' } else { '' }
+                $bMask = if ($b.inFront -or $b.noMask) { '' } else { ';-webkit-mask-image:linear-gradient(#000 0,#000 84%,transparent 100%);mask-image:linear-gradient(#000 0,#000 84%,transparent 100%)' }
+                $behindCss = ".behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX($ox);width:$($b.size)px;display:block;${imgRend}filter:${bf}${bMask}}"
                 $behindHtml = "<img class=`"behind`" src=`"$behindUrl`">"
             } else {
                 $behindCss = ".behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX(-51%);width:$($b.size)px;height:$($b.size)px;filter:brightness(1.10) contrast(1.06) drop-shadow(0 -2px 14px ${glowColor}66)}"
@@ -153,10 +158,14 @@ try {
                 $shadowCss = ''; $shadowHtml = ''
             } else {
                 $winLeft = [Math]::Round((1024 - [int]$b.windowWidth) / 2)
-                $shadowTop = [int]$b.windowTop - 22
-                $shadowCss = ".win-shadow{position:absolute;left:${winLeft}px;top:${shadowTop}px;width:$($b.windowWidth)px;height:24px;background:linear-gradient(#0000 0,#000000B8 100%);pointer-events:none}"
-                $shadowHtml = '<div class="win-shadow"></div>'
-                $winCss = ".win{position:absolute;left:${winLeft}px;top:$($b.windowTop)px;width:$($b.windowWidth)px;display:block;border-radius:2px;box-shadow:0 18px 46px #000F,0 0 0 $winRing}"
+                if ($b.noWinShadow) {
+                    $shadowCss = ''; $shadowHtml = ''
+                } else {
+                    $shadowTop = [int]$b.windowTop - 22
+                    $shadowCss = ".win-shadow{position:absolute;left:${winLeft}px;top:${shadowTop}px;width:$($b.windowWidth)px;height:24px;background:linear-gradient(#0000 0,#000000B8 100%);pointer-events:none}"
+                    $shadowHtml = '<div class="win-shadow"></div>'
+                }
+                $winCss = ".win{position:absolute;left:${winLeft}px;top:$($b.windowTop)px;width:$($b.windowWidth)px;display:block;border-radius:${winRadius}px;box-shadow:0 18px 46px #000F,0 0 0 $winRing}"
                 $winHtml = "<img class=`"win`" src=`"$windowCropUrl`">"
             }
             $pawCss = ''; $pawHtml = ''
@@ -173,7 +182,7 @@ html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:$bgColo
 *{box-sizing:border-box}
 .shot{position:absolute;inset:0;$shot;filter:$shotFilter}
 $sideMaskCss
-.top{position:absolute;left:0;right:0;top:0;height:520px;background:linear-gradient($topGrad)}
+.top{position:absolute;left:0;right:0;top:0;height:${topHeightB}px;background:linear-gradient($topGrad)}
 $raysCss
 .aura{position:absolute;left:50%;transform:translateX(-50%);$auraCss}
 $rulesCss
@@ -185,8 +194,8 @@ $pawCss
 .bottom{position:absolute;left:0;right:0;bottom:0;height:${botHeight}px;background:linear-gradient($botGrad)}
 .frame{$frameCss}
 $innerFrameCss
-h1{position:absolute;left:0;right:0;top:${h1Top}px;margin:0;text-align:center;font:bold 136px/1 Georgia,serif;color:$titleColor;text-shadow:0 5px 0 $titleShadow,0 10px 28px #000;white-space:nowrap}
-h2{position:absolute;left:0;right:0;top:${h2Top}px;margin:0;text-align:center;font:bold 72px/1 Georgia,serif;color:$subtitleColor;text-shadow:0 4px 0 $subtitleShadow,0 8px 22px #000}
+h1{position:absolute;left:0;right:0;top:${h1Top}px;margin:0;text-align:center;font:bold ${h1Size}px/1 Georgia,serif;color:$titleColor;text-shadow:0 5px 0 $titleShadow,0 10px 28px #000;white-space:nowrap}
+h2{position:absolute;left:0;right:0;top:${h2Top}px;margin:0;text-align:center;font:bold ${h2SizeB}px/1 Georgia,serif;color:$subtitleColor;text-shadow:0 4px 0 $subtitleShadow,0 8px 22px #000}
 .chips{position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:center;gap:${chipGap}px}
 .chips span{font:bold ${chipFont}px/1 Georgia,serif;color:$chipText;padding:$chipPad;border:2px solid $chipBorder;border-radius:40px;background:$chipBg;white-space:nowrap$chipShadow}
 </style><body><div class="shot"></div>$sideMaskHtml<div class="top"></div>$raysHtml<div class="aura"></div>
