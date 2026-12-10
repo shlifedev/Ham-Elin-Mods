@@ -37,7 +37,7 @@ These rules apply to `mods/HamSmartStorage/` and add to the repository instructi
 
 ## Guide
 
-The mod carries `shared/HamMarkdown` and ships its player guide in `package/Guide/` (`start`, `moving`, `search`, `snapshots` and `topics*.txt` in EN, KR, JP, CN and ZHTW, with silent English WebM clips under `package/Guide/clips/`). `Hooks.AfterCreateMenu` registers the **Ham Guide** entry through `Guide.Door` right after `HamOptions.Door`, and `Automation.Run` forwards `guide|<step>` to `HamGuideWindow.Automate`. Record and re-encode the four clips with `scripts/qa/scenarios/smart-storage-clips.txt` and `scripts/qa/Clip.ps1`.
+The mod carries `shared/HamMarkdown` and ships its player guide in `package/Guide/` (`start`, `moving`, `search`, `snapshots` and `topics*.txt` in EN, KR, JP, CN and ZHTW, with 11 focused silent English WebM clips under `package/Guide/clips/` embedded at `|500` inside per-feature `##` sections: `open`, `rename`, `config`, `shift-preview`, `transfer`, `dump`, `search`, `filters`, `group`, `snapshot-open` and `snapshot-search`). Per user preference, keep this guide concise (summarizing obvious controls instead of listing them separately) and write the Korean pages in plain, direct Elin tooltip style (`~다.`, no 해요체 and no forced RPG roleplay fluff), keeping EN/JP/CN/ZHTW equally plain and direct. `Hooks.AfterCreateMenu` registers the **Ham Guide** entry through `Guide.Door` right after `HamOptions.Door`, and `Automation.Run` forwards `guide|<step>` to `HamGuideWindow.Automate`. Record and re-encode the clips with `scripts/qa/scenarios/smart-storage-clips.txt` and `scripts/qa/Clip.ps1`.
 
 ## Checks
 

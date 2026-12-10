@@ -1,15 +1,12 @@
-# Records the clips of the Ham Smart Storage guide pages: the window, moving items, search and filters,
-# and read-only snapshots of other bases.
+# Records per-feature clips for the Ham Smart Storage guide pages in English.
 # Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-storage-clips.txt -ExtraMod HamSmartStorage -OnlyRepoMods -Keep
-# Each record step takes the part of the 2560x1440 screen that holds the Smart Storage window, at 15
-# frames a second. The isolated player runs at about 100 frames a second, which the waits count.
-# Encode each recording into the guide with scripts/qa/Clip.ps1:
-#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name window -Width 860 -Out mods/HamSmartStorage/package/Guide/clips/window.webm
-#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name moving -Width 860 -Out mods/HamSmartStorage/package/Guide/clips/moving.webm
-#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name search -Width 860 -Out mods/HamSmartStorage/package/Guide/clips/search.webm
-#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name snapshots -Width 860 -Out mods/HamSmartStorage/package/Guide/clips/snapshots.webm
-# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
-# speed (no -Speed), so the clips play at the game's pace. Needs a save with an owned base and Mysilia.
+# Each record step captures a tight 896x640 box centered on the default Smart Storage window inside
+# 2560x1440 at 15 fps (normal game speed, no -Speed, so loop pacing matches live play).
+# Encode each recording with scripts/qa/Clip.ps1 (-Width 680 -Crf 15 -Bitrate 550k, and -Crf 12
+# -Bitrate 1200k for open and snapshot-open so the cut from the map to the window stays sharp) into
+# mods/HamSmartStorage/package/Guide/clips/<name>.webm:
+#   open, rename, config, shift-preview, transfer, dump, search, filters, group, snapshot-open, snapshot-search
+# Needs a save with an owned base and Mysilia.
 load
 language|EN
 wait|60
@@ -34,81 +31,137 @@ call|HamSmartStorage.Automation|Run|group|off
 call|HamSmartStorage.Automation|Run|select|all
 call|HamSmartStorage.Automation|Run|close
 wait|30
-# 1. Opening via the ability, picking a container, starring it, renaming it and opening container settings.
-record|window|15|812|356|936|688
-wait|70
+
+# 1. open: opening Smart Storage via the ability in All view and inspecting one container.
+record|open|15|832|380|896|640
+wait|50
 call|HamSmartStorage.Automation|Run|use
-wait|140
+wait|150
 call|HamSmartStorage.Automation|Run|select-box|0
-wait|110
-call|HamSmartStorage.Automation|Run|star|0
-wait|110
-call|HamSmartStorage.Automation|Run|rename|Main Chest
-wait|110
-call|HamSmartStorage.Automation|Run|box-config|0|keep||1090|790
-wait|180
-call|HamSmartStorage.Automation|Run|box-config-close
-wait|40
+wait|115
 call|HamSmartStorage.Automation|Run|select|all
-wait|110
+wait|115
 record-stop
-call|HamSmartStorage.Automation|Run|clear-favorites
-call|HamSmartStorage.Automation|Run|dump-mode|1
-wait|30
-# 2. Shift-hover destination preview, withdrawing and depositing items, and Dump.
-record|moving|15|812|356|936|688
-wait|80
-call|HamSmartStorage.Automation|Run|shift-preview|0
+wait|20
+
+# 2. rename: selecting a container and renaming it inline.
+call|HamSmartStorage.Automation|Run|select-box|0
+wait|20
+record|rename|15|832|380|896|640
+wait|75
+call|HamSmartStorage.Automation|Run|rename|Main Chest
+wait|175
+record-stop
+wait|20
+
+# 3. config: opening Elin's native container configuration and distribution submenu (same 7:5 ratio,
+# slightly taller capture window so both Sort at the top and Word Filter at the bottom fit cleanly).
 wait|160
+record|config|15|818|366|924|660
+wait|55
+call|HamSmartStorage.Automation|Run|box-config|0|keep||1060|906
+wait|95
+call|HamSmartStorage.Automation|Run|box-config|0|keep|distribution|1060|906
+wait|185
+call|HamSmartStorage.Automation|Run|box-config-close
+wait|50
+record-stop
+call|HamSmartStorage.Automation|Run|select|all
+wait|25
+
+# 4. shift-preview: highlighting destination containers on Shift-hover without scrolling.
+record|shift-preview|15|832|380|896|640
+wait|60
+call|HamSmartStorage.Automation|Run|shift-preview|0
+wait|155
+call|HamSmartStorage.Automation|Run|shift-preview|off
+wait|45
+call|HamSmartStorage.Automation|Run|shift-preview|1
+wait|155
 call|HamSmartStorage.Automation|Run|shift-preview|off
 wait|50
+record-stop
+wait|20
+
+# 5. transfer: quick Shift withdraw, single-item take, and deposit back.
+record|transfer|15|832|380|896|640
+wait|60
 call|HamSmartStorage.Automation|Run|shift-withdraw|0
-wait|120
+wait|115
 call|HamSmartStorage.Automation|Run|withdraw|0|1
-wait|120
+wait|115
 call|HamSmartStorage.Automation|Run|deposit|0|1
-wait|130
+wait|135
+record-stop
+wait|20
+
+# 6. dump: bulk dumping eligible backpack stacks using container rules.
+call|HamSmartStorage.Automation|Run|dump-mode|1
+wait|20
+record|dump|15|832|380|896|640
+wait|75
 call|HamSmartStorage.Automation|Run|dump
-wait|170
+wait|185
 record-stop
 call|HamSmartStorage.Automation|Run|dump-mode|0
 call|HamSmartStorage.Automation|Run|clear-filters
 call|HamSmartStorage.Automation|Run|group|off
 call|HamSmartStorage.Automation|Run|select|all
-wait|30
-# 3. Search narrowing the grid, Status multi-select filter, and Group with expandable strip.
-record|search|15|812|356|936|688
-wait|70
+wait|25
+
+# 7. search: typing in the search box to filter across every container on the map.
+record|search|15|832|380|896|640
+wait|60
 call|HamSmartStorage.Automation|Run|search|p
-wait|14
+wait|12
 call|HamSmartStorage.Automation|Run|search|po
-wait|14
+wait|12
 call|HamSmartStorage.Automation|Run|search|pot
-wait|14
+wait|12
 call|HamSmartStorage.Automation|Run|search|poti
-wait|14
+wait|12
 call|HamSmartStorage.Automation|Run|search|potio
-wait|14
+wait|12
 call|HamSmartStorage.Automation|Run|search|potion
-wait|120
+wait|145
 call|HamSmartStorage.Automation|Run|clear-filters
 wait|60
+record-stop
+wait|20
+
+# 8. filters: multi-select Status and Effect popovers.
+record|filters|15|832|380|896|640
+wait|45
 call|HamSmartStorage.Automation|Run|popover|status
-wait|80
+wait|65
 call|HamSmartStorage.Automation|Run|status|Blessed
-wait|80
+wait|65
 call|HamSmartStorage.Automation|Run|status|Unidentified
-wait|110
+wait|95
+call|HamSmartStorage.Automation|Run|popover|close
+wait|45
+call|HamSmartStorage.Automation|Run|clear-filters
+wait|35
+call|HamSmartStorage.Automation|Run|popover|effect
+wait|65
+call|HamSmartStorage.Automation|Run|toggle-effect|0
+wait|100
 call|HamSmartStorage.Automation|Run|popover|close
 wait|60
+record-stop
 call|HamSmartStorage.Automation|Run|clear-filters
-wait|50
+wait|20
+
+# 9. group: toggling visual grouping on and expanding the bundled stack strip.
 call|HamSmartStorage.Automation|Run|select-box|2
-wait|40
+call|HamSmartStorage.Automation|Run|group|off
+wait|20
+record|group|15|832|380|896|640
+wait|65
 call|HamSmartStorage.Automation|Run|group|on
-wait|90
+wait|100
 call|HamSmartStorage.Automation|Run|expand-first
-wait|170
+wait|180
 record-stop
 call|HamSmartStorage.Automation|Run|select|all
 call|HamSmartStorage.Automation|Run|clear-filters
@@ -116,29 +169,36 @@ call|HamSmartStorage.Automation|Run|group|off
 call|HamSmartStorage.Automation|Run|snapshot-save
 call|HamSmartStorage.Automation|Run|close
 wait|20
-# 4. Away from home in Mysilia: opening the saved base snapshot in read-only mode and filtering it.
+
+# 10. snapshot-open: away from home in Mysilia, opening the saved read-only base ledger.
 zone|mysilia
 wait|400
 widget-off|QuestTracker
 wait|30
-record|snapshots|15|812|356|936|688
-wait|70
+record|snapshot-open|15|832|380|896|640
+wait|55
 call|HamSmartStorage.Automation|Run|open
-wait|150
+wait|195
+record-stop
+wait|20
+
+# 11. snapshot-search: searching and filtering inside a read-only base snapshot.
+record|snapshot-search|15|832|380|896|640
+wait|50
 call|HamSmartStorage.Automation|Run|search|r
-wait|15
+wait|14
 call|HamSmartStorage.Automation|Run|search|ro
-wait|15
+wait|14
 call|HamSmartStorage.Automation|Run|search|rod
 wait|120
 call|HamSmartStorage.Automation|Run|clear-filters
-wait|60
+wait|45
 call|HamSmartStorage.Automation|Run|popover|status
-wait|70
+wait|55
 call|HamSmartStorage.Automation|Run|status|Blessed
-wait|120
+wait|105
 call|HamSmartStorage.Automation|Run|popover|close
-wait|110
+wait|75
 record-stop
 call|HamSmartStorage.Automation|Run|clear-filters
 call|HamSmartStorage.Automation|Run|close

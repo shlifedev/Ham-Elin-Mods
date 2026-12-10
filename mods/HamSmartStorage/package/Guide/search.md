@@ -1,10 +1,21 @@
 # Search and filters
 
-Narrow down every container on the map at once by text, category, status or effect.
+Search, filter and sort across every container in your base from the top toolbar.
 
-- **Search**: type in the toolbar search box to match item names, materials, container names, enchantments, food traits and genes.
-- **Categories**: pick a category on the left, or <kbd>Ctrl</kbd>+click to combine several.
-- **Status, Effect and Sort**: use **Status** and **Effect** to filter by multiple conditions at once (matching **Any** or **All**), and **Sort** to order the grid ascending or descending. Click **Reset** to clear active filters.
-- **Group**: turn on **Group** to stack items of the same kind, material and identified state into one slot visually without changing real container slots. Click a bundled slot to open a strip where you can drag or <kbd>Shift</kbd>+click each stack.
+## Search
 
-![Typing in the search box narrows the grid, Status filters items, and Group bundles matching stacks with an expandable strip](clips/search.webm)
+Matches not only item names, but also materials, container names, enchantments, food traits and ![Gene](icon:gene) genes.
+
+![Typing potion into the search box to filter matching items across all containers|500](clips/search.webm)
+
+## Categories, status and effects
+
+<kbd>Ctrl</kbd>+click categories on the left to pick more than one. Inside **Status** and **Effect**, select multiple conditions and narrow results by **Any** or **All**.
+
+![Picking multiple conditions from the grouped Status and Effect filter popovers|500](clips/filters.webm)
+
+## Grouping
+
+Turning on **Group** leaves real container slots untouched and collapses items of the same kind, material and identified state into one slot visually. Click a grouped slot to open an individual strip above and pull stacks separately by charges or freshness.
+
+![Turning on Group to fold matching rods into one slot and expanding the strip to inspect charges|500](clips/group.webm)

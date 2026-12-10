@@ -1,14 +1,26 @@
 # Smart Storage
 
-**Ham Smart Storage** puts every reachable container on your base or inside your tent in one window, so you can browse and organize them from where you stand.
+Gathers every reachable ![Chest](icon:chest3) container in your base or tent into one window.
 
-1. Use **Smart Storage** from the ability list, next to **Quick Craft**. You can put it on the hot bar or bind an **Open hotkey** in settings.
-2. On the left, stay on **All** (items are divided by container) or pick a container or a category.
-3. Click the gear on a container row or section header to open the game's own container settings, or click a selected container's name in the header to rename it.
+Open it with **Smart Storage** next to **Quick Craft** in your ability list. You can place it on the hot bar or bind an **Open hotkey** in settings.
 
-![Smart Storage opens from the ability with containers on the left, picks one container, renames it and opens its container settings](clips/window.webm)
+## Opening and rules
 
-- Click a row's star to pin it under **Favorites** at the top.
-- Drag the header to move the window, or drag any edge or corner to resize it.
-- The gear button at the top right opens **Smart Storage** in the shared settings window.
-- Slot limits, cooling, weight and container filters stay the same as in Elin.
+Displays containers split into sections at a glance. Slot limits, cooling, carry weight and distribution rules stay the same, and locked or blocked containers cannot be opened.
+
+![Opening Smart Storage via the ability to view All container sections and a single chest|500](clips/open.webm)
+
+## Renaming containers
+
+Select a container and click its title in the header to rename it on the spot. Leave it blank to restore the original name.
+
+![Selecting a container and renaming it inline to Main Chest|500](clips/rename.webm)
+
+## Container settings
+
+Click the gear icon on a container row or section header to open its original sort and distribution menu in place.
+
+![Opening Elin's native container settings and distribution submenu inside Smart Storage|500](clips/config.webm)
+
+> [!NOTE] Included containers
+> ![Fridge](icon:fridge) Fridges and cooler boxes are included by default. Shared containers, shipping chests, delivery chests, salary chests, the bank deposit box, barrels and beehives, shop containers and mannequins can be enabled under **Included containers** in settings.
