@@ -4,6 +4,9 @@ Player-facing changes to Elin Kit, newest first, in one section per `<major>.<mi
 
 ## 2.1
 
+### Workshop
+- Updated the Workshop thumbnail with an emerald double frame, radial highlight, and a pixel-art dev wombat mascot perched on the editor preview card.
+
 ### Fixes
 - The kit's text was checked again in every language other than Korean and corrected: wrong words, labels that said something else than the button does, and brackets and spaces lost inside sentences.
 - The four mode buttons of the picture comparison follow the game's language. They stayed Korean before.
