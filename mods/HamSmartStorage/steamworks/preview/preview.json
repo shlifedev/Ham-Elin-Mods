@@ -2,8 +2,24 @@
   "title": "Ham Smart",
   "subtitle": "Storage",
   "capture": "capture.png",
-  "crop": {"x": 559, "y": -339, "width": 1440},
+  "crop": {"x": 559, "y": -363, "width": 1440},
   "veil": true,
-  "figure": "figure.png",
+  "frame": {
+    "color": "#A855F7",
+    "soft": "#C084FC",
+    "glow": "#9333EAAA",
+    "shadow": "#3B1D5E",
+    "chipBg": "#181122E6"
+  },
+  "behind": {
+    "image": "hamster.jpg",
+    "windowCrop": {"x": 692, "y": 356, "width": 1175, "height": 692},
+    "windowTop": 514,
+    "windowWidth": 836,
+    "top": 248,
+    "size": 348,
+    "ruleTop": 404,
+    "ruleWidth": 236
+  },
   "chips": ["Every container", "Smart sorting", "Snapshots"]
 }

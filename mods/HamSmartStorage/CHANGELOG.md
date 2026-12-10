@@ -12,3 +12,4 @@
 - **Read-only cross-base and tent snapshots**: automatically records visited player bases and tents so you can look up where stored items live from any map without remote teleporting.
 - **Settings**: toggle access mode (direct transfer or walk and open), grid slot size (`36 / 40 / 44 px`), visual grouping, dump rule, snapshot storage, optional hotkey and special container categories in the shared Ham settings window (accessible directly from the window's header gear button).
 - **In-game guide**: added a five-language guide (English, Korean, Japanese, Simplified Chinese, Traditional Chinese) with recorded clips under **Esc → Ham → Ham Guide**.
+- **Workshop thumbnail**: updated the thumbnail frame and accents to purple with the hamster peering from behind the storage window.
