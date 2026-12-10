@@ -1,0 +1,72 @@
+name: Setup SteamCMD
+description: Downloads or restores a clean bootstrapped SteamCMD on Windows, copies it to a runtime folder, and optionally restores config.vdf.
+
+inputs:
+  directory:
+    description: Runtime directory for SteamCMD (kept separate from the cached clean copy so credentials are never cached).
+    required: false
+    default: ''
+  config-vdf-base64:
+    description: Optional Base64-encoded SteamCMD config/config.vdf for authenticated commands.
+    required: false
+    default: ''
+
+outputs:
+  steamcmd-dir:
+    description: Directory containing the runtime steamcmd.exe.
+    value: ${{ steps.prepare.outputs.dir }}
+  steamcmd-path:
+    description: Full path to the runtime steamcmd.exe.
+    value: ${{ steps.prepare.outputs.exe }}
+
+runs:
+  using: composite
+  steps:
+    # Cache only the clean, anonymous-bootstrapped copy. Never point actions/cache at the runtime
+    # directory that receives config/config.vdf or runs +login.
+    - name: Restore cached clean SteamCMD
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/steamcmd-clean
+        key: steamcmd-win-${{ hashFiles('.github/actions/setup-steamcmd/action.yml') }}
+
+    - name: Prepare SteamCMD
+      id: prepare
+      shell: pwsh
+      env:
+        TARGET_DIR: ${{ inputs.directory }}
+        STEAM_CONFIG_VDF_BASE64: ${{ inputs.config-vdf-base64 }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $clean = Join-Path $env:RUNNER_TEMP 'steamcmd-clean'
+        $runtime = if ([string]::IsNullOrWhiteSpace($env:TARGET_DIR)) { Join-Path $env:RUNNER_TEMP 'steamcmd' } else { $env:TARGET_DIR }
+
+        if (!(Test-Path -LiteralPath (Join-Path $clean 'steamcmd.exe'))) {
+            $archive = Join-Path $env:RUNNER_TEMP 'steamcmd.zip'
+            Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $archive
+            New-Item -ItemType Directory -Force $clean | Out-Null
+            Expand-Archive -LiteralPath $archive -DestinationPath $clean -Force
+            Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue
+            Push-Location -LiteralPath $clean
+            try {
+                & .\steamcmd.exe +quit | Out-Null
+                # The Windows bootstrapper can return 7 after replacing itself.
+                if ($LASTEXITCODE -eq 7) { & .\steamcmd.exe +quit | Out-Null }
+                if ($LASTEXITCODE) { throw "SteamCMD initialization failed ($LASTEXITCODE)." }
+            } finally { Pop-Location }
+        }
+
+        if (Test-Path -LiteralPath $runtime) { Remove-Item -LiteralPath $runtime -Recurse -Force }
+        Copy-Item -LiteralPath $clean -Destination $runtime -Recurse
+
+        if (![string]::IsNullOrWhiteSpace($env:STEAM_CONFIG_VDF_BASE64)) {
+            $cfgDir = Join-Path $runtime 'config'
+            New-Item -ItemType Directory -Force $cfgDir | Out-Null
+            [IO.File]::WriteAllBytes((Join-Path $cfgDir 'config.vdf'), [Convert]::FromBase64String($env:STEAM_CONFIG_VDF_BASE64))
+            Remove-Item Env:STEAM_CONFIG_VDF_BASE64
+        }
+
+        $exe = Join-Path $runtime 'steamcmd.exe'
+        "dir=$runtime" >> $env:GITHUB_OUTPUT
+        "exe=$exe" >> $env:GITHUB_OUTPUT

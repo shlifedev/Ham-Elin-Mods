@@ -144,7 +144,7 @@ Press **Esc**, open **Ham** and choose **Ham Guide**. The guide explains each fe
 
 ## Settings
 
-Press **Esc**, open **Ham** and choose its first entry, the settings of the Ham mods. A window opens that looks like the game's own settings. The Ham mods you have stand on the left, each with its pages, and **Auto Explore & Work** has seven:
+Press **Esc**, open **Ham** and choose its first entry, the settings of the Ham mods. A window opens that looks like the guide of the Ham mods. The Ham mods you have stand on the left, each with its pages, and **Auto Explore & Work** has seven:
 
 | Page | What is on it |
 |---|---|
@@ -156,7 +156,7 @@ Press **Esc**, open **Ham** and choose its first entry, the settings of the Ham 
 | **Fishing and animals** | Fishing, shearing and brushing |
 | **Keys** | Every key of the mod |
 
-A change applies at once. A row that needs another switch is faded while that switch is off. The button under the window puts the page you are looking at back to its defaults, after a question. Esc, the cross in the corner or a right-click closes the window, as with the game's own windows. **Ham** is a submenu that Ham mods share, and the window is the same for all of them.
+A change applies at once. A row that needs another switch is faded while that switch is off. The button at the bottom of the window puts the page you are looking at back to its defaults, after a question. Esc, the cross in the corner or a right-click closes the window, as with the game's own windows. **Ham** is a submenu that Ham mods share, and the window is the same for all of them.
 
 The same settings are in `BepInEx/config/ham.elin.auto.cfg`. One of them takes more there than in the window:
 

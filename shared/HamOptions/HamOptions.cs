@@ -39,7 +39,8 @@ namespace HamShared {
     // (back to the default; the page then offers the reset button) and "rebuild" bool (the page is
     // drawn again after a click).
     internal static class HamOptions {
-        internal const int Version = 1;
+        // 1: the window in the look of the game's settings window. 2: the look of the guide window.
+        internal const int Version = 2;
         const string TableKey = "ham.options";
         // The name of the entry in the Ham submenu, so the copies of this class add it once.
         const string DoorName = "HamOptionsDoor";
@@ -77,6 +78,8 @@ namespace HamShared {
             var text = Read<Func<string>>(from, key);
             if (text == null) return "";
             // The game's interface font has no middle dot (U+00B7) and leaves a gap for it, so it is drawn as a slash.
+            // The window's own font has the dot, but the key dialog and the game's dialogs show the same names in
+            // the game's font, and a name reads the same in both places.
             try { return (text() ?? "").Replace('·', '/'); }
             catch (Exception e) { HamLog.Warn("Option text failed: " + e.Message); return ""; }
         }

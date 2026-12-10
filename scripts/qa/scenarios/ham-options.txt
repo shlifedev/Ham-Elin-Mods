@@ -4,7 +4,7 @@
 load
 wait|25
 call|HamAutoExploreWork.Automation|Run|scripted
-# The parts borrowed from the game's own settings window are all found.
+# What the window found: the sounds of the game's settings window, the system fonts and the flat shader.
 call|HamAutoExploreWork.Automation|Run|options|parts
 # Esc > Ham holds one entry for the window, whichever mods are loaded.
 call|HamAutoExploreWork.Automation|Run|system-menu

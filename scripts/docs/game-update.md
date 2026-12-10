@@ -18,9 +18,9 @@ Read the game version from its `version.json`. A new build of `Elin.dll` has a d
 
 ## Automatic update check
 
-The **Check Elin updates** workflow (`.github/workflows/elin-update.yml`) runs every hour on GitHub. It reads Elin's Steam build IDs for the `public` and `nightly` branches with `scripts/GetSteamBuilds.ps1`, which logs in to SteamCMD anonymously. A build counts as checked when an issue titled `Elin <branch> build <id>` exists. For each new build, the workflow:
+The **Check Elin updates** workflow (`.github/workflows/elin-update.yml`) runs every hour on GitHub, and also rechecks any branch with an open build issue when a fix is pushed to `main`. It reads Elin's Steam build IDs for the `public` and `nightly` branches with `scripts/GetSteamBuilds.ps1`, which logs in to SteamCMD anonymously. A build counts as checked when an issue titled `Elin <branch> build <id>` (labeled `game-update`) exists. For each new build (or open build issue on push), the workflow:
 
-1. installs that build and the current Workshop copy of every mod with the `steam-workshop` login (see the one-time setup in [release.md](release.md#one-time-setup)),
+1. installs that build and the current Workshop copy of every mod with the `steam-workshop` login (serialized with **Publish to Steam Workshop** via the `steam-account-login` concurrency group; see the one-time setup in [release.md](release.md#one-time-setup)),
 2. runs `scripts/CompatCheck.ps1`, which is step 1 of the update procedure below on the Workshop DLL players have now, and steps 3 and 4 on a fresh build of `main`,
 3. posts the report on the build's issue. The issue is closed when every check passed and stays open otherwise.
 
@@ -48,7 +48,7 @@ Calls such as `ThingGen.Create`, `Chara.SetLv` and `EClass._map.SetFloor` fail t
 ### B. Named targets
 
 - The seven baseline input hooks in `mods/HamElinKit/src/Input.cs` target `ActionMode.UpdateInput`, `UI.UpdateInput`, `BaseTileSelector.OnUpdate`, `CoreDebug.UpdateAlways`, `WidgetCodex.Update`, `StandaloneInputModule.Process` and `EInput.Update`. A failed hook is logged and reported by diagnostics. Losing `EInput.Update` allows a dock click to reach the game.
-- The 21 baseline save-isolation hooks in `mods/HamElinKit/src/SandboxGuard.cs` include `Game.Load/Kill/Save`, `GameIO.LoadGame/DeleteGame/MakeBackup`, Steam achievements and `Net.Send*`. If any hook fails, remove the whole isolation group and set `InstallError`. Cloning is then unavailable. A write to the original still requires explicit session permission.
+- The 21 baseline save-isolation hooks in `mods/HamElinKit/src/SandboxGuard.cs` include `Game.Load/Kill/Save`, `GameIO.LoadGame/DeleteGame/MakeBackup`, Steam achievements and the online posting methods of `Net`. Those are taken at run time as every static `Send*` or `Upload*` method of `Net`, because nightly EA 23.365 dropped `SendChat`, `SendVote`, `SendBook` and `UploadFile`; a build without them has nothing to block there. If any other hook fails, remove the whole isolation group and set `InstallError`. Cloning is then unavailable. A write to the original still requires explicit session permission.
 - Harmony binds patch arguments by name. The `params` entries check names such as `Game.Load(id, cloud)`, `GameIO.LoadGame(id, root, cloud)` and `GameIO.MakeBackup(index)`.
 - Targets looked up by name alone use `unique: true`. If an overload appears, select the signature explicitly with `AccessTools.Method(type, name, new[]{typeof(...)})`.
 - The game data tab reflects over `SourceManager` fields and looks for a `rows` field on each table.

@@ -6,11 +6,13 @@ Player-facing changes to Elin Kit, newest first, in one section per `<major>.<mi
 
 ### Fixes
 - Bug fixed.
+- Test copies of saves work again on the game's nightly branch (EA 23.365), where a change to the game's online functions had turned them off.
 
 ### Guide
 - A short guide in the game shows how to open the kit, spawn, edit and paint, and how your save stays safe, each with a clip. Press **Esc**, open **Ham** and choose **Ham Guide**. It follows the game's language in English, Korean, Japanese and Chinese, and the menu at its top right picks another. With other Ham mods that bring a guide, the window first shows every guide as a card.
 
 ### Settings
+- The settings window of the Ham mods has a new look, the one of the Ham Guide: a white window with the mods and their pages in a sidebar, and check boxes, sliders and buttons that are easier to read. The settings themselves are the same.
 - The shortcut can be changed in the settings window of the Ham mods: press **Esc**, open **Ham** and choose its first entry, then **Elin Kit** on the left. The page also has a button that opens the kit. The setting in **Settings → Input** is still there.
 
 ### Esc menu

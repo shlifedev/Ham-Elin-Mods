@@ -66,7 +66,7 @@ Press **Esc**, open **Ham** and choose **Ham Guide**. The guide explains Smart C
 
 ## Settings
 
-Press **Esc**, open **Ham** and choose its first entry. The settings window of the Ham mods opens, which looks like the game's own settings. **Smart Crafting** on the left has three switches, all on by default. A change applies at once, and the button under the window puts the page back to its defaults. **Ham** is a submenu that Ham mods share. The same switches and the list of favorites are in `BepInEx/config/ham.elin.smartabilities.cfg`.
+Press **Esc**, open **Ham** and choose its first entry. The settings window of the Ham mods opens, which looks like the guide of the Ham mods. **Smart Crafting** on the left has three switches, all on by default. A change applies at once, and the button at the bottom of the window puts the page back to its defaults. **Ham** is a submenu that Ham mods share. The same switches and the list of favorites are in `BepInEx/config/ham.elin.smartabilities.cfg`.
 
 | Setting | Effect |
 |---|---|

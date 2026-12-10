@@ -1,0 +1,5 @@
+$功能
+start,智能仓库
+moving,存取物品
+search,搜索与筛选
+snapshots,其他据点与帐篷

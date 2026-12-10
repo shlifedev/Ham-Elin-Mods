@@ -1,0 +1,102 @@
+# Ham Smart Storage verification scenario.
+# Run with: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-storage.txt -ExtraMod HamSmartStorage -OnlyRepoMods -Keep
+load
+wait|120
+zone|
+wait|350
+call|HamSmartStorage.Automation|Run|hooks
+call|HamSmartStorage.Automation|Run|ability
+call|HamSmartStorage.Automation|Run|icon
+call|HamSmartStorage.Automation|Run|clear-snaps
+call|HamSmartStorage.Automation|Run|slots-put
+call|HamSmartStorage.Automation|Run|slots-check
+call|HamSmartStorage.Automation|Run|slots-check|loaded
+call|HamSmartStorage.Automation|Run|seed-sample
+wait|20
+call|HamSmartStorage.Automation|Run|use
+wait|20
+call|HamSmartStorage.Automation|Run|resize|0|0
+call|HamSmartStorage.Automation|Run|slot-size|1
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|group|off
+wait|15
+call|HamSmartStorage.Automation|Run|state
+shot|01-grid-kr
+# Horizontal grouped multi-select status popover (3 columns)
+call|HamSmartStorage.Automation|Run|popover|status
+call|HamSmartStorage.Automation|Run|status|Blessed
+call|HamSmartStorage.Automation|Run|status|Unidentified
+wait|15
+shot|02-popover-status-kr
+# Horizontal grouped multi-select effect popover by element kind
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|popover|effect
+call|HamSmartStorage.Automation|Run|toggle-effect|0
+wait|15
+shot|03-popover-effect-kr
+call|HamSmartStorage.Automation|Run|popover|close
+call|HamSmartStorage.Automation|Run|clear-filters
+# Verify sidebar category multi-select still works via toggle-cat
+call|HamSmartStorage.Automation|Run|toggle-cat|0
+call|HamSmartStorage.Automation|Run|toggle-cat|2
+call|HamSmartStorage.Automation|Run|clear-filters
+# Select container, rename inline-backed c_altName, widen window to verify dynamic grid reflow
+call|HamSmartStorage.Automation|Run|select-box|0
+call|HamSmartStorage.Automation|Run|rename|메인 보관함
+call|HamSmartStorage.Automation|Run|resize|960|560
+wait|15
+shot|04-box-wide-kr
+call|HamSmartStorage.Automation|Run|resize|0|0
+call|HamSmartStorage.Automation|Run|select|all
+wait|15
+# Native drag start/cancel and vanilla Shift withdraw check
+call|HamSmartStorage.Automation|Run|drag-start|0
+wait|5
+call|HamSmartStorage.Automation|Run|drag-cancel
+wait|10
+call|HamSmartStorage.Automation|Run|state
+call|HamSmartStorage.Automation|Run|shift-withdraw|0
+wait|10
+call|HamSmartStorage.Automation|Run|state
+call|HamSmartStorage.Automation|Run|withdraw|0|1
+call|HamSmartStorage.Automation|Run|deposit|0|1
+wait|15
+# Native container config menu, strict Shift distribution check, and Ham Options gear auto-reopen
+call|HamSmartStorage.Automation|Run|box-config|0|keep|distribution
+wait|10
+shot|07-box-config-kr
+call|HamSmartStorage.Automation|Run|box-config-close
+wait|5
+# A press and drag on a slot, a section heading or the viewport must not pan the grid
+call|HamSmartStorage.Automation|Run|drag-pan|120
+# Shift hover marks the destination in All view (sidebar row, section rim, bottom strip) and must not scroll the grid
+call|HamSmartStorage.Automation|Run|shift-preview|0
+wait|10
+shot|08-shift-preview-kr
+call|HamSmartStorage.Automation|Run|shift-preview|off
+wait|5
+call|HamSmartStorage.Automation|Run|check-dist-shift
+wait|5
+call|HamSmartStorage.Automation|Run|open-settings
+wait|20
+call|HamSmartStorage.Automation|Run|close-settings
+wait|20
+call|HamSmartStorage.Automation|Run|state
+call|HamSmartStorage.Automation|Run|close
+wait|20
+# Travel to Mysilia and verify read-only snapshot from outside the base.
+zone|mysilia
+wait|300
+call|HamSmartStorage.Automation|Run|open
+wait|20
+call|HamSmartStorage.Automation|Run|state
+shot|05-snapshot-kr
+language|EN
+wait|20
+call|HamSmartStorage.Automation|Run|close
+wait|10
+call|HamSmartStorage.Automation|Run|open
+wait|20
+shot|06-snapshot-en
+call|HamSmartStorage.Automation|Run|close
+wait|10

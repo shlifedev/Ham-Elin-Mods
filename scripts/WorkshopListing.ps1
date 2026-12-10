@@ -1,4 +1,4 @@
-param(
+﻿param(
     # Mod folder names. Default: every mod with steamworks/desc/.
     [string[]]$Mod,
     # With one mod: copy this language's description to the clipboard, ready to paste on the item page.
@@ -480,16 +480,35 @@ if ($Compare) {
         }
         if (!($steamTexts.Values | Where-Object { $null -ne $_ })) { throw "Steam's Web API answered no request (status $script:apiStatus)." }
         # Steam's other languages, to name a text that the repository does not keep. This is a note and
-        # not a check, so each gets one try.
+        # not a check, so each gets one try in parallel. Never write the request URL (it holds the key).
         $kept = @($languages.Values | ForEach-Object { $_.Number })
-        for ($number = 0; $number -lt $steamLanguages.Count; $number++) {
-            if ($number -in $kept) { continue }
-            $texts = Get-SteamTexts $ids $number -Once
-            if ($null -eq $texts) { continue }
-            foreach ($id in $texts.Keys) {
-                if (!$texts[$id].Own) { continue }
+        $otherNumbers = @(0..($steamLanguages.Count - 1) | Where-Object { $_ -notin $kept })
+        $apiKey = $env:STEAM_WEB_API_KEY
+        $foundForeign = @($otherNumbers | ForEach-Object -Parallel {
+            $number = $_
+            $idsLocal = $using:ids
+            $keyLocal = $using:apiKey
+            $owned = [Collections.Generic.List[string]]::new()
+            for ($from = 0; $from -lt $idsLocal.Count; $from += 50) {
+                $part = @($idsLocal[$from..([Math]::Min($from + 49, $idsLocal.Count - 1))])
+                $query = @("key=$([uri]::EscapeDataString($keyLocal))", "language=$number")
+                for ($i = 0; $i -lt $part.Count; $i++) { $query += "publishedfileids%5B$i%5D=$($part[$i])" }
+                try {
+                    $answer = Invoke-RestMethod -TimeoutSec 60 -UserAgent 'workshop-listing-check' `
+                        -Uri ('https://api.steampowered.com/IPublishedFileService/GetDetails/v1/?' + ($query -join '&'))
+                } catch { continue }
+                foreach ($item in $answer.response.publishedfiledetails) {
+                    if ($item.result -eq 1 -and [int]$item.language -eq $number) {
+                        $owned.Add([string]$item.publishedfileid)
+                    }
+                }
+            }
+            if ($owned.Count) { [pscustomobject]@{ Number = $number; Ids = @($owned) } }
+        } -ThrottleLimit 6 | Sort-Object Number)
+        foreach ($entry in $foundForeign) {
+            foreach ($id in $entry.Ids) {
                 if (!$foreignTexts.ContainsKey($id)) { $foreignTexts[$id] = [Collections.Generic.List[string]]::new() }
-                $foreignTexts[$id].Add($steamLanguages[$number])
+                $foreignTexts[$id].Add($steamLanguages[$entry.Number])
             }
         }
     } elseif (!$useKey) {

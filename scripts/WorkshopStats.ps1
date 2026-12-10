@@ -35,10 +35,12 @@ if ($env:STEAM_WEB_API_KEY) {
         foreach ($item in $response.response.publishedfiledetails) { $detailed[[string]$item.publishedfileid] = $item }
     } catch {
         # Keep the numbers that need no key. The message leaves out the request URL, which holds the key.
-        Write-Warning "IPublishedFileService/GetDetails failed, so ratings are not recorded this time: $($_.Exception.Response.StatusCode)"
+        $msg = "IPublishedFileService/GetDetails failed, so ratings are not recorded this time: $($_.Exception.Response.StatusCode)"
+        if ($env:GITHUB_ACTIONS -eq 'true') { Write-Output "::warning::$msg" } else { Write-Warning $msg }
     }
 } else {
-    Write-Warning 'STEAM_WEB_API_KEY is not set, so ratings, followers and comments are not recorded.'
+    $msg = 'STEAM_WEB_API_KEY is not set, so ratings, followers and comments are not recorded.'
+    if ($env:GITHUB_ACTIONS -eq 'true') { Write-Output "::warning::$msg" } else { Write-Warning $msg }
 }
 
 $now = [DateTime]::UtcNow
@@ -71,14 +73,46 @@ $rows = @(foreach ($mod in $mods) {
 })
 if ($rows.Count -eq 0) { throw 'Steam returned no details for any mod.' }
 
+# Reads only the trailing window of a growing CSV so 24-hour lookup stays O(1) as the file grows.
+# Falls back to reading the whole file when the file is small or the tail has no row older than 12 hours.
+function Read-RecentCsv([string]$Path, [int]$TailBytes = 524288) {
+    if (!(Test-Path -LiteralPath $Path)) { return @() }
+    $file = Get-Item -LiteralPath $Path
+    if ($file.Length -le $TailBytes) { return @(Import-Csv -LiteralPath $Path) }
+    $stream = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+    try {
+        $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8, $true)
+        $header = $reader.ReadLine()
+        if ([string]::IsNullOrWhiteSpace($header)) { return @() }
+        [void]$stream.Seek(-$TailBytes, 'End')
+        $reader.DiscardBufferedData()
+        [void]$reader.ReadLine() # discard partial line at seek boundary
+        $lines = [Collections.Generic.List[string]]::new()
+        $lines.Add($header)
+        while ($null -ne ($line = $reader.ReadLine())) {
+            if ($line) { $lines.Add($line) }
+        }
+        return @($lines | ConvertFrom-Csv)
+    } finally { $stream.Dispose() }
+}
+
 # The change over a day compares with the earlier row nearest to 24 hours ago, at least 12 hours old,
 # so scheduled runs that start late still find their row from the day before.
-$history = @(if (Test-Path -LiteralPath $Out) { Import-Csv -LiteralPath $Out })
+$history = @(Read-RecentCsv $Out)
 $dayAgo = $now.AddHours(-24)
+$cutoff = $now.AddHours(-12)
 $history | ForEach-Object {
     $time = [DateTime]::ParseExact($_.time_utc, $format, [cultureinfo]::InvariantCulture, 'AdjustToUniversal, AssumeUniversal')
     $_ | Add-Member -NotePropertyName Distance -NotePropertyValue ([math]::Abs(($time - $dayAgo).TotalMinutes))
-    $_ | Add-Member -NotePropertyName Recent -NotePropertyValue ($time -gt $now.AddHours(-12))
+    $_ | Add-Member -NotePropertyName Recent -NotePropertyValue ($time -gt $cutoff)
+}
+if ($history.Count -and !($history | Where-Object { !$_.Recent } | Select-Object -First 1) -and (Get-Item -LiteralPath $Out).Length -gt 524288) {
+    $history = @(Import-Csv -LiteralPath $Out)
+    $history | ForEach-Object {
+        $time = [DateTime]::ParseExact($_.time_utc, $format, [cultureinfo]::InvariantCulture, 'AdjustToUniversal, AssumeUniversal')
+        $_ | Add-Member -NotePropertyName Distance -NotePropertyValue ([math]::Abs(($time - $dayAgo).TotalMinutes))
+        $_ | Add-Member -NotePropertyName Recent -NotePropertyValue ($time -gt $cutoff)
+    }
 }
 function Format-Count($row, $before, [string]$column) {
     if ([string]::IsNullOrEmpty([string]$row.$column)) { return '-' }

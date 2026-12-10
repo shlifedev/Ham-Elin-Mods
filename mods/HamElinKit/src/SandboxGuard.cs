@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
@@ -66,8 +67,11 @@ namespace HamElinKit {
                 foreach (string method in new[]{nameof(Steam.GetAchievement), nameof(Steam.ResetAchievement), nameof(Steam.ResetAllAchievement)})
                     Hook(h, typeof(Steam), method, nameof(AllowGlobalWrite));
                 Hook(h, typeof(CoreConfig), nameof(CoreConfig.Save), nameof(AllowGlobalWrite));
-                foreach (string method in new[]{nameof(Net.SendChat), nameof(Net.SendVote), nameof(Net.SendBook), nameof(Net.UploadFile)})
-                    Hook(h, typeof(Net), method, nameof(AllowGlobalWrite));
+                // Online posting (chat, vote, book, uploader). Nightly EA 23.365 dropped the
+                // four named methods, so take whatever Send*/Upload* methods Net has instead
+                // of naming them: a build without them has nothing to block here.
+                foreach (MethodInfo method in NetWrites())
+                    h.Patch(method, Patch(nameof(AllowGlobalWrite)));
                 installed = true;
             } catch (Exception e) {
                 h.UnpatchSelf();
@@ -79,6 +83,10 @@ namespace HamElinKit {
             MethodInfo target = AccessTools.Method(type, name) ?? throw new MissingMethodException(type.Name, name);
             h.Patch(target, Patch(prefix), Patch(postfix), finalizer: Patch(finalizer));
         }
+
+        internal static IEnumerable<MethodInfo> NetWrites() =>
+            typeof(Net).GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .Where(m => !m.IsGenericMethodDefinition && (m.Name.StartsWith("Send", StringComparison.Ordinal) || m.Name.StartsWith("Upload", StringComparison.Ordinal)));
 
         static HarmonyMethod Patch(string name) => name == null ? null : new HarmonyMethod(typeof(SandboxGuard), name);
         static bool AllowGlobalWrite() => !Isolated;

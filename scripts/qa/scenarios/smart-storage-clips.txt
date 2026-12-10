@@ -1,0 +1,145 @@
+# Records the clips of the Ham Smart Storage guide pages: the window, moving items, search and filters,
+# and read-only snapshots of other bases.
+# Run: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-storage-clips.txt -ExtraMod HamSmartStorage -OnlyRepoMods -Keep
+# Each record step takes the part of the 2560x1440 screen that holds the Smart Storage window, at 15
+# frames a second. The isolated player runs at about 100 frames a second, which the waits count.
+# Encode each recording into the guide with scripts/qa/Clip.ps1:
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name window -Width 860 -Out mods/HamSmartStorage/package/Guide/clips/window.webm
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name moving -Width 860 -Out mods/HamSmartStorage/package/Guide/clips/moving.webm
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name search -Width 860 -Out mods/HamSmartStorage/package/Guide/clips/search.webm
+#   pwsh scripts/qa/Clip.ps1 -Run <QA directory> -Name snapshots -Width 860 -Out mods/HamSmartStorage/package/Guide/clips/snapshots.webm
+# Clips are recorded in English (language|EN), the language every guide falls back to. Run at normal
+# speed (no -Speed), so the clips play at the game's pace. Needs a save with an owned base and Mysilia.
+load
+language|EN
+wait|60
+zone|
+# Zone entry messages cover the left of the screen for a few seconds.
+wait|600
+widget-off|QuestTracker
+widget-off|MainText
+call|HamSmartStorage.Automation|Run|hooks
+call|HamSmartStorage.Automation|Run|tooltips|off
+call|HamSmartStorage.Automation|Run|clear-snaps
+call|HamSmartStorage.Automation|Run|clear-favorites
+call|HamSmartStorage.Automation|Run|zone-name|Meadow
+call|HamSmartStorage.Automation|Run|seed-sample
+# Set default size and clear filters once before recording.
+call|HamSmartStorage.Automation|Run|open
+wait|15
+call|HamSmartStorage.Automation|Run|resize|0|0
+call|HamSmartStorage.Automation|Run|slot-size|1
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|group|off
+call|HamSmartStorage.Automation|Run|select|all
+call|HamSmartStorage.Automation|Run|close
+wait|30
+# 1. Opening via the ability, picking a container, starring it, renaming it and opening container settings.
+record|window|15|812|356|936|688
+wait|70
+call|HamSmartStorage.Automation|Run|use
+wait|140
+call|HamSmartStorage.Automation|Run|select-box|0
+wait|110
+call|HamSmartStorage.Automation|Run|star|0
+wait|110
+call|HamSmartStorage.Automation|Run|rename|Main Chest
+wait|110
+call|HamSmartStorage.Automation|Run|box-config|0|keep||1090|790
+wait|180
+call|HamSmartStorage.Automation|Run|box-config-close
+wait|40
+call|HamSmartStorage.Automation|Run|select|all
+wait|110
+record-stop
+call|HamSmartStorage.Automation|Run|clear-favorites
+call|HamSmartStorage.Automation|Run|dump-mode|1
+wait|30
+# 2. Shift-hover destination preview, withdrawing and depositing items, and Dump.
+record|moving|15|812|356|936|688
+wait|80
+call|HamSmartStorage.Automation|Run|shift-preview|0
+wait|160
+call|HamSmartStorage.Automation|Run|shift-preview|off
+wait|50
+call|HamSmartStorage.Automation|Run|shift-withdraw|0
+wait|120
+call|HamSmartStorage.Automation|Run|withdraw|0|1
+wait|120
+call|HamSmartStorage.Automation|Run|deposit|0|1
+wait|130
+call|HamSmartStorage.Automation|Run|dump
+wait|170
+record-stop
+call|HamSmartStorage.Automation|Run|dump-mode|0
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|group|off
+call|HamSmartStorage.Automation|Run|select|all
+wait|30
+# 3. Search narrowing the grid, Status multi-select filter, and Group with expandable strip.
+record|search|15|812|356|936|688
+wait|70
+call|HamSmartStorage.Automation|Run|search|p
+wait|14
+call|HamSmartStorage.Automation|Run|search|po
+wait|14
+call|HamSmartStorage.Automation|Run|search|pot
+wait|14
+call|HamSmartStorage.Automation|Run|search|poti
+wait|14
+call|HamSmartStorage.Automation|Run|search|potio
+wait|14
+call|HamSmartStorage.Automation|Run|search|potion
+wait|120
+call|HamSmartStorage.Automation|Run|clear-filters
+wait|60
+call|HamSmartStorage.Automation|Run|popover|status
+wait|80
+call|HamSmartStorage.Automation|Run|status|Blessed
+wait|80
+call|HamSmartStorage.Automation|Run|status|Unidentified
+wait|110
+call|HamSmartStorage.Automation|Run|popover|close
+wait|60
+call|HamSmartStorage.Automation|Run|clear-filters
+wait|50
+call|HamSmartStorage.Automation|Run|select-box|2
+wait|40
+call|HamSmartStorage.Automation|Run|group|on
+wait|90
+call|HamSmartStorage.Automation|Run|expand-first
+wait|170
+record-stop
+call|HamSmartStorage.Automation|Run|select|all
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|group|off
+call|HamSmartStorage.Automation|Run|snapshot-save
+call|HamSmartStorage.Automation|Run|close
+wait|20
+# 4. Away from home in Mysilia: opening the saved base snapshot in read-only mode and filtering it.
+zone|mysilia
+wait|400
+widget-off|QuestTracker
+wait|30
+record|snapshots|15|812|356|936|688
+wait|70
+call|HamSmartStorage.Automation|Run|open
+wait|150
+call|HamSmartStorage.Automation|Run|search|r
+wait|15
+call|HamSmartStorage.Automation|Run|search|ro
+wait|15
+call|HamSmartStorage.Automation|Run|search|rod
+wait|120
+call|HamSmartStorage.Automation|Run|clear-filters
+wait|60
+call|HamSmartStorage.Automation|Run|popover|status
+wait|70
+call|HamSmartStorage.Automation|Run|status|Blessed
+wait|120
+call|HamSmartStorage.Automation|Run|popover|close
+wait|110
+record-stop
+call|HamSmartStorage.Automation|Run|clear-filters
+call|HamSmartStorage.Automation|Run|close
+wait|10

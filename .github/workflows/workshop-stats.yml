@@ -1,10 +1,12 @@
 name: Record Workshop stats
 
-# A Workshop item page shows only the current numbers. Every hour this records them for each mod with a
+# A Workshop item page shows only the current numbers. This records them for each mod with a
 # workshopItemId (unique visitors, subscribers, favorites and, with a Web API key, ratings) and appends them to
 # workshop-stats.csv on the workshop-stats-data branch, which the first run creates. It also copies the dashboard
-# scripts/stats/index.html there, which GitHub Pages serves. GitHub starts scheduled runs late or skips them, so
-# rows can be hours apart. See scripts/docs/release.md.
+# scripts/stats/index.html there, which GitHub Pages serves.
+# The hourly schedule acts as a fallback and skips when a fresh record was already written within 50 minutes
+# (for example by an external workflow_dispatch scheduler), avoiding duplicate commits and Pages builds.
+# See scripts/docs/release.md.
 on:
   schedule:
     - cron: '41 * * * *'
@@ -33,6 +35,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Check out the data branch
+        id: data
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           git fetch --depth 1 origin "refs/heads/$env:DATA_BRANCH" 2>$null
           if ($LASTEXITCODE -eq 0) {
@@ -44,17 +49,41 @@ jobs:
           }
           if ($LASTEXITCODE) { throw "Could not prepare the $env:DATA_BRANCH worktree." }
 
+          # Skip fallback schedule runs when another trigger already recorded numbers recently.
+          $skip = $false
+          $csv = Join-Path $env:DATA_DIR 'workshop-stats.csv'
+          if ($env:EVENT_NAME -eq 'schedule' -and (Test-Path -LiteralPath $csv)) {
+              $lastLine = Get-Content -LiteralPath $csv -Tail 1
+              if ($lastLine -match '^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z),') {
+                  $lastTime = [DateTime]::ParseExact($Matches[1], "yyyy-MM-dd'T'HH:mm:ss'Z'", [cultureinfo]::InvariantCulture, 'AdjustToUniversal, AssumeUniversal')
+                  $ageMin = ([DateTime]::UtcNow - $lastTime).TotalMinutes
+                  if ($ageMin -lt 50) {
+                      Write-Output "Last record was $([math]::Round($ageMin, 1)) minutes ago ($($Matches[1])). Skipping fallback schedule run."
+                      "Skipped fallback schedule run: last record was $([math]::Round($ageMin, 1)) minutes ago." >> $env:GITHUB_STEP_SUMMARY
+                      $skip = $true
+                  }
+              }
+          }
+          "skip=$($skip.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
       - name: Record the numbers
+        if: steps.data.outputs.skip != 'true'
         env:
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
         run: ./scripts/WorkshopStats.ps1 -Out (Join-Path $env:DATA_DIR 'workshop-stats.csv')
 
       - name: Commit and push
+        if: steps.data.outputs.skip != 'true'
         run: |
           # The dashboard that GitHub Pages serves from the data branch reads the CSV beside it.
           Copy-Item scripts/stats/index.html (Join-Path $env:DATA_DIR 'index.html') -Force
           New-Item -ItemType File -Force (Join-Path $env:DATA_DIR '.nojekyll') | Out-Null
           git -C $env:DATA_DIR add workshop-stats.csv index.html .nojekyll
+          git -C $env:DATA_DIR diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+              Write-Output 'No changes to commit.'
+              exit 0
+          }
           git -C $env:DATA_DIR -c user.name='github-actions[bot]' -c user.email='41898283+github-actions[bot]@users.noreply.github.com' `
               commit --quiet -m "Record Workshop stats $(Get-Date -AsUTC -Format 'yyyy-MM-dd HH:mm') UTC"
           if ($LASTEXITCODE) { throw 'Commit failed.' }

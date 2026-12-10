@@ -29,6 +29,9 @@ concurrency:
   group: workshop-listing-check
   cancel-in-progress: false
 
+env:
+  ISSUE_LABEL: workshop-listing
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -45,6 +48,7 @@ jobs:
           persist-credentials: false
           # The issue names the commit that last changed a mod's texts, which needs the history.
           fetch-depth: 0
+          filter: blob:none
 
       - name: Compare with Steam
         env:
@@ -67,7 +71,10 @@ jobs:
           $folder = Join-Path $env:RUNNER_TEMP 'listing'
           $result = Get-Content -LiteralPath (Join-Path $folder 'result.json') -Raw | ConvertFrom-Json
           $dry = $env:DRY_RUN -eq 'true'
-          $found = gh issue list --repo $env:GITHUB_REPOSITORY --state open --limit 500 --json number,title,body
+          if (!$dry) {
+              gh label create $env:ISSUE_LABEL --repo $env:GITHUB_REPOSITORY --color 'fbca04' --description 'Workshop title or description differs from the repository' --force | Out-Null
+          }
+          $found = gh issue list --repo $env:GITHUB_REPOSITORY --state open --limit 500 --json number,title,body,labels
           if ($LASTEXITCODE) { throw 'Could not list the issues.' }
           $open = @(($found -join "`n") | ConvertFrom-Json)
           $summary = @('| Mod | Listing on Steam | Issue |', '|---|---|---|')
@@ -83,19 +90,25 @@ jobs:
                   if (!$issue) {
                       if ($dry) { $note = 'would open an issue'; $bodies += "## $title", '', $body, '' }
                       else {
-                          $url = gh issue create --repo $env:GITHUB_REPOSITORY --title $title --body-file $file
+                          $url = gh issue create --repo $env:GITHUB_REPOSITORY --title $title --label $env:ISSUE_LABEL --body-file $file
                           if ($LASTEXITCODE) { throw "Could not create the issue for $($mod.name)." }
                           $note = "opened #$(($url -split '/')[-1])"
                       }
-                  } elseif ((([string]$issue.body) -replace "`r", '').TrimEnd() -cne $body) {
-                      # An edit sends no notification. The issue was the notice; this keeps its texts current.
-                      if ($dry) { $note = "would update #$($issue.number)"; $bodies += "## $title", '', $body, '' }
-                      else {
-                          gh issue edit $issue.number --repo $env:GITHUB_REPOSITORY --title $title --body-file $file | Out-Null
-                          if ($LASTEXITCODE) { throw "Could not update #$($issue.number)." }
-                          $note = "updated #$($issue.number)"
+                  } else {
+                      $hasLabel = @($issue.labels | Where-Object name -eq $env:ISSUE_LABEL).Count -gt 0
+                      if (!$dry -and !$hasLabel) {
+                          gh issue edit $issue.number --repo $env:GITHUB_REPOSITORY --add-label $env:ISSUE_LABEL | Out-Null
                       }
-                  } else { $note = "#$($issue.number), unchanged" }
+                      if ((([string]$issue.body) -replace "`r", '').TrimEnd() -cne $body) {
+                          # An edit sends no notification. The issue was the notice; this keeps its texts current.
+                          if ($dry) { $note = "would update #$($issue.number)"; $bodies += "## $title", '', $body, '' }
+                          else {
+                              gh issue edit $issue.number --repo $env:GITHUB_REPOSITORY --title $title --body-file $file | Out-Null
+                              if ($LASTEXITCODE) { throw "Could not update #$($issue.number)." }
+                              $note = "updated #$($issue.number)"
+                          }
+                      } else { $note = "#$($issue.number), unchanged" }
+                  }
               } elseif ($mod.state -eq 'same' -and $issue) {
                   if ($dry) { $note = "would close #$($issue.number)" }
                   else {

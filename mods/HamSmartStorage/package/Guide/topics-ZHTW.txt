@@ -1,0 +1,5 @@
+$功能
+start,智慧倉庫
+moving,存取物品
+search,搜尋與篩選
+snapshots,其他據點與帳篷

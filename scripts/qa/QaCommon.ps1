@@ -57,7 +57,9 @@ function Set-QaModFilter([string]$Game, [string]$Player, [string[]]$Keep = @()) 
 
 # Builds the disposable player folder and returns its paths.
 # -OnlyRepoMods leaves out local packages that are neither built into the game nor under test.
-function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix, [string[]]$ExtraMods = @(), [bool]$OnlyRepoMods = $false) {
+# The player is silent unless $Sound is set: the user asked for test runs without sound, which would
+# otherwise play over whatever they are doing, also from the off-screen window of a step script.
+function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix, [string[]]$ExtraMods = @(), [bool]$OnlyRepoMods = $false, [bool]$Sound = $false) {
     Enter-QaLock
     $repo = Get-RepoRoot
     if (!$Dll) {
@@ -73,6 +75,12 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
     foreach ($file in 'config.txt', 'elin.ini', 'version.txt') {
         $p = Join-Path (Split-Path $Source) $file
         if (Test-Path -LiteralPath $p) { Copy-Item -LiteralPath $p -Destination "$q/Save" }
+    }
+    # Mute the copy of the settings. The installed game's settings are only read.
+    $settings = "$q/Save/config.txt"
+    if (!$Sound -and (Test-Path -LiteralPath $settings)) {
+        $text = [IO.File]::ReadAllText($settings) -replace '"(volume(?:Master|BGM|SFX|AMB))":\s*[-+\d.eE]+', '"$1": 0.0'
+        [IO.File]::WriteAllText($settings, $text)
     }
     Copy-Item -LiteralPath "$Game/Elin.exe" -Destination "$player/ElinLabPlayer.exe"
     foreach ($n in 'version.json', 'doorstop_config.ini', 'winhttp.dll', 'UnityPlayer.dll') { Copy-Item -LiteralPath "$Game/$n" -Destination $player }

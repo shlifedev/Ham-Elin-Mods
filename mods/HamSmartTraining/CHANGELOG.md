@@ -19,4 +19,5 @@ Player-facing changes to Ham Smart Training, newest first, in one section per `<
 - Its icon is a book on a green stone.
 
 ### Settings
+- The settings window of the Ham mods has a new look, the one of the Ham Guide: a white window with the mods and their pages in a sidebar, and check boxes, sliders and buttons that are easier to read. The settings themselves are the same.
 - **Require a contract with the trainer** is in the settings window of the Ham mods: press **Esc**, open **Ham** and choose its first entry, then **Smart Training** on the left. Switch it off and every trainer teaches at once.

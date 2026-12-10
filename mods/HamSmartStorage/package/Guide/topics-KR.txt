@@ -1,0 +1,5 @@
+$기능
+start,똑똑한 창고
+moving,아이템 옮기기
+search,검색과 필터
+snapshots,다른 거점과 텐트
