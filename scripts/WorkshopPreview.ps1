@@ -49,6 +49,7 @@ try {
         try {
             $captureWidth = $image.Width
             $windowCropUrl = $null
+            $windowCropUrls = @()
             if ($spec.behind -and $spec.behind.windowCrop) {
                 $wc = $spec.behind.windowCrop
                 $winBmp = $image.Clone([Drawing.Rectangle]::new([int]$wc.x, [int]$wc.y, [int]$wc.width, [int]$wc.height), $image.PixelFormat)
@@ -57,6 +58,17 @@ try {
                 try { $winBmp.Save($winPath, [Drawing.Imaging.ImageFormat]::Png) }
                 finally { $winBmp.Dispose() }
                 $windowCropUrl = Get-FileUrl $winPath
+            } elseif ($spec.behind -and $spec.behind.windowCrops) {
+                New-Item -ItemType Directory -Force $profileDir | Out-Null
+                $idx = 0
+                foreach ($wc in $spec.behind.windowCrops) {
+                    $winBmp = $image.Clone([Drawing.Rectangle]::new([int]$wc.x, [int]$wc.y, [int]$wc.width, [int]$wc.height), $image.PixelFormat)
+                    $winPath = Join-Path $profileDir "$name-window-$idx.png"
+                    try { $winBmp.Save($winPath, [Drawing.Imaging.ImageFormat]::Png) }
+                    finally { $winBmp.Dispose() }
+                    $windowCropUrls += [pscustomobject]@{ Url = (Get-FileUrl $winPath); Left = $wc.left; Width = $wc.widthPx }
+                    $idx++
+                }
             }
         } finally { $image.Dispose() }
 
@@ -69,43 +81,103 @@ try {
         $f = $spec.frame
         $accent = if ($f) { $f.soft } else { $ring }
         $accentFade = if ($f) { "$($f.color)00" } else { '#CEB07000' }
+        $titleColor = if ($f -and $f.titleColor) { $f.titleColor } else { $gold }
+        $subtitleColor = if ($f -and $f.subtitleColor) { $f.subtitleColor } else { $gold }
         $titleShadow = if ($f) { $f.shadow } else { '#3A2A12' }
+        $subtitleShadow = if ($f -and $f.subtitleShadow) { $f.subtitleShadow } else { $titleShadow }
+        $chipText = if ($f -and $f.chipText) { $f.chipText } else { $gold }
+        $chipBorder = if ($f -and $f.chipBorder) { $f.chipBorder } else { $accent }
         $chipBg = if ($f) { $f.chipBg } else { '#1B1814D9' }
+        $chipShadow = if ($f -and $f.chipShadow) { ";box-shadow:$($f.chipShadow)" } else { '' }
+        $frameWidth = if ($f -and $f.width) { [int]$f.width } else { 8 }
+        $insetGlow = if ($f -and $f.insetGlow) { $f.insetGlow } else { "0 0 14px $($accent)55" }
         $frameCss = if ($f) {
-            "position:absolute;inset:12px;border:8px solid $($f.color);box-shadow:0 0 22px $($f.glow),inset 0 0 14px $($f.soft)55"
+            "position:absolute;inset:12px;border:${frameWidth}px solid $($f.color);box-shadow:0 0 $($f.glowSize ?? 22)px $($f.glow),inset $insetGlow"
         } else {
             "position:absolute;inset:16px;border:3px solid $ring;opacity:.85"
         }
+        $innerFrameHtml = if ($f -and $f.innerBorder) { "<div class=`"frame-in`"></div>" } else { '' }
+        $innerFrameCss = if ($f -and $f.innerBorder) { ".frame-in{position:absolute;inset:25px;border:2px solid $($f.innerBorder)}" } else { '' }
         $chips = ($spec.chips | ForEach-Object { "<span>$(ConvertTo-Html $_)</span>" }) -join ''
         if ($spec.behind) {
             $b = $spec.behind
             $behindUrl = Get-FileUrl (Join-Path $source $b.image)
-            $winLeft = [Math]::Round((1024 - [int]$b.windowWidth) / 2)
-            $shadowTop = [int]$b.windowTop - 22
+            $bgColor = if ($f -and $f.bg) { $f.bg } else { '#0F0A16' }
+            $topGrad = if ($f -and $f.topGrad) { $f.topGrad } else { '#0E0914FA 0,#0E0914EE 58%,#0E091400 100%' }
+            $botGrad = if ($f -and $f.botGrad) { $f.botGrad } else { '#0E091400 0,#0E0914E6 62%,#0E0914F8 100%' }
+            $botHeight = if ($f -and $f.botHeight) { [int]$f.botHeight } else { 195 }
+            $shotFilter = if ($f -and $f.shotFilter) { $f.shotFilter } else { 'brightness(.55)' }
+            $glowColor = if ($f) { $f.color } else { $ring }
+            $auraCss = if ($f -and $f.aura) { $f.aura } else { "width:480px;height:280px;top:268px;background:radial-gradient(ellipse at 50% 68%,${glowColor}66 0,#6B21A822 48%,transparent 74%)" }
+            $raysHtml = if ($f -and $f.rays) { '<div class="rays"></div>' } else { '' }
+            $raysCss = if ($f -and $f.rays) {
+                ".rays{position:absolute;left:50%;top:420px;width:1400px;height:1400px;transform:translate(-50%,-50%);background:repeating-conic-gradient(from -8deg,${glowColor}24 0deg 10deg,transparent 10deg 20deg);-webkit-mask-image:radial-gradient(circle at center,#000 0,#000 32%,transparent 68%);mask-image:radial-gradient(circle at center,#000 0,#000 32%,transparent 68%)}"
+            } else { '' }
+            $rulesHtml = if ($b.ruleWidth) { '<div class="rule l"></div><div class="rule r"></div>' } else { '' }
+            $rulesCss = if ($b.ruleWidth) {
+                ".rule{position:absolute;top:$($b.ruleTop)px;height:3px;width:$($b.ruleWidth)px}.rule.l{left:88px;background:linear-gradient(90deg,$accentFade,$accent)}.rule.r{right:88px;background:linear-gradient(270deg,$accentFade,$accent)}"
+            } else { '' }
+            $winRing = if ($b.winRing) { $b.winRing } else { '1px #000' }
+            $h1Top = if ($f -and $f.titleTop) { [int]$f.titleTop } else { 36 }
+            $h2Top = if ($f -and $f.subtitleTop) { [int]$f.subtitleTop } else { 178 }
+            if ($b.pixelated) {
+                $behindCss = ".behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX(-50%);width:$($b.size)px;image-rendering:pixelated;filter:drop-shadow(0 0 20px ${glowColor}88);-webkit-mask-image:linear-gradient(#000 0,#000 84%,transparent 100%);mask-image:linear-gradient(#000 0,#000 84%,transparent 100%)}"
+                $behindHtml = "<img class=`"behind`" src=`"$behindUrl`">"
+            } else {
+                $behindCss = ".behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX(-51%);width:$($b.size)px;height:$($b.size)px;filter:brightness(1.10) contrast(1.06) drop-shadow(0 -2px 14px ${glowColor}66)}"
+                $behindHtml = "<div class=`"behind`"><svg viewBox=`"0 0 100 100`" width=`"100%`" height=`"100%`" style=`"display:block;overflow:visible`"><defs><filter id=`"softEdge`" x=`"-15%`" y=`"-15%`" width=`"130%`" height=`"130%`"><feGaussianBlur stdDeviation=`"3.4`"/></filter><mask id=`"hamMask`"><rect width=`"100`" height=`"100`" fill=`"black`"/><path d=`"M 55,6 C 72,6 81,18 87,36 C 93,54 95,76 94,108 L 6,108 C 5,76 9,54 20,37 C 28,25 36,6 55,6 Z`" fill=`"white`" filter=`"url(#softEdge)`"/></mask></defs><image href=`"$behindUrl`" x=`"0`" y=`"0`" width=`"100`" height=`"100`" preserveAspectRatio=`"xMidYMid slice`" mask=`"url(#hamMask)`"/></svg></div>"
+            }
+            $crackCss = ''; $crackHtml = ''
+            if ($b.crackShade) {
+                $cs = $b.crackShade
+                $crackCss = ".crack-shade{position:absolute;left:$($cs.left)px;top:$($b.windowTop)px;width:$($cs.width)px;height:$($cs.height)px;background:linear-gradient(#00000070 0,#000000B5 55%,#0000 100%);pointer-events:none}"
+                $crackHtml = '<div class="crack-shade"></div>'
+            }
+            if ($windowCropUrls.Count -gt 0) {
+                $winCss = ".win{position:absolute;top:$($b.windowTop)px;display:block;box-shadow:0 16px 40px #000E,0 0 0 $winRing}"
+                $winHtml = ($windowCropUrls | ForEach-Object { "<img class=`"win`" src=`"$($_.Url)`" style=`"left:$($_.Left)px;width:$($_.Width)px`">" }) -join ''
+                $shadowCss = ''; $shadowHtml = ''
+            } else {
+                $winLeft = [Math]::Round((1024 - [int]$b.windowWidth) / 2)
+                $shadowTop = [int]$b.windowTop - 22
+                $shadowCss = ".win-shadow{position:absolute;left:${winLeft}px;top:${shadowTop}px;width:$($b.windowWidth)px;height:24px;background:linear-gradient(#0000 0,#000000B8 100%);pointer-events:none}"
+                $shadowHtml = '<div class="win-shadow"></div>'
+                $winCss = ".win{position:absolute;left:${winLeft}px;top:$($b.windowTop)px;width:$($b.windowWidth)px;display:block;border-radius:2px;box-shadow:0 18px 46px #000F,0 0 0 $winRing}"
+                $winHtml = "<img class=`"win`" src=`"$windowCropUrl`">"
+            }
+            $pawCss = ''; $pawHtml = ''
+            if ($b.paws) {
+                $pw = $b.paws
+                $pawUrl = Get-FileUrl (Join-Path $source $pw.image)
+                $pawCss = ".paw{position:absolute;top:$($pw.top)px;width:$($pw.width)px;image-rendering:pixelated;filter:drop-shadow(0 4px 6px #0009)}.paw.l{left:$($pw.left)px}.paw.r{left:$($pw.rightLeft)px;transform:scaleX(-1)}"
+                $pawHtml = "<img class=`"paw l`" src=`"$pawUrl`"><img class=`"paw r`" src=`"$pawUrl`">"
+            }
             $html = @"
 <!doctype html><meta charset="utf-8"><style>
-html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:#0F0A16}
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:$bgColor}
 *{box-sizing:border-box}
-.shot{position:absolute;inset:0;$shot;filter:brightness(.55)}
-.top{position:absolute;left:0;right:0;top:0;height:520px;background:linear-gradient(#0E0914FA 0,#0E0914EE 58%,#0E091400 100%)}
-.aura{position:absolute;left:50%;top:268px;transform:translateX(-50%);width:480px;height:280px;background:radial-gradient(ellipse at 50% 68%,$($f.color)66 0,#6B21A822 48%,transparent 74%)}
-.behind{position:absolute;left:50%;top:$($b.top)px;transform:translateX(-51%);width:$($b.size)px;height:$($b.size)px;filter:brightness(1.10) contrast(1.06) drop-shadow(0 -2px 14px $($f.color)66)}
-.win-shadow{position:absolute;left:${winLeft}px;top:${shadowTop}px;width:$($b.windowWidth)px;height:24px;background:linear-gradient(#0000 0,#000000B8 100%);pointer-events:none}
-.win{position:absolute;left:${winLeft}px;top:$($b.windowTop)px;width:$($b.windowWidth)px;display:block;border-radius:2px;box-shadow:0 18px 46px #000F,0 0 0 1px #000}
-.bottom{position:absolute;left:0;right:0;bottom:0;height:195px;background:linear-gradient(#0E091400 0,#0E0914E6 62%,#0E0914F8 100%)}
+.shot{position:absolute;inset:0;$shot;filter:$shotFilter}
+.top{position:absolute;left:0;right:0;top:0;height:520px;background:linear-gradient($topGrad)}
+$raysCss
+.aura{position:absolute;left:50%;transform:translateX(-50%);$auraCss}
+$rulesCss
+$behindCss
+$crackCss
+$shadowCss
+$winCss
+$pawCss
+.bottom{position:absolute;left:0;right:0;bottom:0;height:${botHeight}px;background:linear-gradient($botGrad)}
 .frame{$frameCss}
-h1{position:absolute;left:0;right:0;top:36px;margin:0;text-align:center;font:bold 136px/1 Georgia,serif;color:$gold;text-shadow:0 5px 0 $titleShadow,0 10px 28px #000;white-space:nowrap}
-h2{position:absolute;left:0;right:0;top:178px;margin:0;text-align:center;font:bold 72px/1 Georgia,serif;color:$gold;text-shadow:0 4px 0 $titleShadow,0 8px 22px #000}
-.rule{position:absolute;top:$($b.ruleTop)px;height:3px;width:$($b.ruleWidth)px}
-.rule.l{left:88px;background:linear-gradient(90deg,$accentFade,$accent)}
-.rule.r{right:88px;background:linear-gradient(270deg,$accentFade,$accent)}
+$innerFrameCss
+h1{position:absolute;left:0;right:0;top:${h1Top}px;margin:0;text-align:center;font:bold 136px/1 Georgia,serif;color:$titleColor;text-shadow:0 5px 0 $titleShadow,0 10px 28px #000;white-space:nowrap}
+h2{position:absolute;left:0;right:0;top:${h2Top}px;margin:0;text-align:center;font:bold 72px/1 Georgia,serif;color:$subtitleColor;text-shadow:0 4px 0 $subtitleShadow,0 8px 22px #000}
 .chips{position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:center;gap:16px}
-.chips span{font:bold 30px/1 Georgia,serif;color:$gold;padding:13px 24px 15px;border:2px solid $accent;border-radius:40px;background:$chipBg;white-space:nowrap}
-</style><body><div class="shot"></div><div class="top"></div><div class="aura"></div>
-<div class="rule l"></div><div class="rule r"></div>
-<div class="behind"><svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><defs><filter id="softEdge" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="3.4"/></filter><mask id="hamMask"><rect width="100" height="100" fill="black"/><path d="M 55,6 C 72,6 81,18 87,36 C 93,54 95,76 94,108 L 6,108 C 5,76 9,54 20,37 C 28,25 36,6 55,6 Z" fill="white" filter="url(#softEdge)"/></mask></defs><image href="$behindUrl" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" mask="url(#hamMask)"/></svg></div>
-<div class="win-shadow"></div><img class="win" src="$windowCropUrl">
-<div class="bottom"></div><div class="frame"></div>
+.chips span{font:bold 30px/1 Georgia,serif;color:$chipText;padding:13px 24px 15px;border:2px solid $chipBorder;border-radius:40px;background:$chipBg;white-space:nowrap$chipShadow}
+</style><body><div class="shot"></div><div class="top"></div>$raysHtml<div class="aura"></div>
+$rulesHtml
+$behindHtml
+$crackHtml$shadowHtml$winHtml$pawHtml
+<div class="bottom"></div><div class="frame"></div>$innerFrameHtml
 <h1>$(ConvertTo-Html $spec.title)</h1><h2>$(ConvertTo-Html $spec.subtitle)</h2>
 <div class="chips">$chips</div></body>
 "@
