@@ -9,7 +9,9 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 - Clamped the repeat preview scan to the map bounds and skipped unnecessary plant-family and harvest checks on non-matching tiles (included since 0.1.12).
 
 ### Fixes
-- Bug fixed.
+- With **The stamina rule also ends fishing, watering, cleaning and music** switched off, fishing no longer stops at the stamina line. Before, the switch left watering, cleaning and music alone but still ended fishing.
+- With **Include targets in places not seen yet** switched off, work in a marked area skips tiles the character has not seen. Before, the switch only held for repeating.
+- When the mod turns itself off after repeated errors, it also stops regrowing fruit and no longer adds its growth line to plants.
 
 ### Guide
 - Shortened and tightened the in-game guide pages in English, Korean, Japanese, Simplified Chinese, and Traditional Chinese into a plainer, more direct tone, and adjusted preview clip display widths (included since 0.1.12).

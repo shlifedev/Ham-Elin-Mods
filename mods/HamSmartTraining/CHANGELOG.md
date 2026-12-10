@@ -7,9 +7,6 @@ Player-facing changes to Ham Smart Training, newest first, in one section per `<
 ### Performance
 - Scans trainers on the current map once when opening or refreshing the window instead of repeating the scan for each trainer check and sidebar row, looks up home towns only when needed, and reuses platinum count and unlock state across rows drawn in the same frame (included since 1.0.6 with no behavior changes).
 
-### Fixes
-- Bug fixed.
-
 ### Guide
 - Shortened and tightened the in-game guide pages in English, Korean, Japanese, Simplified Chinese, and Traditional Chinese into a plainer, more direct tone, and adjusted preview clip display widths (included since 1.0.6).
 - A short guide in the game shows how to use the window and how to make a contract, with a clip of each. Press **Esc**, open **Ham** and choose **Ham Guide**. It follows the game's language in English, Korean, Japanese and Chinese, and the menu at its top right picks another.

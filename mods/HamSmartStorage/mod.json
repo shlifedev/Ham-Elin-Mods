@@ -7,6 +7,6 @@
   "packageFolder": "HamSmartStorage",
   "packageFiles": ["package.xml", "USAGE.md", "preview.jpg"],
   "packageFolders": ["Guide"],
-  "workshopItemId": "",
+  "workshopItemId": "3853878206",
   "shared": ["HamMenu", "HamCore", "HamOptions", "HamAbility", "HamMarkdown"]
 }

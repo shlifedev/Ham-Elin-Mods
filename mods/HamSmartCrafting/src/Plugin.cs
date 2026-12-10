@@ -21,7 +21,6 @@ namespace HamSmartCrafting {
         internal BepInEx.Configuration.ConfigEntry<bool> CraftableFirst, ConfirmLethal, StopBeforeExhaustion;
         internal BepInEx.Configuration.ConfigEntry<string> Favorites;
         Harmony harmony;
-        Game grantedGame;
 
         void Awake() {
             Instance = this;
@@ -30,13 +29,9 @@ namespace HamSmartCrafting {
             StopBeforeExhaustion = Config.Bind("General", "StopProcessingBeforeExhaustion", true, "Do not start or repeat processing (sawmill, spinner, ...) that could bring stamina below zero.");
             Favorites = Config.Bind("General", "Favorites", "", "Starred sidebar rows, separated by commas, such as st:workbench,pr:sawmill,cat:meal.");
             harmony = new Harmony(Id);
-            // A save file never holds the mod's ability as a hot bar slot; see HamAbilitySlots.
-            HamAbilitySlots.Use(SmartAbility.OwnAliasKey, SmartAbility.Alias);
-            Subscribe("elin.source.imported", SmartAbility.Register);
-            Subscribe("elin.source.lang_set", SmartAbility.ApplyNames);
-            Subscribe("elin.game.pre_save", HamAbilitySlots.Hide);
-            Subscribe("elin.game.post_save", () => HamAbilitySlots.Restore(false));
-            Guard("ability", SmartAbility.Register);
+            // The ability's row, names and icon, and a save file that never holds it as a hot bar
+            // slot; see shared/HamAbility.
+            HamAbility.Define(SmartAbility.Def);
             Hooks.Install(this);
             Guard("settings page", () => Hooks.RegisterOptions(this));
             // The guide window: its font hook, and the pages beside the DLL.
@@ -45,11 +40,6 @@ namespace HamSmartCrafting {
                 Guide.Init();
             });
             HamMod.Ready();
-        }
-
-        void Subscribe(string eventId, Action handler) {
-            Action guarded = () => Guard(eventId, handler);
-            Guard("subscribe " + eventId, () => BaseModManager.SubscribeEvent(eventId, guarded));
         }
 
         internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
@@ -63,16 +53,8 @@ namespace HamSmartCrafting {
         }
 
         void Update() {
-            // The ability is always known. Grant it once per loaded game, whichever way the game started.
-            if (!EClass.core || !EClass.core.IsGameStarted || EClass.game == null || EClass.game.isLoading) return;
-            if (!ReferenceEquals(grantedGame, EClass.game) && EClass.pc != null) {
-                grantedGame = EClass.game;
-                Guard("grant", SmartAbility.Grant);
-                Guard("hot bar", () => HamAbilitySlots.Restore(true));
-            } else if (HamAbilitySlots.Hidden) {
-                // The game does not say that a save is done when the save failed.
-                Guard("hot bar", () => HamAbilitySlots.Restore(false));
-            }
+            // The ability is granted once per loaded game. Nothing else runs while no game does.
+            if (!HamAbility.Tick()) return;
             SmartCraft.Tick();
         }
     }

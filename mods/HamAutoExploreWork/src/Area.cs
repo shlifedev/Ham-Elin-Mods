@@ -188,6 +188,9 @@ namespace HamAutoExploreWork {
             var cell = map.cells[x, z];
             var pc = EClass.pc;
             bool protect = Plugin.Instance.ProtectOwned.Value;
+            // With UnseenTargets off a tile the character has not seen is no target, whatever the
+            // tool. A wall counts as seen by the rule a repeat uses.
+            if (!Plugin.Instance.UnseenTargets.Value && !(cell.HasBlock ? Targets.Known(map, x, z) : cell.isSeen)) return 0;
             var point = new Point(x, z);
             switch (kind) {
                 case Mode.Plow: {
@@ -242,7 +245,7 @@ namespace HamAutoExploreWork {
                 task = mine;
                 return Target;
             }
-            if (!cell.HasObj || (!cell.isSeen && !Plugin.Instance.UnseenTargets.Value)) return 0;
+            if (!cell.HasObj) return 0;
             var harvest = TaskHarvest.TryGetAct(pc, point);
             if (harvest == null || harvest.mode != BaseTaskHarvest.HarvestType.Obj) return 0;
             // A crop the player sowed counts as a target once it can be harvested, and not before.

@@ -1,6 +1,6 @@
 # Testing Elin Kit
 
-Run QA on Windows with PowerShell 7, the .NET SDK and Steam running. The harness copies the player executable and a save slot, links game data with junctions, and redirects save paths to the temporary player. It reads the original save and installed mod DLL without writing to either. The user's game can stay open.
+Run QA on Windows with PowerShell 7, the .NET SDK and Steam running. The harness copies the player executable and a save slot, links game data with junctions, and redirects save paths to the temporary player. It reads the original save and installed mod DLL without writing to either. The user's game can stay open. The code that keeps a run off the real saves (the check for the run folder's `qa.marker`, the redirect of the save paths, the skipped Steam achievement calls, the dismissal of the missing-mod dialog and the screen capture) is in `scripts/qa/QaGuard.cs`, which `Add-QaFixture` compiles into both test plugins, `Fixture.cs` and `UiFixture.cs`: change it there, never in one plugin.
 
 ## Which check to run
 
@@ -278,8 +278,7 @@ Steps of the settings window, written as `call|HamAutoExploreWork.Automation|Run
 | `slide\|label\|value` | Set a slider as a drag that ends there does, or take the option of a choice by its number, from 0. |
 | `reset-ask`, `reset` | Press the button under the window, which asks first, or put the page back to its defaults without the question. |
 | `hit` | Fail with the buttons, check rows and sliders in view that a pointer over their middle would not get to, because something lies over them. `press` and `slide` call what a click would call and cannot tell; run `hit` on every page a scenario looks at, a few frames after it is drawn. |
-| `hover\|name\|n`, `hover\|off` | Put the pointer on the n-th control in view with this object name, from 0, or take it off again, to capture the tint under the pointer: `Mod` and `Page` are rows of the tree, `Toggle` a check row, `Option` an option of a choice, `Button` a button of a row or the reset button, `Slider` a slider and `Close` the close button. It sends the pointer events only; a real pointer still needs a look in the live game. |
-| `parts` | Log what the window found in the game and in the system: `sounds=True face=[Segoe UI, Malgun Gothic, …] strong=[Segoe UI Bold, …] icons=[Segoe Fluent Icons] shader=TextMeshPro/Sprite`. `sounds=False` means the game's settings window (`LayerConfig`) was not found and the window opens silently, `face=[game]` that the system fonts are missing and the game's font draws the text, `icons=[none]` that plain characters stand in for the signs, and `shader=default` that the game's UI shader tints the window. Check this after a game update. |
+| `parts` | Log which parts the window found in the prefab of the game's settings window (`LayerConfig`): `config=True frame=True paper=True close=True caption=True check=True slider=True button=True bottom=True group=True`. `config` is the prefab itself, `frame` its window, `paper`, `close` and `caption` the parchment, the close button and the caption of that window, `check`, `slider` and `button` a row of each kind, `bottom` the button under the window and `group` the frame of a group. A part that reads `False` is drawn by its plain fallback in `HamOptionsUi`. Check this after a game update. |
 
 A label is the row's text in the game's language or its beginning. When two rows of a page share a label, put the kind before it: `press|key:어빌리티 창 열기` or `press|button:어빌리티 창 열기` (`toggle`, `slider`, `choice`, `key`, `button`, `note`).
 

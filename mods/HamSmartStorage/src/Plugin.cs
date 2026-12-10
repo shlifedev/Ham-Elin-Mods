@@ -41,7 +41,6 @@ namespace HamSmartStorage {
         internal ConfigEntry<float> WindowHeight;
 
         Harmony harmony;
-        Game grantedGame;
         Thing pendingOpenBox;
         AI_Goto pendingWalk;
         Zone pendingZone;
@@ -80,17 +79,12 @@ namespace HamSmartStorage {
             WindowHeight = Config.Bind("State", "WindowHeight", 0f, "Saved window height (0 uses the default 10-row height).");
 
             harmony = new Harmony(Id);
-            HamAbilitySlots.Use(StorageAbility.OwnAliasKey, StorageAbility.Alias);
-            Subscribe("elin.source.imported", StorageAbility.Register);
-            Subscribe("elin.source.lang_set", StorageAbility.ApplyNames);
-            Subscribe("elin.game.pre_save", () => {
-                HamAbilitySlots.Hide();
-                Snapshots.CaptureCurrentZone();
-            });
-            Subscribe("elin.game.post_save", () => HamAbilitySlots.Restore(false));
-            Subscribe("elin.game.post_load", Snapshots.ResetCache);
-            Subscribe("elin.game.start_new", Snapshots.ResetCache);
-            Guard("ability", StorageAbility.Register);
+            // The ability's row, names and icon, and a save file that never holds it as a hot bar
+            // slot; see shared/HamAbility.
+            HamAbility.Define(StorageAbility.Def);
+            HamAbility.Subscribe("elin.game.pre_save", Snapshots.CaptureCurrentZone);
+            HamAbility.Subscribe("elin.game.post_load", Snapshots.ResetCache);
+            HamAbility.Subscribe("elin.game.start_new", Snapshots.ResetCache);
             Hooks.Install(this);
             Guard("settings page", () => Hooks.RegisterOptions(this));
             Guard("guide", () => {
@@ -98,11 +92,6 @@ namespace HamSmartStorage {
                 Guide.Init();
             });
             HamMod.Ready();
-        }
-
-        void Subscribe(string eventId, Action handler) {
-            Action guarded = () => Guard(eventId, handler);
-            Guard("subscribe " + eventId, () => BaseModManager.SubscribeEvent(eventId, guarded));
         }
 
         internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
@@ -152,15 +141,8 @@ namespace HamSmartStorage {
 
         void Update() {
             HamKeyDialog.Tick();
-            if (!EClass.core || !EClass.core.IsGameStarted || EClass.game == null || EClass.game.isLoading) return;
-            if (!ReferenceEquals(grantedGame, EClass.game) && EClass.pc != null) {
-                grantedGame = EClass.game;
-                Snapshots.ResetCache();
-                Guard("grant", StorageAbility.Grant);
-                Guard("hot bar", () => HamAbilitySlots.Restore(true));
-            } else if (HamAbilitySlots.Hidden) {
-                Guard("hot bar", () => HamAbilitySlots.Restore(false));
-            }
+            // The ability is granted once per loaded game, which also starts with no snapshots read.
+            if (!HamAbility.Tick(Snapshots.ResetCache)) return;
             Guard("walk target", TickPendingWalk);
             if (reopenAfterOptions && EClass.ui) {
                 if (EClass.ui.layers.Count > 0) {

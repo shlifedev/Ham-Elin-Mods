@@ -20,19 +20,14 @@ namespace HamSmartTraining {
         internal static string DataDir => Path.Combine(CorePath.RootData, "HamSmartTraining");
         internal BepInEx.Configuration.ConfigEntry<bool> RequireContract;
         Harmony harmony;
-        Game grantedGame;
 
         void Awake() {
             Instance = this;
             RequireContract = Config.Bind("General", "RequireTrainerContract", true, "Smart Training teaches a kind of skill only after the character has met a trainer of that kind and paid for a contract. Off: every trainer teaches at once.");
             harmony = new Harmony(Id);
-            // A save file never holds the mod's ability as a hot bar slot; see HamAbilitySlots.
-            HamAbilitySlots.Use(TrainAbility.OwnAliasKey, TrainAbility.Alias);
-            Subscribe("elin.source.imported", TrainAbility.Register);
-            Subscribe("elin.source.lang_set", TrainAbility.ApplyNames);
-            Subscribe("elin.game.pre_save", HamAbilitySlots.Hide);
-            Subscribe("elin.game.post_save", () => HamAbilitySlots.Restore(false));
-            Guard("ability", TrainAbility.Register);
+            // The ability's row, names and icon, and a save file that never holds it as a hot bar
+            // slot; see shared/HamAbility.
+            HamAbility.Define(TrainAbility.Def);
             Hooks.Install(this);
             Guard("settings page", () => Hooks.RegisterOptions(this));
             // The guide window: its font hook, and the pages beside the DLL.
@@ -41,11 +36,6 @@ namespace HamSmartTraining {
                 Guide.Init();
             });
             HamMod.Ready();
-        }
-
-        void Subscribe(string eventId, Action handler) {
-            Action guarded = () => Guard(eventId, handler);
-            Guard("subscribe " + eventId, () => BaseModManager.SubscribeEvent(eventId, guarded));
         }
 
         internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
@@ -58,18 +48,8 @@ namespace HamSmartTraining {
             HamHooks.Patch(harmony, type, method, typeof(Hooks), prefix, postfix, args: args, getter: getter);
         }
 
-        void Update() {
-            // The ability is always known. Grant it once per loaded game, whichever way the game started.
-            if (!EClass.core || !EClass.core.IsGameStarted || EClass.game == null || EClass.game.isLoading) return;
-            if (!ReferenceEquals(grantedGame, EClass.game) && EClass.pc != null) {
-                grantedGame = EClass.game;
-                Guard("grant", TrainAbility.Grant);
-                Guard("hot bar", () => HamAbilitySlots.Restore(true));
-            } else if (HamAbilitySlots.Hidden) {
-                // The game does not say that a save is done when the save failed.
-                Guard("hot bar", () => HamAbilitySlots.Restore(false));
-            }
-        }
+        // The ability is granted once per loaded game.
+        void Update() { HamAbility.Tick(); }
     }
 
     // Harmony entry points. Each one only forwards; a failure inside never breaks the game's own method.

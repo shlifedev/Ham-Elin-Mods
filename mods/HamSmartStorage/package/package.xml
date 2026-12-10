@@ -6,26 +6,47 @@
   <version>0.23.362</version>
   <loadPriority>100</loadPriority>
   <tags>Utility,QoL</tags>
-  <description>Browse, search, filter, withdraw and deposit items across every reachable container in your base from one window, without changing container capacity, cooling, stacking or carry weight.
+  <description>Manage every reachable container in your base or tent from one window. The [b]Smart Storage[/b] ability keeps familiar drag-and-drop and vanilla rules intact.
 
 [h2]Features[/h2]
+
+[h3]Every container in one window[/h3]
 [list]
-[*]Compact walnut-ironstone icon grid (36/40/44 px slots, 1:1 native sprites by default) divided into per-container sections in the All view for clear browsing and direct drag-and-drop into any box, resizable from any corner or edge with automatic column reflow
-[*]Header displays the selected container's icon and name with inline renaming, a capacity gauge bar pill, and a quick gear shortcut straight to this mod's page in the shared Ham settings window
-[*]Hover gear buttons on sidebar containers and section headers open Elin's native container configuration menu (distribution priority, simple and advanced filters, rot options, autodump and container tools)
-[*]Vanilla-matching interactions: native drag-and-drop to and from your hot bar, floating bags, equipment window, container sections or sidebar rows, Shift-hover target highlighting, Shift+click/drag quick sweep (honoring container distribution rules when a container or category is selected on the left), Ctrl+click split slider and Alt+click drop
-[*]Search by name, material, container name, enchant, food trait or gene; custom horizontally grouped multi-select dropdown filters for status and effect (with Any/All matching and live effect search), sidebar category selection (Ctrl+click for multiple) and one-click reset
-[*]Optional visual grouping of items that share the same kind, material and spell/effect, with an inline strip to drag or transfer a specific charge or state
-[*]One-click bulk dump honoring vanilla autodump rules
-[*]Read-only snapshots of your other bases and visited tents so you can check where an item is stored from any map
-[*]Open any original container window directly or walk your character straight to it
-[*]Optional purist mode that walks to and opens the container instead of transferring directly
+[*]Shows every unlocked, reachable container in one resizable grid, split by box in the [b]All[/b] view
+[*]Rename boxes inline, pin [b]Favorites[/b], or jump straight to a box with [b]Open[/b] and [b]Walk[/b]
+[*]Open Elin's own container settings directly on any box, and choose which special chests to include
+[/list]
+
+[h3]Familiar controls and smart sorting[/h3]
+[list]
+[*]Drag and drop with bags, hot bar and equipment, or quick-move stacks with Shift+click and drag
+[*]Hold Shift to highlight the target box and tint items that cannot go in soft red; [b]All[/b] view auto-routes deposits and scrolls to the box
+[*]Clear your bag in one click with [b]Dump[/b], following your autodump rules
+[/list]
+
+[h3]Fast search and snapshots[/h3]
+[list]
+[*]Search by name, material, enchant, food trait, gene or box, and filter by [b]Status[/b], [b]Effect[/b] and category
+[*]Turn on [b]Group[/b] to visually stack matching items into one slot without changing real slots
+[*]Saves read-only snapshots of visited bases and tents automatically so you can check items from anywhere
+[/list]
+
+[h3]Vanilla-friendly[/h3]
+[list]
+[*]Slots, cooling, decay, weight and filters never change, and nothing teleports across maps
+[*]Prefer walking? Switch access mode to [b]Walk to container and open[/b]
+[/list]
+
+[h3]In-game guide[/h3]
+[list]
+[*]Includes a short clip for every feature inside the game, together with your other Ham mod guides
 [/list]
 
 [hr][/hr]
-[b]How to open[/b]: use Smart Storage next to Quick Craft in the ability list (drag it to your hot bar or bind an optional hotkey in settings)
-[b]Settings[/b]: Esc menu → Ham → the first entry → Smart Storage
-[b]Removing[/b]: remove it at any time. Your saves and items stay intact
+[b]How to open[/b]: use [b]Smart Storage[/b], next to Quick Craft (supports hot bar and optional hotkey)
+[b]Settings[/b]: Esc menu → Ham → the first entry → Smart Storage. Set hotkey, access mode, slot size, snapshots and included containers
+[b]Guide[/b]: Esc menu → Ham → Ham Guide. Switch between your other Ham mod guides from the top-left menu
+[b]Removing[/b]: remove it at any time; your saves and items stay untouched
 [b]Languages[/b]: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language)
 [b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
 </Meta>

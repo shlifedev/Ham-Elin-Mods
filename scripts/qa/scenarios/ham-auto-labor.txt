@@ -45,6 +45,18 @@ wait|60
 call|HamAutoExploreWork.Automation|Run|expect|last=스태미나가 부족하다
 call|HamAutoExploreWork.Automation|Run|config|Fishing.Continue|true
 call|HamAutoExploreWork.Automation|Run|fit
+# With the stamina rule for the game's own acts switched off, fishing goes on below the line.
+call|HamAutoExploreWork.Automation|Run|config|Safety.GuardGameActs|false
+call|HamAutoExploreWork.Automation|Run|fish|0|0
+wait|30
+call|HamAutoExploreWork.Automation|Run|expect|running fishing
+call|HamAutoExploreWork.Automation|Run|stamina|5
+wait|60
+call|HamAutoExploreWork.Automation|Run|expect|running fishing
+call|HamAutoExploreWork.Automation|Run|expect|ai=AI_Fish
+call|HamAutoExploreWork.Automation|Run|stop
+call|HamAutoExploreWork.Automation|Run|config|Safety.GuardGameActs|true
+call|HamAutoExploreWork.Automation|Run|fit
 # Fishing the game ends by itself, here for want of a rod, leaves no job behind.
 call|HamAutoExploreWork.Automation|Run|fish|0|0
 wait|30

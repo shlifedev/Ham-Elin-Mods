@@ -163,7 +163,7 @@ namespace HamAutoExploreWork {
 
         // A wall the player has seen, or one that stands next to open ground the player has seen.
         // The game marks a tile as seen when it draws it, so a wall uncovered a moment ago is not marked yet.
-        static bool Known(Map map, int x, int z) {
+        internal static bool Known(Map map, int x, int z) {
             if (map.cells[x, z].isSeen || Plugin.Instance.UnseenTargets.Value) return true;
             int size = map.Size;
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {

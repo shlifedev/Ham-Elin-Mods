@@ -89,7 +89,7 @@ namespace HamElinKit
         {
             if (!renderA || !renderB) { GUILayout.Label(KitText.Display("아래 촬영 명령으로 비교할 사진 두 장을 만드세요.")); return; }
             GUILayout.Label(KitText.Display(renderCaption));
-            renderCompareMode = GUILayout.Toolbar(renderCompareMode, RenderCompareModes);
+            renderCompareMode = GUILayout.Toolbar(renderCompareMode, Array.ConvertAll(RenderCompareModes, KitText.Display));
             if (renderCompareMode == 1) renderWipe = RenderSlider("분할선 (왼쪽 A)", renderWipe, 0, 1);
             float aspect = (float)renderA.width / renderA.height;
             var slot = GUILayoutUtility.GetAspectRect(aspect * (renderCompareMode == 0 ? 2 : 1), GUILayout.MaxHeight(420), GUILayout.ExpandWidth(true));

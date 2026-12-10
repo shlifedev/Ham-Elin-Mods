@@ -1,0 +1,5 @@
+english    Ham Smart Storage
+koreana    Ham Smart Storage (한글지원)
+japanese   Ham Smart Storage (JP Support)
+schinese   Ham Smart Storage (CN Support)
+tchinese   Ham Smart Storage (CN Support)

@@ -134,16 +134,25 @@ function Get-NextVersion([string]$Mod = 'HamElinKit') {
 
 # Repository paths (git pathspecs) whose changes require a new release of the mod. mods/<Mod>/steamworks/
 # holds the Workshop listing material: descriptions, gallery images and thumbnail sources. None of it is
-# shipped, so a change there alone publishes nothing.
+# shipped, so a change there alone publishes nothing. The same holds for the files of a mod that only
+# contributors and the checks read: its instructions, its touchpoints and its CHANGELOG, whose lines
+# reach players as the change note of a release that something else caused.
 function Get-ModInputs([string]$Mod) {
     @("mods/$Mod/", 'scripts/Build.ps1') + @((Get-ModConfig $Mod).Shared | ForEach-Object { "shared/$_/" }) +
-        @(":(exclude)mods/$Mod/steamworks/")
+        @('steamworks/', 'AGENTS.md', 'CLAUDE.md', 'touchpoints.json', 'CHANGELOG.md' | ForEach-Object { ":(exclude)mods/$Mod/$_" })
+}
+
+# The release plan and the change notes are read from git. Without a repository every git call returns
+# nothing, which would read as "no release yet": every mod at patch 0 with its whole CHANGELOG as the note.
+function Assert-RepoGit {
+    if ($null -eq (Invoke-RepoGit rev-parse --git-dir)) { throw "git cannot read the repository at $(Get-RepoRoot). The release plan and the change notes need its tags." }
 }
 
 # The mods to publish. 'changed' selects mods without a release tag and mods whose inputs changed
 # since their last release tag. 'all' selects every mod. Anything else is a comma-separated list of names.
 function Get-ReleasePlan([string]$Selection = 'changed') {
-    $names = if ($Selection -in 'changed', 'all') { @(Get-ModNames) } else { @($Selection -split '[,\s]+' | Where-Object { $_ }) }
+    Assert-RepoGit
+    $names =if ($Selection -in 'changed', 'all') { @(Get-ModNames) } else { @($Selection -split '[,\s]+' | Where-Object { $_ }) }
     foreach ($name in $names) {
         $config = Get-ModConfig $name
         $last = Get-LastRelease $name
@@ -180,6 +189,7 @@ function ConvertTo-SteamText([string]$Text) {
 # tag, under their "### " subheadings. Without a previous release it lists the whole section.
 # Supported markup: "- " bullets with indented continuation lines, "### " subheadings, **bold** and `code`.
 function Get-ReleaseNotes([string]$Mod = 'HamElinKit', [string]$Version, [string]$Since) {
+    Assert-RepoGit
     $config = Get-ModConfig $Mod
     if (!$Version) { $Version = Get-NextVersion $Mod }
     if (!$Version.StartsWith("$($config.Series).")) { throw "Version $Version is outside the $($config.Series) series in mods/$Mod/mod.json." }
@@ -208,6 +218,11 @@ function Get-ReleaseNotes([string]$Mod = 'HamElinKit', [string]$Version, [string
         }
         # Releases from before the mods/ layout kept the only mod's CHANGELOG at the repository root.
         if ($null -eq $old) { $old = Invoke-RepoGit show "${Since}:CHANGELOG.md" }
+        # A release without a CHANGELOG is possible, a tag that is not there is not: with a shallow clone
+        # or a mistyped tag every line would count as new and be announced again.
+        if ($null -eq $old -and $null -eq (Invoke-RepoGit rev-parse --verify --quiet "${Since}^{commit}")) {
+            throw "Release notes for ${Mod}: '$Since' is not a commit in this repository. Fetch the tags (git fetch --tags) or pass an existing tag."
+        }
         foreach ($line in @($old)) { if ($line) { [void]$known.Add($line.Trim()) } }
     }
 

@@ -367,7 +367,7 @@ namespace HamSmartTraining {
                 EClass.sources.elements.map[TrainAbility.ElementId].GetSprite()
             };
             if (!sprites[1] || sprites[1] == sprites[0] || sprites[1].texture == sprites[0].texture) return "ERROR the ability uses the Quick Craft icon";
-            foreach (string hue in hues) sprites.Add(TrainIcon.Build(null, "variant", float.Parse(hue, System.Globalization.CultureInfo.InvariantCulture)));
+            foreach (string hue in hues) sprites.Add(TrainIcon.Build("variant", float.Parse(hue, System.Globalization.CultureInfo.InvariantCulture)));
             const int Zoom = 4, Cell = 44;
             var sheet = new Texture2D(sprites.Count * Cell * Zoom, Cell * Zoom, TextureFormat.RGBA32, false);
             var fill = new Color32[sheet.width * sheet.height];

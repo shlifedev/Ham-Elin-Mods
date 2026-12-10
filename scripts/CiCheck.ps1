@@ -30,6 +30,15 @@ function Add-CheckError([string]$Scope, [string]$Message) {
     else { Write-Output "ERROR [$Scope] $Message" }
 }
 
+$warnings = [Collections.Generic.List[string]]::new()
+
+# Something to look at that does not fail the check.
+function Add-CheckWarning([string]$Scope, [string]$Message) {
+    $warnings.Add("[$Scope] $Message")
+    if ($env:GITHUB_ACTIONS -eq 'true') { Write-Output "::warning::[$Scope] $Message" }
+    else { Write-Output "WARN [$Scope] $Message" }
+}
+
 function Parse-GuideTopics([string]$Path) {
     $pages = [Collections.Generic.List[string]]::new()
     foreach ($raw in (Get-Content -LiteralPath $Path -Encoding utf8)) {
@@ -105,6 +114,15 @@ foreach ($name in $names) {
         try {
             $notes = Get-ReleaseNotes -Mod $name
             Write-Output "Release notes OK ($($notes.Version), hasEntries=$($notes.HasEntries), $($notes.BBCode.Length) chars)"
+            # A release without a new CHANGELOG line tells players only "Maintenance update.". Say so
+            # while the change can still get its line. Compared with the working tree, so it also
+            # speaks before a commit.
+            if ($notes.Since -and !$notes.HasEntries) {
+                $changed = Invoke-RepoGit diff --name-only $notes.Since -- @(Get-ModInputs $name)
+                if ($changed -and $changed.Count) {
+                    Add-CheckWarning $name "$($changed.Count) shipped files changed since $($notes.Since) but mods/$name/CHANGELOG.md has no new line. The change note of the next release would say 'Maintenance update.'"
+                }
+            }
         } catch {
             Add-CheckError $name $_.Exception.Message
         }
@@ -178,7 +196,8 @@ if (!$SkipListing) {
             $lines = @(& $pwsh @listingArgs 2>&1 3>&1 | ForEach-Object { "$_" })
             foreach ($line in $lines) {
                 Write-Output $line
-                if ($line -match '^WARNING:\s*(.+)$') { Add-CheckError 'WorkshopListing' $Matches[1] }
+                # PowerShell words the prefix of a warning in the language of the system.
+                if ($line -match '^(?:WARNING|경고):\s*(.+)$') { Add-CheckError 'WorkshopListing' $Matches[1] }
                 if ($line -match 'TOO LONG|TOO LARGE') { Add-CheckError 'WorkshopListing' $line.Trim() }
                 if ($StrictGenerated -and $line -match 'written again') {
                     Add-CheckError 'WorkshopListing' "Generated listing file is stale (run scripts/WorkshopListing.ps1 and commit): $($line.Trim())"
@@ -209,6 +228,11 @@ if ($errors.Count) {
     $md.Add('')
 } else {
     $md.Add('All static checks passed.')
+    $md.Add('')
+}
+if ($warnings.Count) {
+    $md.Add("**$($warnings.Count) warning(s):**")
+    foreach ($warning in $warnings) { $md.Add("- $warning") }
     $md.Add('')
 }
 
