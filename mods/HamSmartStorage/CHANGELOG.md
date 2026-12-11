@@ -2,6 +2,10 @@
 
 ## 0.1
 
+### Fixes
+- Taking an item out while the main inventory is full now puts it in a bag with room, as picking it up does, instead of hiding it in the inventory.
+- A magic fridge that is switched off no longer takes items, as in the game's own window.
+
 ### Features
 - **Smart Storage ability**: view, search, filter, sort, drag and organize items across reachable containers on your current base or inside your tent from one compact, resizable grid window (`36 / 40 / 44 px` slots) with a wooden chest on a red ability stone icon, per-container drop sections in the `All` view, inline container renaming, a flush header capacity bar and a top-right shortcut to Ham settings.
 - **Native container configuration**: hover gear icons on sidebar container rows and section headers open Elin's native container setup menu (distribution priority, simple and advanced category filters, rot rules, autodump and container utilities).
