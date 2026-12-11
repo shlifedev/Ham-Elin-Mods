@@ -665,7 +665,9 @@ namespace HamSmartStorage {
             }
             string label = thing.GetName(NameStyle.Full, 1);
             Thing moved = take < thing.Num ? thing.Split(take) : thing;
-            pc.AddThing(moved, true);
+            // Pick puts the item where GetDest found room, also in a bag. AddThing would put it in the main
+            // inventory, which has no free cell then, and the item would be carried but not shown.
+            pc.Pick(moved, false);
             MarkDirty(box.Backing);
             SE.PopInventory();
             message = StorageText.T("{0} x{1} 꺼냄", label, take);
@@ -676,7 +678,8 @@ namespace HamSmartStorage {
             if (box == null || !box.Ready || box.Backing == null || box.Backing.things == null) return false;
             if (ReferenceEquals(box.Backing, thing) || ReferenceEquals(box.Owner, thing)) return false;
             if (box.Kind == ContainerKind.Shipping && !thing.trait.CanBeShipped) return false;
-            return box.Backing.things.Count < box.Backing.things.MaxCapacity || box.Backing.things.CanStack(thing) != thing;
+            // IsFull also counts a magic fridge that is switched off as full, as the game's own transfers do.
+            return !box.Backing.things.IsFull(thing, false);
         }
 
         static bool BlockedByRules(StorageBox box, Thing t, out Window.SaveData.FilterResult filterResult) {
@@ -830,7 +833,7 @@ namespace HamSmartStorage {
 
                 var things = b.Backing.things;
                 bool checkedStack = false, canStack = false;
-                if (things.Count >= things.MaxCapacity) {
+                if (things.IsFull()) {
                     checkedStack = true;
                     canStack = things.CanStack(thing) != thing;
                     if (!canStack) continue;

@@ -734,7 +734,7 @@ namespace HamSmartStorage {
         }
 
         StorageBoxInvOwner GetBoxInvOwner(StorageBox box) {
-            if (!boxOwners.TryGetValue(box.Key, out var inv) || inv.owner != box.Owner || inv.Container != box.Backing) {
+            if (!boxOwners.TryGetValue(box.Key, out var inv) || !ReferenceEquals(inv.Box, box) || inv.owner != box.Owner || inv.Container != box.Backing) {
                 inv = new StorageBoxInvOwner(box);
                 boxOwners[box.Key] = inv;
             }
@@ -824,7 +824,7 @@ namespace HamSmartStorage {
                         return false;
                     }
                     thing.PlaySoundDrop(false);
-                    EClass.pc.AddThing(thing, true);
+                    EClass.pc.Pick(thing, false);
                     StorageTransfer.MarkDirty(box.Backing);
                 }
             }
