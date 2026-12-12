@@ -21,4 +21,4 @@ Click **Dump** at the top to put matching bag items away using each container's 
 ![Using Dump to stow matching backpack items into containers at once|500](clips/dump.webm)
 
 > [!TIP]
-> If transferring items from where you stand feels off-balance, set **Access mode** to **Walk to container and open** in settings. Your character walks up to the container to open it.
+> If transferring items from where you stand feels off-balance, turn on **Use containers read-only** under **World balance** in settings. Clicking an item then walks your character to its container, opens it and points at the item.

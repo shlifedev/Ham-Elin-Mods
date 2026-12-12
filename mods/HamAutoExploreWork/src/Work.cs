@@ -138,7 +138,7 @@ namespace HamAutoExploreWork {
         internal Point Target;
         internal Thing Tool;
         internal bool Placing;                  // an area job that places the item in hand
-        internal int Misses, SearchFrame;
+        internal int Misses, SearchFrame, SeedLast, SeedsGained;
         internal readonly HashSet<int> Skip = new HashSet<int>();
         int blocked;                            // targets set aside because no path leads to them
         bool retried, knocked;
@@ -155,7 +155,10 @@ namespace HamAutoExploreWork {
             return IsArea ? AutoText.T("{0} 영역 작업 끝 · {1}회 · {2}", Act, Done, reason) : AutoText.T("{0} 반복 끝 · {1}회 · {2}", Act, Done, reason);
         }
 
-        protected override void Resume() { SearchFrame = 0; }
+        protected override void Resume() {
+            SearchFrame = 0;
+            if (Key != null && Key.ReapSeed) SeedLast = Targets.CountSeeds(Key);
+        }
 
         internal override void Tick() {
             var pc = EClass.pc;
@@ -169,7 +172,7 @@ namespace HamAutoExploreWork {
             } else if (Current != null && !pc.HasNoGoal && ai.IsRunning) {
                 // The player, or the game, started another act while the job was running.
                 var key = Key != null ? Targets.Describe(ai) : null;
-                if (key == null || !Targets.Same(key, Key)) { Auto.Stop("다른 행동을 시작했다"); return; }
+                if (key == null || !Targets.Same(key, Key) || !Targets.InPlot(Key, ((TaskPoint)ai).pos)) { Auto.Stop("다른 행동을 시작했다"); return; }
                 Current = ai;
                 Target = ((TaskPoint)ai).pos.Copy();
                 SearchFrame = 0;
@@ -186,7 +189,17 @@ namespace HamAutoExploreWork {
         // The current act has ended. A failed act is not repeated at once: its target is set aside,
         // and the job comes back to it once when nothing else is left.
         void Finish() {
-            if (Current.status == AIAct.Status.Success) { Done++; Misses = 0; knocked = false; return; }
+            if (Current.status == AIAct.Status.Success) {
+                Done++;
+                Misses = 0;
+                knocked = false;
+                if (Key != null && Key.ReapSeed) {
+                    int now = Targets.CountSeeds(Key);
+                    if (now > SeedLast) SeedsGained += now - SeedLast;
+                    SeedLast = now;
+                }
+                return;
+            }
             if (knocked) { knocked = false; return; }
             Misses++;
             var hard = Current as BaseTaskHarvest;
@@ -199,6 +212,11 @@ namespace HamAutoExploreWork {
         void Next() {
             var pc = EClass.pc;
             var plugin = Plugin.Instance;
+            int seedLimit = Key != null && Key.ReapSeed ? plugin.SeedReapLimit.Value : 0;
+            if (seedLimit > 0 && SeedsGained >= seedLimit) {
+                Auto.Stop("목표 씨앗을 다 모았다", AutoText.T("{0}개", SeedsGained));
+                return;
+            }
             if (!ReferenceEquals(pc.Tool, Tool)) {
                 // The last seed or tile of a stack is placed on the map itself, so it is neither destroyed nor in the bag.
                 bool used = Tool != null && (Tool.isDestroyed || Tool.Num <= 0 || Tool.GetRootCard() != pc);
@@ -248,6 +266,7 @@ namespace HamAutoExploreWork {
             if (Key != null) Name = Targets.NameAt(Key, task.pos);
             // The game retargets a task to the pointer while the right button repeats an act. This one keeps its own target.
             AM_Adv.actCount = 0;
+            if (Key != null && Key.ReapSeed) SeedLast = Targets.CountSeeds(Key);
             if (Before != null) Before(task);
             pc.SetAIImmediate(task);
         }

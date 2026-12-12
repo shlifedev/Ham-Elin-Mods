@@ -100,6 +100,7 @@ namespace HamAutoExploreWork {
                 case "남은 대상이 없다":
                 case "더 탐험할 곳이 없다":
                 case "손에 든 것을 다 썼다":
+                case "목표 씨앗을 다 모았다":
                     return Tone.Good;
                 case "직접 멈췄다":
                 case "다른 행동을 시작했다":

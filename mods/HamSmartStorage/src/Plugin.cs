@@ -19,9 +19,11 @@ namespace HamSmartStorage {
         internal static string DataDir => Path.Combine(CorePath.RootData, "HamSmartStorage");
 
         internal ConfigEntry<KeyboardShortcut> Hotkey;
-        internal ConfigEntry<int> AccessMode;          // 0 = direct transfer, 1 = walk and open
+        internal ConfigEntry<int> AccessMode;          // old switch, carried over into ReadOnlyContainers
+        internal ConfigEntry<bool> ReadOnlyContainers; // the window only finds items; the character walks to the container
         internal ConfigEntry<int> SlotSize;            // 0 = small (36px), 1 = medium (40px), 2 = large (44px)
         internal ConfigEntry<bool> GroupSame;          // visually group items sharing card + material + id state
+        internal ConfigEntry<bool> ClearSearchOnClose; // clear the search box when Smart Storage closes
         internal ConfigEntry<int> DumpMode;            // 0 = vanilla autodump only, 1 = autodump + stackable matches
         internal ConfigEntry<bool> SaveSnapshots;
         internal ConfigEntry<bool> IncludeTentSnapshots;
@@ -42,11 +44,18 @@ namespace HamSmartStorage {
 
         Harmony harmony;
         Thing pendingOpenBox;
+        Thing pendingFocus;
+        Thing focusThing;
         AI_Goto pendingWalk;
         Zone pendingZone;
+        float focusDeadline;
         bool reopenAfterOptions;
         bool sawOptionsLayer;
         float reopenDeadline;
+
+        // The window shows where items are and never moves them; an item is fetched by walking to its
+        // container. The settings call this a matter of world balance.
+        internal static bool ReadOnly => Instance && Instance.ReadOnlyContainers != null && Instance.ReadOnlyContainers.Value;
 
         internal void ScheduleReopenAfterOptions() {
             reopenAfterOptions = true;
@@ -57,9 +66,16 @@ namespace HamSmartStorage {
         void Awake() {
             Instance = this;
             Hotkey = Config.Bind("General", "Hotkey", new KeyboardShortcut(KeyCode.None), "Optional hotkey to open or close Smart Storage.");
-            AccessMode = Config.Bind("General", "AccessMode", 0, "0: transfer directly with reachable containers. 1: walk to the container and open it.");
+            AccessMode = Config.Bind("General", "AccessMode", 0, "Replaced by Balance.ReadOnlyContainers. 1 is carried over to it once and set back to 0.");
+            ReadOnlyContainers = Config.Bind("Balance", "ReadOnlyContainers", false, "The window only shows where items are. Clicking an item walks to its container, opens it and points at the item.");
+            if (AccessMode.Value == 1) {
+                ReadOnlyContainers.Value = true;
+                AccessMode.Value = 0;
+            }
+            ReadOnlyContainers.SettingChanged += (s, e) => { if (StorageWindow.Instance) StorageWindow.Instance.ReloadAll(); };
             SlotSize = Config.Bind("General", "SlotSize", 1, "0: small (36px), 1: medium (40px), 2: large (44px) grid slots.");
             GroupSame = Config.Bind("General", "GroupSame", false, "Visually group items sharing the same kind, material and identified state without altering real slots.");
+            ClearSearchOnClose = Config.Bind("General", "ClearSearchOnClose", false, "Clear the search query when Smart Storage closes.");
             DumpMode = Config.Bind("General", "DumpMode", 0, "0: honor vanilla container autodump rules only. 1: also deposit items that stack with an existing pile.");
             SaveSnapshots = Config.Bind("General", "SaveSnapshots", true, "Save read-only snapshots of visited player bases so they can be searched from anywhere.");
             IncludeTentSnapshots = Config.Bind("General", "IncludeTentSnapshots", true, "Include visited tents in the read-only snapshot list.");
@@ -82,9 +98,9 @@ namespace HamSmartStorage {
             // The ability's row, names and icon, and a save file that never holds it as a hot bar
             // slot; see shared/HamAbility.
             HamAbility.Define(StorageAbility.Def);
-            HamAbility.Subscribe("elin.game.pre_save", Snapshots.CaptureCurrentZone);
-            HamAbility.Subscribe("elin.game.post_load", Snapshots.ResetCache);
-            HamAbility.Subscribe("elin.game.start_new", Snapshots.ResetCache);
+            HamAbility.Subscribe("elin.game.pre_save", Snapshots.CaptureCurrentZoneSync);
+            HamAbility.Subscribe("elin.game.post_load", ResetCaches);
+            HamAbility.Subscribe("elin.game.start_new", ResetCaches);
             Hooks.Install(this);
             Guard("settings page", () => Hooks.RegisterOptions(this));
             Guard("guide", () => {
@@ -92,6 +108,11 @@ namespace HamSmartStorage {
                 Guide.Init();
             });
             HamMod.Ready();
+        }
+
+        static void ResetCaches() {
+            Snapshots.ResetCache();
+            StorageData.ResetScanCache();
         }
 
         internal static void Guard(string what, Action action) { HamLog.Guard(what, action); }
@@ -102,48 +123,113 @@ namespace HamSmartStorage {
             HamHooks.Patch(harmony, type, method, typeof(Hooks), prefix, postfix, args: args, getter: getter);
         }
 
-        internal void StartWalkTo(Thing owner, bool openOnArrival) {
-            pendingOpenBox = null;
-            pendingWalk = null;
-            pendingZone = null;
+        // Walks to a container and, when asked, opens it on arrival. With a thing to focus, the
+        // container's window then points at that thing with the game's own guide mark.
+        internal void StartWalkTo(Thing owner, bool openOnArrival, Thing focus = null) {
+            ClearPendingWalk();
+            focusThing = null;
             var pc = EClass.pc;
             if (pc == null || owner == null || owner.isDestroyed || !owner.pos.IsValid) return;
             if (pc.pos.Distance(owner.pos) <= 1) {
-                if (openOnArrival && owner.trait is TraitContainer c) c.TryOpen();
+                if (openOnArrival) OpenAndFocus(owner, focus);
                 return;
             }
             var walk = new AI_Goto(owner.pos.Copy(), 1);
             pc.SetAIImmediate(walk);
             if (openOnArrival) {
                 pendingOpenBox = owner;
+                pendingFocus = focus;
                 pendingWalk = walk;
                 pendingZone = EClass._zone;
             }
+        }
+
+        void ClearPendingWalk() {
+            pendingOpenBox = null; pendingFocus = null; pendingWalk = null; pendingZone = null;
         }
 
         void TickPendingWalk() {
             if (pendingOpenBox == null) return;
             var pc = EClass.pc;
             if (pc == null || EClass._zone != pendingZone || pendingOpenBox.isDestroyed || !pendingOpenBox.IsInstalled) {
-                pendingOpenBox = null; pendingWalk = null; pendingZone = null;
+                ClearPendingWalk();
                 return;
             }
             if (pc.pos.Distance(pendingOpenBox.pos) <= 1) {
                 var target = pendingOpenBox;
-                pendingOpenBox = null; pendingWalk = null; pendingZone = null;
-                if (target.trait is TraitContainer c) c.TryOpen();
+                var focus = pendingFocus;
+                ClearPendingWalk();
+                OpenAndFocus(target, focus);
                 return;
             }
-            if (!ReferenceEquals(pc.ai, pendingWalk)) {
-                pendingOpenBox = null; pendingWalk = null; pendingZone = null;
+            if (!ReferenceEquals(pc.ai, pendingWalk)) ClearPendingWalk();
+        }
+
+        void OpenAndFocus(Thing owner, Thing focus) {
+            if (!(owner.trait is TraitContainer c)) return;
+            c.TryOpen();
+            if (focus == null || focus.isDestroyed) return;
+            focusThing = focus;
+            focusDeadline = Time.unscaledTime + 1.5f;
+        }
+
+        // The container's window builds its slots after it opens, so the mark waits for them. A magic
+        // chest shows one page of its items: turn to the page that holds the thing first.
+        void TickFocus() {
+            if (focusThing == null) return;
+            if (focusThing.isDestroyed || Time.unscaledTime > focusDeadline) { focusThing = null; return; }
+            var slot = FindFocusSlot(focusThing, out var inv);
+            if (slot) {
+                if (!HasGuideMark(slot)) slot.Attach("guide", false);
+                focusThing = null;
+                return;
             }
+            var magic = inv != null && inv.IsMagicChest ? inv.uiMagic : null;
+            if (magic) {
+                int index = magic.filteredList.IndexOf(focusThing);
+                int size = Math.Max(1, magic.GridSize);
+                if (index >= 0 && magic.page != index / size) {
+                    magic.page = index / size;
+                    magic.Redraw();
+                }
+            }
+        }
+
+        static bool HasGuideMark(ButtonGrid slot) {
+            foreach (var t in slot.listAttach) if (t && t.name == "guide") return true;
+            return false;
+        }
+
+        // The slot of an open container window that shows the thing, and that window.
+        internal static ButtonGrid FindFocusSlot(Thing thing, out UIInventory owner) {
+            owner = null;
+            if (thing == null || thing.parent == null) return null;
+            foreach (var layer in LayerInventory.listInv) {
+                if (!layer) continue;
+                foreach (var inv in layer.invs) {
+                    if (!inv || inv.owner == null || !ReferenceEquals(inv.owner.Container, thing.parent)) continue;
+                    owner = inv;
+                    if (!inv.list) continue;
+                    foreach (var pair in inv.list.buttons) {
+                        var b = pair.component as ButtonGrid;
+                        if (b && ReferenceEquals(b.card, thing)) return b;
+                    }
+                }
+            }
+            return null;
+        }
+
+        internal static bool IsFocusMarked(Thing thing) {
+            var slot = FindFocusSlot(thing, out _);
+            return slot && HasGuideMark(slot);
         }
 
         void Update() {
             HamKeyDialog.Tick();
             // The ability is granted once per loaded game, which also starts with no snapshots read.
-            if (!HamAbility.Tick(Snapshots.ResetCache)) return;
+            if (!HamAbility.Tick(ResetCaches)) return;
             Guard("walk target", TickPendingWalk);
+            Guard("focus item", TickFocus);
             if (reopenAfterOptions && EClass.ui) {
                 if (EClass.ui.layers.Count > 0) {
                     sawOptionsLayer = true;
@@ -175,7 +261,6 @@ namespace HamSmartStorage {
         }
 
         internal static void RegisterOptions(Plugin plugin) {
-            Action refresh = () => { if (StorageWindow.Instance) StorageWindow.Instance.ReloadAll(); };
             HamOptions.Mod(OptionsId, () => OwnMenu).Page("general", () => OwnMenu)
                 .Header(() => StorageText.T("일반"))
                 .Key(() => StorageText.T("여는 단축키"), () => HamKeys.Name(plugin.Hotkey.Value), () => {
@@ -185,11 +270,6 @@ namespace HamSmartStorage {
                         false,
                         key => plugin.Hotkey.Value = key);
                 }, () => plugin.Hotkey.Value = new KeyboardShortcut(KeyCode.None))
-                .Choice(() => StorageText.T("입출고 방식"),
-                    () => new[] { StorageText.T("바로 입출고"), StorageText.T("상자로 이동해서 열기") },
-                    () => Mathf.Clamp(plugin.AccessMode.Value, 0, 1),
-                    v => { plugin.AccessMode.Value = v; refresh(); },
-                    () => { plugin.AccessMode.Value = 0; refresh(); })
                 .Choice(() => StorageText.T("슬롯 크기"),
                     () => new[] { StorageText.T("작게 (36)"), StorageText.T("보통 (40)"), StorageText.T("크게 (44)") },
                     () => Mathf.Clamp(plugin.SlotSize.Value, 0, 2),
@@ -197,11 +277,16 @@ namespace HamSmartStorage {
                     () => { plugin.SlotSize.Value = 1; StorageWindow.ReopenIfOpen(); })
                 .Toggle(() => StorageText.T("같은 아이템 묶어 보기"), plugin.GroupSame)
                 .Hint(() => StorageText.T("실제 칸은 그대로 두고 같은 종류의 물건을 한 칸으로 겹쳐 표시한다."))
+                .Toggle(() => StorageText.T("창을 닫을 때 검색어 초기화"), plugin.ClearSearchOnClose)
                 .Choice(() => StorageText.T("일괄 정리 기준"),
                     () => new[] { StorageText.T("상자 자동 정리 규칙만"), StorageText.T("규칙 + 같은 물건 겹치기") },
                     () => Mathf.Clamp(plugin.DumpMode.Value, 0, 1),
                     v => plugin.DumpMode.Value = v,
                     () => plugin.DumpMode.Value = 0)
+                .When(() => !Plugin.ReadOnly)
+                .Header(() => StorageText.T("세계 밸런스"))
+                .Toggle(() => StorageText.T("상자를 읽기 전용으로 사용"), plugin.ReadOnlyContainers)
+                .Hint(() => StorageText.T("창에서는 물건을 꺼내거나 넣지 않는다. 아이템을 누르면 그 상자로 걸어가 열고 아이템 칸을 가리킨다."))
                 .Header(() => StorageText.T("다른 거점 기록"))
                 .Toggle(() => StorageText.T("방문한 거점 읽기 전용으로 기록"), plugin.SaveSnapshots)
                 .Toggle(() => StorageText.T("텐트 기록도 표시"), plugin.IncludeTentSnapshots)
@@ -227,6 +312,7 @@ namespace HamSmartStorage {
 
         static void BeforeZoneDeactivate() {
             Plugin.Guard("zone snapshot", Snapshots.CaptureCurrentZone);
+            StorageData.ResetScanCache();
         }
 
         static void AfterCanShiftClick(InvOwner __instance, ButtonGrid b, bool rightMouse, ref bool __result) {

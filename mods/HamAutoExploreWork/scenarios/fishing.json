@@ -1,0 +1,24 @@
+{
+  "Id": "HamAutoExploreWork/fishing",
+  "Mod": "HamAutoExploreWork",
+  "Scope": "field",
+  "Setup": true,
+  "Names": {
+    "EN": "Fishing pond",
+    "KR": "낚시 반복장"
+  },
+  "Descriptions": {
+    "EN": "Flat map with a 3x3 pond next to the player, an equipped fishing rod, 50 bait and prepared meals.",
+    "KR": "플레이어 바로 옆 3×3 연못과 낚싯대(장착), 미끼 50개, 식사용 요리를 준비합니다."
+  },
+  "Steps": [
+    { "Command": "scenario.field.ensure", "Values": ["Fishing Test Field"] },
+    { "Command": "scenario.field.clear", "Values": ["40", "12", "Fine"] },
+    { "Command": "scenario.pc.ready", "Values": ["30", "0"] },
+    { "Command": "scenario.rect.floor", "Relative": true, "Dx": 2, "Dz": -1, "Values": ["3", "3", "water", "", "1"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": 2, "Dz": 2, "Values": ["Fishing pond", "낚시 연못"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:ToolFishing", "1", "", "hold"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:Bait", "50", "", "bait"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:FoodPrepared+edible", "10"] }
+  ]
+}

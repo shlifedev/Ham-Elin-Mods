@@ -18,7 +18,7 @@ Select a container and click its title in the header to rename it on the spot. L
 
 ## Container settings
 
-Click the gear icon on a container row or section header to open its original sort and distribution menu in place.
+Click the gear icon on a container row or section header to open its original sort and distribution menu in place. Hovering a container row also shows **Walk**, which takes your character to that container.
 
 ![Opening Elin's native container settings and distribution submenu inside Smart Storage|500](clips/config.webm)
 

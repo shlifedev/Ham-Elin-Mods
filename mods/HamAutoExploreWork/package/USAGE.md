@@ -59,7 +59,11 @@ Maps above ground are already known to the character, so there is nothing to unc
 2. Hold **Left Shift** and point at a wall or a plant. Beside the pointer the cue **Repeat · N targets** appears, and every target the repeat would take is marked on the map. If something you expected is not marked, the repeat does not take it.
 3. Start mining or harvesting as usual.
 
-When the action ends, the character walks to the nearest target of the same kind and continues. "The same kind" means the same wall made of the same material, or a plant of the same family: any grown tree after a grown tree, any flower after a flower. Young and grown plants are not mixed. A repeat that picks ripe crops takes only ripe ones. A repeat that fells trees also takes a tree that bears fruit: the fruit is picked first. Switch **Include similar targets** off in the settings window to stay with one species, so that an oak continues only with oaks.
+When the action ends, the character walks to the nearest target of the same kind and continues. "The same kind" means the same wall made of the same material, or a plant of the same family: any grown tree after a grown tree, any flower after a flower. Young and grown plants are not mixed, and withered and living plants are never mixed. A repeat that picks ripe crops takes only ripe ones. A repeat that fells trees also takes a tree that bears fruit: the fruit is picked first. Switch **Include similar targets** off in the settings window to stay with one species, so that an oak continues only with oaks.
+
+Under **Repeat** in the settings window you can choose **While the key is held**, **Always**, **Toggle with the key** (tap the repeat key to switch repeat on or off; modifier keys such as **Left Shift** toggle only on a tap by themselves so combinations like **Shift+L** stay unaffected), or **Off**.
+
+A repeat harvest that starts on a plowed field, or on a water crop in water, stays inside the orthogonally connected field or water by default (**Stay within the connected field or water**). When reaping seeds with a sickle or scythe, **Seed goal when reaping with a sickle** stops the repeat once at least that many new seeds have been gathered (0 turns the limit off).
 
 The job reaches 30 tiles from the first target. **Repeat range** in the settings window changes this, up to 100. Targets in places the character has not seen yet count too; switch **Include targets in places not seen yet** off to leave those. The switch applies to a marked area as well, whatever you hold.
 
@@ -134,6 +138,7 @@ Esc that stops a job does not open the game's menu.
 
 ## Farming help
 
+- **Auto-refill watering can.** When the watering can runs dry while watering crops and reachable dry crops remain, the character walks to the nearest reachable water source, refills the can and resumes watering near where it left off. Can be switched off on the **Farming** page in settings.
 - **Growth information.** Point at a plant to see its growth stage, about how many days remain until harvest, and whether it is watered.
 - **Examine a crop.** The game's examine key on a plant you sowed shows the seed it grew from.
 - **Fruit trees bear again.** A fruit tree on a field stays bare once it is picked. With this mod, fertilizer sets it one stage back so it grows fruit again. This changes a rule of the game and can be switched off.

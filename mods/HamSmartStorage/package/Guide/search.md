@@ -4,7 +4,7 @@ Search, filter and sort across every container in your base from the top toolbar
 
 ## Search
 
-Matches not only item names, but also materials, container names, enchantments, food traits and ![Gene](icon:gene) genes.
+Matches not only item names, but also materials, container names, enchantments, food traits and ![Gene](icon:gene) genes. Korean initial-consonant (chosung) search is supported as well, and **Clear search when closing** in settings resets the box whenever the window closes.
 
 ![Typing potion into the search box to filter matching items across all containers|500](clips/search.webm)
 

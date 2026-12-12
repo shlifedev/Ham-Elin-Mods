@@ -1,0 +1,28 @@
+{
+  "Id": "HamSmartCrafting/stations",
+  "Mod": "HamSmartCrafting",
+  "Scope": "field",
+  "Setup": true,
+  "Names": {
+    "EN": "Crafting stations yard",
+    "KR": "제작대 테스트장"
+  },
+  "Descriptions": {
+    "EN": "Flat map with a reachable workbench and sawmill, a walled-in loom, and starter crafting materials.",
+    "KR": "접근 가능한 작업대·제재소와 벽으로 막힌 베틀, 기본 재료(통나무·풀·돌 각 30개)를 배치합니다."
+  },
+  "Steps": [
+    { "Command": "scenario.field.ensure", "Values": ["Crafting Test Field"] },
+    { "Command": "scenario.field.clear", "Values": ["40", "12", "Fine"] },
+    { "Command": "scenario.pc.ready", "Values": ["30", "0"] },
+    { "Command": "scenario.thing.place", "Relative": true, "Dx": 3, "Dz": 0, "Values": ["workbench", "1", "1"] },
+    { "Command": "scenario.thing.place", "Relative": true, "Dx": 4, "Dz": 0, "Values": ["sawmill", "1", "1"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": 3, "Dz": 1, "Values": ["Reachable stations", "접근 가능 제작대"] },
+    { "Command": "scenario.thing.place", "Relative": true, "Dx": 8, "Dz": 0, "Values": ["loom", "1", "1"] },
+    { "Command": "scenario.rect.enclose", "Relative": true, "Dx": 8, "Dz": 0, "Values": ["granite"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": 8, "Dz": 2, "Values": ["Walled-in loom", "막힌 베틀"] },
+    { "Command": "scenario.item.ensure", "Values": ["log", "30"] },
+    { "Command": "scenario.item.ensure", "Values": ["grass", "30"] },
+    { "Command": "scenario.item.ensure", "Values": ["rock", "30"] }
+  ]
+}

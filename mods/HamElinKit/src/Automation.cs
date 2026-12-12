@@ -137,6 +137,7 @@ namespace HamElinKit {
                     return "treemenu "+(popup?.Menu?.Count??0);
                 }
                 case "fold": if(A(2)=="1"){prefs.Folded.Remove(A(1));prefs.Unfolded.Add(A(1));}else{prefs.Folded.Add(A(1));prefs.Unfolded.Remove(A(1));}return "fold";
+                case "scenario": return AutomateScenario(A(1), A(2));
                 case "do": return Do(A(1),p.Skip(2).ToArray())?status:"FAILED "+status;
                 // assert-state|text fails unless the state line contains the text, such as popup=- or kb=0 hot=.
                 case "assert-state": { string now=Automate("state"); if(!now.Contains(A(1)))throw new Exception("state "+now); return "ok"; }

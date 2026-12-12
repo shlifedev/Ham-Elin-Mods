@@ -5,8 +5,9 @@ namespace HamAutoExploreWork {
     // Test entry for the QA harness (scripts/qa: `call|HamAutoExploreWork.Automation|Run|<step>`).
     // It builds small test sites on a save copy and starts acts the way a click or a key does. It never runs on its own.
     public static class Automation {
-        static Point site;
-        static int plant;
+        static Point site, arena;
+        static int plant, seedMark;
+        static SourceObj.Row landCrop, waterCrop;
         static readonly System.Collections.Generic.List<Chara> herd = new System.Collections.Generic.List<Chara>();
         static readonly System.Collections.Generic.List<Chara> foes = new System.Collections.Generic.List<Chara>();
         static Chara friend;
@@ -103,6 +104,118 @@ namespace HamAutoExploreWork {
                     Plugin.Note("UI DUMP " + text);
                     return text.ToString();
                 }
+                // farm-arena: wipe the active flat map clean (after Elin Kit's cheat.field.enter), place all
+                // seven watering/toggle/farm-plot/paddy/seed-reap/withered test stations around its center,
+                // set fine weather and stock the tools the player needs. Works for both Play.ps1 and UiShots.ps1.
+                case "farm-arena": return BuildFarmArena();
+                // farm-station|name: rebuild one isolated scenario layout on the arena map (used by automated checks).
+                case "farm-station": return BuildFarmStation(p[1]);
+                // goto-arena|dx|dz: teleport relative to the arena center and make the arena center the site.
+                case "goto-arena": {
+                    if (arena == null) return "ERROR run farm-arena first";
+                    var dest = new Point(arena.x + int.Parse(p[1]), arena.z + int.Parse(p[2]));
+                    pc.Teleport(dest, true, true);
+                    site = arena.Copy();
+                    return "at " + pc.pos + " arena=" + arena;
+                }
+                // arena-site|dx|dz: set site relative to the arena center.
+                case "arena-site": {
+                    if (arena == null) return "ERROR run farm-arena first";
+                    site = new Point(arena.x + int.Parse(p[1]), arena.z + int.Parse(p[2]));
+                    return "site " + site;
+                }
+                // water-start|dx|dz|charges: hold a plain watering can with this charge count and start TaskWater at site+(dx,dz).
+                case "water-start": {
+                    var can = EnsureWaterCan(int.Parse(p[3]));
+                    if (can == null) return "ERROR no watering can in game data";
+                    var target = At(p[1], p[2]);
+                    if (!TaskWater.ShouldWater(target)) return "ERROR tile " + target + " does not need water (field=" + target.IsFarmField + " watered=" + target.cell.isWatered + " obj=" + target.cell.obj + ")";
+                    var task = new TaskWater { dest = target.Copy() };
+                    pc.SetAIImmediate(task);
+                    if (!task.IsRunning) return "ERROR the game refused to water " + target;
+                    return "watering at " + target + " charges=" + can.c_charges + "/" + ((TraitToolWaterCan)can.trait).MaxCharge;
+                }
+                // expect-can-charges|eq·gt·ge·le|value: check charges on the held watering can.
+                case "expect-can-charges": {
+                    var can = pc.held as Thing;
+                    if (can == null || !(can.trait is TraitToolWaterCan)) return "ERROR not holding a watering can";
+                    int actual = can.c_charges, want = int.Parse(p[2]);
+                    bool ok = p[1] == "eq" ? actual == want : p[1] == "gt" ? actual > want : p[1] == "ge" ? actual >= want : actual <= want;
+                    return ok ? "ok charges=" + actual : "ERROR charges=" + actual + ", expected " + p[1] + " " + want;
+                }
+                // expect-watered|dx|dz|width|depth|count: count watered tiles in a rectangle relative to site.
+                case "expect-watered": {
+                    int x0 = site.x + int.Parse(p[1]), z0 = site.z + int.Parse(p[2]), w = int.Parse(p[3]), d = int.Parse(p[4]), count = 0;
+                    for (int x = 0; x < w; x++) for (int z = 0; z < d; z++)
+                        if (map.cells[x0 + x, z0 + z].isWatered) count++;
+                    return count.ToString() == p[5] ? "ok watered=" + count : "ERROR watered " + count + ", expected " + p[5];
+                }
+                // expect-ripe-rect / expect-withered-rect|dx|dz|width|depth|count
+                case "expect-ripe-rect": case "expect-withered-rect": {
+                    bool withered = p[0] == "expect-withered-rect";
+                    int x0 = site.x + int.Parse(p[1]), z0 = site.z + int.Parse(p[2]), w = int.Parse(p[3]), d = int.Parse(p[4]), count = 0;
+                    for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
+                        var cell = map.cells[x0 + x, z0 + z];
+                        if (!cell.HasObj) continue;
+                        if (withered ? (cell.growth != null && cell.growth.IsWithered()) : cell.CanHarvest()) count++;
+                    }
+                    string kind = withered ? "withered" : "ripe";
+                    return count.ToString() == p[5] ? "ok " + kind + "=" + count : "ERROR " + kind + " " + count + ", expected " + p[5];
+                }
+                // expect-aim|text: inspect the cue beside the pointer directly, even while a recent bubble is showing.
+                case "expect-aim": {
+                    string cue = Indicator.Aim ?? "(hidden)";
+                    return cue.Contains(p[1]) ? "ok " + cue.Replace("\n", " / ") : "ERROR expected " + p[1] + " in: " + cue.Replace("\n", " / ");
+                }
+                // expect-objs-rect|dx|dz|width|depth|count: count tiles with any map object in a rectangle relative to site.
+                case "expect-objs-rect": {
+                    int x0 = site.x + int.Parse(p[1]), z0 = site.z + int.Parse(p[2]), w = int.Parse(p[3]), d = int.Parse(p[4]), count = 0;
+                    for (int x = 0; x < w; x++) for (int z = 0; z < d; z++)
+                        if (map.cells[x0 + x, z0 + z].HasObj) count++;
+                    return count.ToString() == p[5] ? "ok objs=" + count : "ERROR objs " + count + ", expected " + p[5];
+                }
+                // harvest-at|dx|dz|armed: start harvesting at site+(dx,dz). armed=keep leaves ForceArmed untouched.
+                case "harvest-at": {
+                    var target = At(p[1], p[2]);
+                    string objName = target.cell.GetObjName();
+                    var task = TaskHarvest.TryGetAct(pc, target);
+                    if (task == null) return "ERROR cannot harvest " + target + " with " + (pc.Tool != null ? pc.Tool.id : "nothing");
+                    if (p.Length > 3 && p[3] != "keep") Repeat.ForceArmed = p[3] == "1";
+                    AM_Adv.actCount = 0;
+                    pc.SetAIImmediate(task);
+                    if (!task.IsRunning && task.status != AIAct.Status.Success) return "ERROR the game refused to harvest " + target;
+                    return "harvesting " + objName + " at " + target + " armed=" + Repeat.Armed() + " status=" + task.status;
+                }
+                // repeat-toggle: flip Toggle repeat mode directly.
+                case "repeat-toggle": Repeat.Toggle(); return "toggled=" + Repeat.Toggled;
+                // toggle-mod|KeyCode|tap·chord: drive the lone-modifier state machine used when Toggle binds a modifier key.
+                case "toggle-mod": {
+                    var key = (KeyCode)System.Enum.Parse(typeof(KeyCode), p[1]);
+                    bool chord = p.Length > 2 && p[2] == "chord";
+                    Repeat.FeedModifier(key, true, false, false);
+                    if (chord) Repeat.FeedModifier(key, false, false, true);
+                    Repeat.FeedModifier(key, false, true, false);
+                    return "toggled=" + Repeat.Toggled + " chord=" + chord;
+                }
+                case "expect-toggled": {
+                    bool want = p[1] == "1";
+                    return Repeat.Toggled == want ? "ok toggled=" + Repeat.Toggled : "ERROR toggled=" + Repeat.Toggled + ", expected " + want;
+                }
+                // clear-crop-seeds, seeds-mark, expect-seeds-gained|min|max: track newly reaped seeds of the arena land crop.
+                case "clear-crop-seeds": {
+                    if (landCrop == null) return "ERROR run farm-arena first";
+                    var gone = new System.Collections.Generic.List<Thing>();
+                    pc.things.Foreach(t => { if (t != null && t.trait is TraitSeed && t.refVal == landCrop.id) gone.Add(t); }, true);
+                    foreach (var t in gone) t.Destroy();
+                    seedMark = CountLandSeeds();
+                    return "cleared " + gone.Count + " stacks, seeds=" + seedMark;
+                }
+                case "seeds-mark": seedMark = CountLandSeeds(); return "seeds=" + seedMark;
+                case "expect-seeds-gained": {
+                    int gained = CountLandSeeds() - seedMark;
+                    int min = int.Parse(p[1]), max = p.Length > 2 ? int.Parse(p[2]) : int.MaxValue;
+                    return gained >= min && gained <= max ? "ok gained=" + gained : "ERROR gained=" + gained + ", expected " + min + ".." + max;
+                }
                 // center: move the character to the middle of the map. A zone is entered at its edge, where sites would fall outside the playable area.
                 case "center": {
                     var middle = map.bounds.GetCenterPos().GetNearestPoint(false, false);
@@ -140,8 +253,23 @@ namespace HamAutoExploreWork {
                         return "removed " + gone.Count + " stacks, phase=" + pc.burden.GetPhase();
                     }
                     load = pc.AddThing(ThingGen.Create(p[1]), false);
-                    for (int n = 1; n < 200000 && !Carry.Heavy(); n *= 2) {
-                        load.SetNum(n);
+                    int lo = 0, hi = 1;
+                    for (; hi < 200000; hi *= 2) {
+                        load.SetNum(hi);
+                        pc.SetDirtyWeight();
+                        pc.CalcBurden();
+                        if (Carry.Heavy()) break;
+                        lo = hi;
+                    }
+                    while (lo + 1 < hi && pc.burden.GetPhase() > StatsBurden.OverWeight) {
+                        int mid = (lo + hi) / 2;
+                        load.SetNum(mid);
+                        pc.SetDirtyWeight();
+                        pc.CalcBurden();
+                        if (Carry.Heavy()) hi = mid; else lo = mid;
+                    }
+                    if (!Carry.Heavy()) {
+                        load.SetNum(hi);
                         pc.SetDirtyWeight();
                         pc.CalcBurden();
                     }
@@ -329,18 +457,18 @@ namespace HamAutoExploreWork {
                     }
                     return "ERROR walls left " + left + ", expected " + p[5] + why;
                 }
-                // mine|dx|dz|armed: start mining a wall of the site as a click would, with the hold key down (1) or up (0).
+                // mine|dx|dz|armed: start mining a wall of the site as a click would, with the hold key down (1), up (0) or keep.
                 case "mine": {
                     var target = At(p[1], p[2]);
                     if (!TaskMine.CanMine(target, pc.Tool)) return "ERROR cannot mine " + target + " with " + (pc.Tool != null ? pc.Tool.id : "nothing");
-                    Repeat.ForceArmed = p.Length > 3 && p[3] == "1";
+                    if (p.Length > 3 && p[3] != "keep") Repeat.ForceArmed = p[3] == "1";
                     AM_Adv.actCount = 0;
                     var from = pc.pos.Copy();
                     var task = new TaskMine { pos = target };
                     pc.SetAIImmediate(task);
                     // The game ends an act at once when it finds no path. Report that as a failed step, not as a mod result.
                     if (!task.IsRunning) return "ERROR the game refused to mine " + target + " from " + from;
-                    return "mining " + target + " from " + from + " armed=" + Repeat.ForceArmed;
+                    return "mining " + target + " from " + from + " armed=" + Repeat.Armed();
                 }
                 // plants|dx|dz|width: a row of weeds next to the character.
                 case "plants": {
@@ -362,12 +490,15 @@ namespace HamAutoExploreWork {
                     }
                     return "trees " + p[3] + " of " + kinds[0].GetName() + " and " + kinds[1].GetName() + " at " + site;
                 }
-                // aim|dx: point at a tile of the site with the repeat armed, as the pointer and the hold key would. aim|off ends it.
-                case "aim": {
-                    if (p[1] == "off") { Preview.Forced = null; Repeat.ForceArmed = false; return "aim off"; }
-                    Preview.Forced = new Point(site.x + int.Parse(p[1]), site.z);
-                    Repeat.ForceArmed = true;
-                    return "aiming at " + Preview.Forced;
+                // aim|dx[|dz]: point at a tile of the site with the repeat armed, as the pointer and the hold key would. aim|off ends it.
+                // aim-keep|dx|dz: the same without overriding Repeat.ForceArmed, for testing Toggle or Always mode.
+                case "aim": case "aim-keep": {
+                    if (p[1] == "off") { Preview.Forced = null; if (p[0] == "aim") Repeat.ForceArmed = false; Preview.Clear(); return "aim off"; }
+                    int dz = p.Length > 2 ? int.Parse(p[2]) : 0;
+                    Preview.Forced = new Point(site.x + int.Parse(p[1]), site.z + dz);
+                    if (p[0] == "aim") Repeat.ForceArmed = true;
+                    Preview.Clear();
+                    return "aiming at " + Preview.Forced + " armed=" + Repeat.Armed();
                 }
                 // expect-objs|width|count: map objects of any kind still standing in the row of the site.
                 case "expect-objs": {
@@ -648,6 +779,7 @@ namespace HamAutoExploreWork {
                 case "stop": Safety.ForceStop = Auto.Active != null; return Safety.ForceStop ? "stop requested" : "ERROR no job is running";
                 // config|name|value: a setting by its key in the config file, or one of the short names of the first scenario.
                 case "config": {
+                    Preview.Clear();
                     var plugin = Plugin.Instance;
                     switch (p[1]) {
                         case "range": plugin.Range.Value = int.Parse(p[2]); return "range=" + p[2];
@@ -716,6 +848,222 @@ namespace HamAutoExploreWork {
             return count;
         }
 
+        static int CountLandSeeds() {
+            if (landCrop == null) return 0;
+            int count = 0;
+            EClass.pc.things.Foreach(t => { if (t != null && !t.isDestroyed && t.trait is TraitSeed && t.refVal == landCrop.id) count += t.Num; }, true);
+            return count;
+        }
+
+        static Thing EnsureTool(string idOrTrait) {
+            string id = ItemId(idOrTrait);
+            if (id == null) return null;
+            var pc = EClass.pc;
+            return pc.things.Find(id) ?? pc.AddThing(ThingGen.Create(id));
+        }
+
+        static Thing EnsureWaterCan(int charges) {
+            var can = EnsureTool("trait:ToolWaterCan");
+            if (can == null) return null;
+            // Clear any random area-watering enchant so charge counts in scenarios match one tile per charge.
+            can.elements.SetBase(770, 0);
+            can.SetCharge(charges);
+            EClass.player.SetCurrentHotItem(new HotItemHeld(can));
+            return can;
+        }
+
+        static void ClearArenaMap() {
+            var map = EClass._map;
+            var pc = EClass.pc;
+            var dirt = EClass.sources.floors.map[40];
+            EClass.world.weather.SetCondition(Weather.Condition.Fine);
+            EClass.world.date.hour = 12;
+            for (int i = map.things.Count - 1; i >= 0; i--) map.things[i].Destroy();
+            for (int i = map.charas.Count - 1; i >= 0; i--) {
+                var c = map.charas[i];
+                if (c != null && !c.IsPC && !c.IsPCParty) c.Destroy();
+            }
+            map.bounds.ForeachCell(cell => {
+                int x = cell.x, z = cell.z;
+                if (cell.HasBlock) map.SetBlock(x, z);
+                if (cell.HasObj) map.SetObj(x, z, 0);
+                var pt = new Point(x, z);
+                map.RemovePlant(pt);
+                map.SetLiquid(x, z, 0, 0);
+                map.SetFloor(x, z, dirt.DefaultMaterial.id, dirt.id);
+                cell.isWatered = false;
+                cell.isClearSnow = true;
+                cell.isModified = false;
+                cell.isSeen = true;
+            });
+            arena = map.bounds.GetCenterPos().Copy();
+            site = arena.Copy();
+            pc.Teleport(arena, true, true);
+        }
+
+        static void ResolveArenaCrops() {
+            var map = EClass._map;
+            var probe = new Point(arena.x, arena.z);
+            var candidates = EClass.sources.objs.rows.Where(r => r.growth != null && r.growth.HarvestStage > 0
+                && r.growth.StageLength > r.growth.HarvestStage + 1 && !r.tag.Contains("flood") && !r.tag.Contains("undersea")
+                && !(r.growth is GrowSystemTree)).OrderBy(r => r.alias == "wheat" ? 0 : 1);
+            landCrop = null;
+            foreach (var row in candidates) {
+                map.SetObj(probe.x, probe.z, row.id, 1, 0);
+                probe.cell.growth.SetStage(row.growth.HarvestStage, false);
+                probe.cell.isHarvested = false;
+                bool ripeOk = probe.cell.CanHarvest() && probe.cell.CanReapSeed() && !probe.cell.growth.IsWithered();
+                probe.cell.growth.SetStage(row.growth.StageLength - 1, false);
+                probe.cell.isHarvested = false;
+                bool witheredOk = probe.cell.growth.IsWithered();
+                map.SetObj(probe.x, probe.z, 0);
+                if (ripeOk && witheredOk) { landCrop = row; break; }
+            }
+            waterCrop = EClass.sources.objs.rows.Where(r => r.growth != null && r.growth.HarvestStage > 0
+                && (r.tag.Contains("flood") || r.tag.Contains("undersea")))
+                .OrderBy(r => r.growth is GrowSystemRice ? 0 : 1).FirstOrDefault();
+        }
+
+        static void LayFieldCrop(int dx, int dz, int w, int d, SourceObj.Row crop, int stage, bool watered) {
+            var map = EClass._map;
+            var field = EClass.sources.floors.map[4];
+            for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
+                int cx = arena.x + dx + x, cz = arena.z + dz + z;
+                var pt = new Point(cx, cz);
+                if (map.cells[cx, cz].HasBlock) map.SetBlock(cx, cz);
+                map.SetFloor(cx, cz, field.DefaultMaterial.id, field.id);
+                map.SetLiquid(cx, cz, 0, 0);
+                map.SetObj(cx, cz, crop.id, 1, 0);
+                map.cells[cx, cz].growth.SetStage(stage, false);
+                map.cells[cx, cz].isHarvested = false;
+                map.cells[cx, cz].isWatered = watered;
+                map.cells[cx, cz].isClearSnow = true;
+                map.cells[cx, cz].isModified = false;
+                map.AddPlant(pt, TraitSeed.MakeSeed(crop));
+            }
+        }
+
+        static void LayWaterTiles(int dx, int dz, int w, int d, SourceObj.Row crop = null, int stage = 0) {
+            var map = EClass._map;
+            var water = EClass.sources.floors.rows.First(r => r.id > 0 && r.tileType.IsWater);
+            for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
+                int cx = arena.x + dx + x, cz = arena.z + dz + z;
+                var pt = new Point(cx, cz);
+                if (map.cells[cx, cz].HasBlock) map.SetBlock(cx, cz);
+                map.SetFloor(cx, cz, water.DefaultMaterial.id, water.id);
+                map.cells[cx, cz].isClearSnow = true;
+                if (crop != null) {
+                    map.SetObj(cx, cz, crop.id, 1, 0);
+                    map.cells[cx, cz].growth.SetStage(stage, false);
+                    map.cells[cx, cz].isHarvested = false;
+                    map.AddPlant(pt, TraitSeed.MakeSeed(crop));
+                } else {
+                    map.SetObj(cx, cz, 0);
+                    map.RemovePlant(pt);
+                }
+            }
+        }
+
+        static void LayGraniteWalls(int dx, int dz, int w, int d, bool built = false) {
+            var map = EClass._map;
+            var block = EClass.sources.blocks.rows.First(r => r.id > 0 && r.tileType.IsFullBlock);
+            int mat = EClass.sources.materials.alias["granite"].id;
+            for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
+                int cx = arena.x + dx + x, cz = arena.z + dz + z;
+                map.SetBlock(cx, cz, mat, block.id);
+                map.cells[cx, cz].isModified = built;
+            }
+        }
+
+        static Thing PlaceWell(int dx, int dz, int charges) {
+            string id = ByTrait("Well");
+            if (id == null) return null;
+            var well = ThingGen.Create(id);
+            well.SetCharge(charges);
+            EClass._zone.AddCard(well, new Point(arena.x + dx, arena.z + dz)).Install();
+            return well;
+        }
+
+        static void PlaceStation(string name) {
+            switch (name) {
+                case "water-pond":
+                    LayWaterTiles(-18, 8, 2, 2);
+                    LayFieldCrop(-11, 8, 5, 1, landCrop, 1, false);
+                    break;
+                case "water-watch":
+                    LayWaterTiles(-18, 8, 2, 2);
+                    LayFieldCrop(-11, 8, 12, 1, landCrop, 1, false);
+                    break;
+                case "water-well":
+                    PlaceWell(-3, 10, 0);   // closer empty well: must be skipped
+                    PlaceWell(-5, 12, 5);   // farther usable well: must be chosen
+                    LayFieldCrop(-1, 10, 4, 1, landCrop, 1, false);
+                    break;
+                case "water-last-drop":
+                    LayWaterTiles(-15, 8, 2, 2);
+                    LayFieldCrop(-11, 8, 2, 1, landCrop, 1, false);
+                    break;
+                case "water-dry":
+                    LayFieldCrop(-11, 8, 4, 1, landCrop, 1, false);
+                    break;
+                case "water-walled":
+                    LayWaterTiles(-15, 8, 2, 2);
+                    LayFieldCrop(-11, 8, 2, 1, landCrop, 1, false);
+                    LayFieldCrop(-4, 8, 1, 1, landCrop, 1, false);
+                    LayGraniteWalls(-5, 7, 3, 3, true);
+                    EClass._map.SetBlock(arena.x - 4, arena.z + 8);
+                    break;
+                case "toggle-walls":
+                    LayGraniteWalls(-11, 0, 4, 1, false);
+                    break;
+                case "plots-land":
+                    LayFieldCrop(4, 4, 3, 2, landCrop, landCrop.growth.HarvestStage, true);
+                    LayFieldCrop(8, 4, 3, 2, landCrop, landCrop.growth.HarvestStage, true);
+                    LayFieldCrop(2, 6, 2, 1, landCrop, landCrop.growth.HarvestStage, true);
+                    break;
+                case "plots-water":
+                    LayWaterTiles(4, -4, 3, 1, waterCrop, waterCrop.growth.HarvestStage);
+                    LayWaterTiles(8, -4, 3, 1, waterCrop, waterCrop.growth.HarvestStage);
+                    break;
+                case "reap-seeds":
+                    LayFieldCrop(-12, -10, 10, 1, landCrop, landCrop.growth.HarvestStage, true);
+                    break;
+                case "withered-mix":
+                    for (int i = 0; i < 6; i++) {
+                        bool withered = i % 2 == 0;
+                        int stage = withered ? landCrop.growth.StageLength - 1 : landCrop.growth.HarvestStage;
+                        LayFieldCrop(4 + i, -11, 1, 1, landCrop, stage, true);
+                    }
+                    LayFieldCrop(10, -11, 2, 1, landCrop, 1, true);
+                    break;
+            }
+        }
+
+        static string BuildFarmArena() {
+            ClearArenaMap();
+            ResolveArenaCrops();
+            if (landCrop == null || waterCrop == null) return "ERROR missing arena crops land=" + landCrop + " water=" + waterCrop;
+            EnsureTool("pickaxe");
+            EnsureTool("axe");
+            EnsureTool("hoe");
+            EnsureTool("trait:ToolSickle");
+            EnsureWaterCan(2);
+            foreach (var name in new[] { "water-pond", "water-well", "toggle-walls", "plots-land", "plots-water", "reap-seeds", "withered-mix" })
+                PlaceStation(name);
+            EClass._map.RefreshAllTiles();
+            return "farm-arena ready at " + arena + " bounds=" + EClass._map.bounds.Width + "x" + EClass._map.bounds.Height
+                + " land=" + landCrop.id + ":" + landCrop.GetName() + " water=" + waterCrop.id + ":" + waterCrop.GetName();
+        }
+
+        static string BuildFarmStation(string name) {
+            ClearArenaMap();
+            if (landCrop == null || waterCrop == null) ResolveArenaCrops();
+            if (landCrop == null || waterCrop == null) return "ERROR missing arena crops";
+            PlaceStation(name);
+            EClass._map.RefreshAllTiles();
+            return "station " + name + " ready at " + arena;
+        }
+
         // Whether a context menu is open, the window on top, and whether the key dialog is waiting.
         // What a pointer over the middle of this rectangle hits instead of it, or null when it hits
         // the rectangle. The harness cannot move the real pointer, so the event system is asked
@@ -752,9 +1100,12 @@ namespace HamAutoExploreWork {
             string ai = pc.ai == null ? "none" : pc.ai.GetType().Name + (pc.ai.IsRunning ? "" : "(ended)");
             string tail = " ai=" + ai + " hp=" + pc.hp + " stamina=" + pc.stamina.value + " pos=" + pc.pos + " frame=" + Time.frameCount;
             var work = job as WorkJob;
-            if (work != null) return "running " + (work.IsArea ? "area" : "repeat") + " done=" + work.Done + " misses=" + work.Misses + " target=" + work.Target + tail;
+            if (work != null) return "running " + (work.IsArea ? "area" : "repeat") + " done=" + work.Done + " misses=" + work.Misses
+                + (work.SeedsGained > 0 ? " seeds=" + work.SeedsGained : "") + " target=" + work.Target + tail;
             var fishing = job as FishJob;
             if (fishing != null) return "running fishing step=" + fishing.Step + " quiet=" + fishing.Quiet + tail;
+            var watering = job as WaterJob;
+            if (watering != null) return "running water step=" + watering.Step + " quiet=" + watering.Quiet + " refills=" + watering.Refills + tail;
             if (job is AnimalJob) return "running animals done=" + job.Done + tail;
             if (job is WatchJob) return "running watch" + tail;
             var explore = job as ExploreJob;

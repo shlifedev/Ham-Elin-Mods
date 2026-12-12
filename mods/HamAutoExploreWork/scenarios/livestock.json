@@ -1,0 +1,20 @@
+{
+  "Id": "HamAutoExploreWork/livestock",
+  "Mod": "HamAutoExploreWork",
+  "Scope": "base",
+  "Setup": true,
+  "Names": {
+    "EN": "Livestock shearing flock",
+    "KR": "가축 털깎기·빗질"
+  },
+  "Descriptions": {
+    "EN": "Spawns three owned woolly sheep next to the player without clearing the base, and supplies shears and a brush.",
+    "KR": "거점 지형은 건드리지 않고 플레이어 옆에 거점 소속 양 3마리(털 30)를 배치하고 가위·브러시를 지급합니다."
+  },
+  "Steps": [
+    { "Command": "scenario.pc.ready", "Values": ["30", "0"] },
+    { "Command": "scenario.chara.spawn", "Relative": true, "Dx": 2, "Dz": 1, "Values": ["sheep", "3", "1", "30"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:ToolShears", "1", "", "hold"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:ToolBrush", "1"] }
+  ]
+}

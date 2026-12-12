@@ -19,6 +19,7 @@ namespace HamAutoExploreWork {
         // What the mod tells the player now: the cue at the pointer, a notice just given, the
         // running job, or how the last job ended. For the QA entry.
         internal static string Current { get; private set; }
+        internal static string Aim { get { return aimShown; } }
 
         internal static void Tick() {
             string aimText = null;
@@ -70,8 +71,9 @@ namespace HamAutoExploreWork {
                 Preview.Draw();
                 return AutoText.T("반복 · 대상 {0}곳", Preview.Count);
             }
-            // With the key held and nothing to repeat under the pointer, the key is still acknowledged.
-            return plugin.Trigger.Value == RepeatTrigger.Hold && EClass.pc.Tool != null ? AutoText.T("반복 준비") : null;
+            // With the key held, or toggled on, and nothing to repeat under the pointer, still show that repeat is armed.
+            return (plugin.Trigger.Value == RepeatTrigger.Hold || plugin.Trigger.Value == RepeatTrigger.Toggle)
+                && EClass.pc.Tool != null ? AutoText.T("반복 준비") : null;
         }
 
         static void Show(Text label, string text, ref string shown, int small) {

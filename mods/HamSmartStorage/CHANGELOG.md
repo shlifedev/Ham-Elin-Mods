@@ -3,10 +3,18 @@
 ## 0.1
 
 ### Fixes
+- Reduced the hitch when opening Smart Storage on large bases by deferring snapshot saves off the main thread, computing item names, prices, weights, search blobs and effect lists lazily, and caching container pathfinding across reopens.
+- Fixed Unity `InputField` throwing `ArgumentOutOfRangeException` (`startIndex cannot be larger than length of string`) when Korean, Japanese, or Chinese IME composes or commits over selected text (such as after clicking a non-empty search box), and fixed mid-string CJK caret drift.
+- Pressing `Esc` after focusing the search box now cleanly releases its selection so a second `Esc` closes the window (and keeps the typed query instead of reverting it).
+- Kept IME composition enabled while any Smart Storage input field has focus, including after `Alt+Tab` returns to the game, so Korean and other CJK text entry no longer stops working.
+- Right-clicking a container in the list on the left opens its menu and no longer closes the window.
 - Taking an item out while the main inventory is full now puts it in a bag with room, as picking it up does, instead of hiding it in the inventory.
 - A magic fridge that is switched off no longer takes items, as in the game's own window.
 
 ### Features
+- **Korean chosung search and clear-on-close option**: search (including the Effect filter search) now matches Korean Hangul initial consonants (chosung) and mixed queries in real time during IME composition, and **General** settings adds **Clear search when closing**.
+- **Read-only containers**: the settings have a new **World balance** group with **Use containers read-only**. With it on, the window only shows where items are: clicking an item walks your character to its container, opens it and marks the item's slot with the game's guide frame (a magic chest turns to the right page). It replaces the access mode setting, and **Walk to container and open** carries over as switched on.
+- **Walk from the container list**: hovering a container in the list on the left shows **Walk** next to the gear, which walks your character to that container.
 - **Smart Storage ability**: view, search, filter, sort, drag and organize items across reachable containers on your current base or inside your tent from one compact, resizable grid window (`36 / 40 / 44 px` slots) with a wooden chest on a red ability stone icon, per-container drop sections in the `All` view, inline container renaming, a flush header capacity bar and a top-right shortcut to Ham settings.
 - **Native container configuration**: hover gear icons on sidebar container rows and section headers open Elin's native container setup menu (distribution priority, simple and advanced category filters, rot rules, autodump and container utilities).
 - **Vanilla-compatible interactions**: native drag-and-drop to and from your hot bar, floating bags, equipment window, ground, container sections or sidebar rows; Shift-hover target highlighting on both floating bags and Smart Storage, which frames the destination container and names it in a strip without moving the list while shading ineligible bag slots in soft red; automatic minimal scroll to an off-screen destination section in the `All` view after depositing an item; `Shift+click` / `Shift+drag` (and right-drag) quick sweeping without mid-sweep vacuuming (ignoring inventory items outside vanilla distribution rules when a container or category is selected on the left); `Ctrl+click` split slider; `Alt+click` drop; and right-click menus.

@@ -1268,13 +1268,19 @@ namespace HamSmartStorage {
         internal Action OnLeftClick;
         internal Action OnRightClick;
         internal Action<StorageBox, RowEvents> OnDragHover;
+        internal Action<bool> OnHoverSwap;   // told when the hover buttons show or hide
         ScrollRect parentScroll;
         bool hovering;
         bool dropHighlighted;
+        bool swapShown;
 
         void UpdateHoverSwap(bool showAction) {
             if (HoverShowObj && HoverShowObj.activeSelf != showAction) HoverShowObj.SetActive(showAction);
             if (HoverHideObj && HoverHideObj.activeSelf == showAction) HoverHideObj.SetActive(!showAction);
+            if (swapShown != showAction) {
+                swapShown = showAction;
+                if (OnHoverSwap != null) Plugin.Guard("row hover", () => OnHoverSwap(showAction));
+            }
         }
 
         internal void ApplyIdle() {
@@ -1333,6 +1339,99 @@ namespace HamSmartStorage {
         public void OnScroll(PointerEventData eventData) {
             if (!parentScroll) parentScroll = GetComponentInParent<ScrollRect>();
             if (parentScroll) parentScroll.OnScroll(eventData);
+        }
+    }
+
+    // UnityEngine.UI.InputField adds compositionString.Length to caretPositionInternal and
+    // caretSelectPositionInternal getters, which throws ArgumentOutOfRangeException in Append/Delete
+    // whenever Korean, Japanese, or Chinese IME composes or commits over a text selection (such as
+    // the SelectAll triggered on clicking a non-empty field), and fails to clamp m_CaretSelectPosition
+    // when text shrinks. This subclass guards those indices and collapses selection on IME input.
+    internal sealed class ImeSafeInputField : InputField {
+        internal int RawCaretPosition => Mathf.Clamp(m_CaretPosition, 0, m_Text != null ? m_Text.Length : 0);
+
+        internal void SetTextSafe(string value) {
+            text = value ?? "";
+            int len = m_Text != null ? m_Text.Length : 0;
+            m_CaretPosition = Mathf.Clamp(m_CaretPosition, 0, len);
+            m_CaretSelectPosition = Mathf.Clamp(m_CaretSelectPosition, 0, len);
+        }
+
+        internal void ClampCaretBounds() {
+            int len = m_Text != null ? m_Text.Length : 0;
+            if (m_CaretPosition < 0 || m_CaretPosition > len) m_CaretPosition = Mathf.Clamp(m_CaretPosition, 0, len);
+            if (m_CaretSelectPosition < 0 || m_CaretSelectPosition > len) m_CaretSelectPosition = Mathf.Clamp(m_CaretSelectPosition, 0, len);
+        }
+
+        void CollapseSelectionSafely(bool notify) {
+            if (m_Text == null) m_Text = "";
+            int len = m_Text.Length;
+            int a = Mathf.Clamp(m_CaretPosition, 0, len);
+            int b = Mathf.Clamp(m_CaretSelectPosition, 0, len);
+            if (a == b) {
+                m_CaretPosition = a;
+                m_CaretSelectPosition = a;
+                return;
+            }
+            int start = Math.Min(a, b);
+            int end = Math.Max(a, b);
+            m_Text = m_Text.Substring(0, start) + m_Text.Substring(end);
+            m_CaretPosition = start;
+            m_CaretSelectPosition = start;
+            UpdateLabel();
+            if (notify && onValueChanged != null) onValueChanged.Invoke(m_Text);
+        }
+
+        void PrepareForIme() {
+            ClampCaretBounds();
+            if (isFocused && !readOnly && !string.IsNullOrEmpty(Input.compositionString) && m_CaretPosition != m_CaretSelectPosition) {
+                CollapseSelectionSafely(true);
+            }
+        }
+
+        public override void OnUpdateSelected(BaseEventData eventData) {
+            PrepareForIme();
+            base.OnUpdateSelected(eventData);
+        }
+
+        protected override void LateUpdate() {
+            PrepareForIme();
+            base.LateUpdate();
+        }
+
+        protected override void Append(char input) {
+            if (char.IsSurrogate(input) || readOnly) return;
+            ClampCaretBounds();
+            // Collapse any active selection using raw m_Text indices before base.Append runs,
+            // so base.Append/Delete never call Substring with caretPositionInternal > m_Text.Length.
+            if (m_CaretPosition != m_CaretSelectPosition) {
+                CollapseSelectionSafely(false);
+            }
+            int beforeLen = m_Text != null ? m_Text.Length : 0;
+            int beforeCaret = m_CaretPosition;
+            base.Append(input);
+            int afterLen = m_Text != null ? m_Text.Length : 0;
+            if (afterLen > beforeLen && !string.IsNullOrEmpty(Input.compositionString)) {
+                // base.Insert updates caretPositionInternal += 1, which adds compositionString.Length
+                // into m_CaretPosition; restore the exact post-insert index for mid-string CJK edits.
+                int expected = Mathf.Clamp(beforeCaret + (afterLen - beforeLen), 0, afterLen);
+                m_CaretPosition = expected;
+                m_CaretSelectPosition = expected;
+                UpdateLabel();
+            }
+        }
+
+        // QA helper to reproduce the Unity InputField stale-selection Append crash and confirm it is guarded.
+        internal string TestSelectionAppendSafety() {
+            SetTextSafe("abcd");
+            m_CaretPosition = 0;
+            m_CaretSelectPosition = 4;
+            m_Text = "ab";
+            // Previously m_CaretSelectPosition (4) > m_Text.Length (2) threw ArgumentOutOfRangeException on Append.
+            Append('x');
+            return m_Text == "x" && m_CaretPosition == 1 && m_CaretSelectPosition == 1
+                ? "ok text=" + m_Text
+                : "ERROR text=" + m_Text + " caret=" + m_CaretPosition + "," + m_CaretSelectPosition;
         }
     }
 }

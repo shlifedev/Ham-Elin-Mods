@@ -47,7 +47,9 @@ namespace HamElinKit {
             Cmd(CheatWorldPage, "cheat.field.enter", "평지 실험장으로", "새 41×41 흙바닥 실험장 중앙으로 이동합니다. 입장할 때마다 새로 만듭니다.", true, a => EnterFlatField());
             Cmd(CheatWorldPage, "cheat.field.return", "출발지로 복귀", "평지 실험장을 떠나 입장 직전 지역과 위치로 돌아갑니다.", true, a => {
                 if (!InFlatField || EClass._zone.instance.ReturnZone == null) throw CtError("돌아갈 출발지가 있는 평지 실험장에서 사용하세요.");
-                EClass.pc.MoveZone(EClass._zone.instance.ReturnZone);
+                var back = EClass._zone.instance.ReturnZone;
+                BeginZoneTravel(back);
+                EClass.pc.MoveZone(back);
                 return "출발지로 이동 요청";
             });
             RegisterCheatRules(); RegisterCheatPlayer(); RegisterCheatMeter(); RegisterCheatMedals();
@@ -55,10 +57,7 @@ namespace HamElinKit {
         const string CheatRulesPage = "editor.cheats.rules", CheatPlayerPage = "editor.cheats.player", CheatPartyPage = "editor.cheats.party",
             CheatCombatPage = "editor.cheats.combat", CheatWorldPage = "editor.cheats.world", CheatLogsPage = "editor.cheats.logs";
 
-        static string EnterFlatField() {
-            var origin = EClass._zone;
-            if (origin.IsInstance || origin.IsRegion || origin.Region == null)
-                throw CtError("월드 지도나 임시 지역을 나와 일반 지역에서 입장하세요.");
+        static Zone CreateFlatField(string userId, string displayName) {
             var floor = EClass.sources.floors.map[40];
             int material = floor.DefaultMaterial.id;
             var map = new Map();
@@ -72,13 +71,22 @@ namespace HamElinKit {
                 cell.isSeen = true;
             });
             var field = SpatialGen.CreateInstance("field", new ZoneInstance());
-            field.idUser = FlatFieldId;
+            field.idUser = userId;
             // The name is stored in the save and shown by the game, so it is written in the game's language.
-            field.name = KitText.Display("평지 실험장");
+            field.name = displayName;
             field.idPrefix = 0;
             field.map = map;
             field.bounds = map.bounds;
             field.isGenerated = true;
+            return field;
+        }
+
+        static string EnterFlatField() {
+            var origin = EClass._zone;
+            if (origin.IsInstance || origin.IsRegion || origin.Region == null)
+                throw CtError("월드 지도나 임시 지역을 나와 일반 지역에서 입장하세요.");
+            var field = CreateFlatField(FlatFieldId, KitText.Display("평지 실험장"));
+            BeginZoneTravel(field);
             EClass.pc.MoveZone(field, ZoneTransition.EnterState.Center);
             return "41×41 평지 실험장으로 이동 요청";
         }

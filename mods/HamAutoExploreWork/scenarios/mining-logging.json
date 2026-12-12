@@ -1,0 +1,27 @@
+{
+  "Id": "HamAutoExploreWork/mining-logging",
+  "Mod": "HamAutoExploreWork",
+  "Scope": "field",
+  "Setup": true,
+  "Names": {
+    "EN": "Mining & logging yard",
+    "KR": "채굴·벌목 반복장"
+  },
+  "Descriptions": {
+    "EN": "Flat map with a natural granite wall patch, two spaced rows of trees, pickaxe, axe and meals.",
+    "KR": "화강암 자연 벽 구역과 간격을 둔 나무 두 줄, 곡괭이·도끼·요리를 준비합니다."
+  },
+  "Steps": [
+    { "Command": "scenario.field.ensure", "Values": ["Work Test Field"] },
+    { "Command": "scenario.field.clear", "Values": ["40", "12", "Fine"] },
+    { "Command": "scenario.pc.ready", "Values": ["30", "0"] },
+    { "Command": "scenario.rect.block", "Relative": true, "Dx": -8, "Dz": 1, "Values": ["6", "3", "solid", "granite"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": -8, "Dz": 4, "Values": ["Granite wall patch", "채굴용 화강암 벽"] },
+    { "Command": "scenario.rect.obj", "Relative": true, "Dx": 3, "Dz": 1, "Values": ["5", "1", "auto:tree", "ripe"] },
+    { "Command": "scenario.rect.obj", "Relative": true, "Dx": 3, "Dz": 3, "Values": ["5", "1", "auto:tree", "ripe"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": 3, "Dz": 4, "Values": ["Tree rows", "벌목용 나무 줄"] },
+    { "Command": "scenario.item.ensure", "Values": ["pickaxe", "1", "", "hold"] },
+    { "Command": "scenario.item.ensure", "Values": ["axe", "1"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:FoodPrepared+edible", "5"] }
+  ]
+}
