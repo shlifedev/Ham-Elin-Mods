@@ -122,7 +122,7 @@ pwsh scripts/Build.ps1 -Mod <Name>  # Any script above except QA, for another mo
 pwsh scripts/WorkshopPreview.ps1 -Mod <Name>   # Render the Workshop thumbnail package/preview.jpg from steamworks/preview/
 pwsh scripts/WorkshopListing.ps1 -Mod <Name>   # Workshop descriptions as Steam BBCode beside each steamworks/desc/<language>.md, with checks
 pwsh scripts/WorkshopListing.ps1 -Compare      # Say which titles and descriptions on Steam differ from the repository, per mod and language; exact with STEAM_WEB_API_KEY set
-pwsh scripts/WorkshopStats.ps1 -Out <file.csv>  # Append every published mod's Workshop numbers; CI does it hourly, when GitHub starts the schedule, on the workshop-stats-data branch, which Pages shows as a dashboard
+pwsh scripts/WorkshopStats.ps1 -Out <file.csv>  # Append Workshop stats to a CSV. The Pages dashboard reads it from workshop-stats-data via GitHub Raw.
 ```
 
 The scripts look for Elin in the Steam libraries. Override the location with `-GameRoot`, the `ELIN_ROOT` environment variable, or an `elin.local.json` file at the repository root containing `{"gameRoot":"..."}`.
