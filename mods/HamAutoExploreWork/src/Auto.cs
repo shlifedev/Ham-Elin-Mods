@@ -31,6 +31,7 @@ namespace HamAutoExploreWork {
         internal static Job Active;
         internal static string LastStop, LastSummary;
         internal static float LastStopTime = -100f;
+        static Game lastWorld;
 
         // A job the player can see is running. A job that only watches does not hide the cues at the pointer.
         internal static bool Busy { get { return Active != null && !Active.Quiet; } }
@@ -41,6 +42,10 @@ namespace HamAutoExploreWork {
         }
 
         internal static void Tick() {
+            if (!ReferenceEquals(EClass.game, lastWorld)) {
+                lastWorld = EClass.game;
+                Repeat.ResetToggle();
+            }
             var job = Active;
             // A job belongs to the game it started in. Loading a save, also the same one again,
             // ends it without a word: the character of the loaded game never asked for it.

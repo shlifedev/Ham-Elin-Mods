@@ -1,0 +1,61 @@
+{
+  "Id": "HamAutoExploreWork/farm-repeat",
+  "Mod": "HamAutoExploreWork",
+  "Scope": "field",
+  "Setup": true,
+  "Names": {
+    "EN": "Farm & repeat arena (7 stations)",
+    "KR": "농사·반복 실험장 (7스테이션)"
+  },
+  "Descriptions": {
+    "EN": "Sunny noon 41x41 flat map with pond/well watering, wall mining, separated plowed fields and paddies, sickle seed reaping, mixed withered crops and stocked tools.",
+    "KR": "맑은 정오 41×41 평지에 연못·우물 물주기, 벽 채굴, 분리된 밭/논, 낫 채종, 시든 작물 혼합 구역과 필요한 도구·씨앗·비료를 배치합니다."
+  },
+  "Steps": [
+    { "Command": "scenario.field.ensure", "Values": ["Farm Test Field"] },
+    { "Command": "scenario.field.clear", "Values": ["40", "12", "Fine"] },
+    { "Command": "scenario.pc.ready", "Values": ["30", "0"] },
+
+    { "Command": "scenario.rect.floor", "Relative": true, "Dx": -18, "Dz": 8, "Values": ["2", "2", "water", "", "1"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": -11, "Dz": 8, "Values": ["5", "1", "auto:land", "young", "0", "field"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": -12, "Dz": 9, "Values": ["Pond watering", "연못 물주기"] },
+
+    { "Command": "scenario.thing.place", "Relative": true, "Dx": -3, "Dz": 10, "Values": ["trait:Well", "1", "1", "0", ""] },
+    { "Command": "scenario.thing.place", "Relative": true, "Dx": -5, "Dz": 12, "Values": ["trait:Well", "1", "1", "5", ""] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": -1, "Dz": 10, "Values": ["4", "1", "auto:land", "young", "0", "field"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": -1, "Dz": 12, "Values": ["Well watering", "우물 물주기"] },
+
+    { "Command": "scenario.rect.block", "Relative": true, "Dx": -11, "Dz": 0, "Values": ["4", "1", "solid", "granite"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": -12, "Dz": 1, "Values": ["Repeat / toggle mining", "반복·토글 채굴 벽"] },
+
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 4, "Dz": 4, "Values": ["3", "2", "auto:land", "ripe", "1", "field"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 8, "Dz": 4, "Values": ["3", "2", "auto:land", "ripe", "1", "field"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 2, "Dz": 6, "Values": ["2", "1", "auto:land", "ripe", "1", "field"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": 5, "Dz": 7, "Values": ["Separated fields A / B / diag C", "분리된 밭 A / B / 대각선 C"] },
+
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 4, "Dz": -4, "Values": ["3", "1", "auto:water", "ripe", "1", "water"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 8, "Dz": -4, "Values": ["3", "1", "auto:water", "ripe", "1", "water"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": 5, "Dz": -2, "Values": ["Separated paddies A / B", "분리된 논 A / B"] },
+
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": -12, "Dz": -10, "Values": ["10", "1", "auto:land", "ripe", "1", "field"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": -12, "Dz": -8, "Values": ["Sickle seed-reaping row", "낫 채종 줄"] },
+
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 4, "Dz": -11, "Values": ["1", "1", "auto:land", "withered", "1", "field"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 5, "Dz": -11, "Values": ["1", "1", "auto:land", "ripe", "1", "field"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 6, "Dz": -11, "Values": ["1", "1", "auto:land", "withered", "1", "field"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 7, "Dz": -11, "Values": ["1", "1", "auto:land", "ripe", "1", "field"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 8, "Dz": -11, "Values": ["1", "1", "auto:land", "withered", "1", "field"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 9, "Dz": -11, "Values": ["1", "1", "auto:land", "ripe", "1", "field"] },
+    { "Command": "scenario.rect.crop", "Relative": true, "Dx": 10, "Dz": -11, "Values": ["2", "1", "auto:land", "young", "1", "field"] },
+    { "Command": "scenario.sign.place", "Relative": true, "Dx": 4, "Dz": -9, "Values": ["Withered / ripe / unripe mix", "시든·익은·미성숙 혼합"] },
+
+    { "Command": "scenario.item.ensure", "Values": ["pickaxe", "1"] },
+    { "Command": "scenario.item.ensure", "Values": ["axe", "1"] },
+    { "Command": "scenario.item.ensure", "Values": ["hoe", "1"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:Tool+ele:230", "1"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:ToolSickle", "1"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:ToolWaterCan", "1", "2", "clear770,hold"] },
+    { "Command": "scenario.item.ensure", "Values": ["seed:auto:land", "20"] },
+    { "Command": "scenario.item.ensure", "Values": ["trait:Fertilizer+safe", "10"] }
+  ]
+}

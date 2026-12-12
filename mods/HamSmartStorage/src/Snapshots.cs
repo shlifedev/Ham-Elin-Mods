@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using Newtonsoft.Json;
 
 namespace HamSmartStorage {
@@ -55,6 +56,8 @@ namespace HamSmartStorage {
     internal static class Snapshots {
         static string loadedGameId;
         static SnapshotStore cache;
+        static readonly object saveLock = new object();
+        static int saveVersion;
 
         static string SafeFileName(string id) {
             if (string.IsNullOrEmpty(id)) return "default";
@@ -75,9 +78,11 @@ namespace HamSmartStorage {
             cache = new SnapshotStore();
             try {
                 string path = StorePath();
-                if (File.Exists(path)) {
-                    var parsed = JsonConvert.DeserializeObject<SnapshotStore>(File.ReadAllText(path, Encoding.UTF8));
-                    if (parsed != null && parsed.Zones != null) cache = parsed;
+                lock (saveLock) {
+                    if (File.Exists(path)) {
+                        var parsed = JsonConvert.DeserializeObject<SnapshotStore>(File.ReadAllText(path, Encoding.UTF8));
+                        if (parsed != null && parsed.Zones != null) cache = parsed;
+                    }
                 }
             } catch (Exception e) {
                 Plugin.Warn("Snapshot load failed: " + e.Message);
@@ -85,29 +90,60 @@ namespace HamSmartStorage {
             return cache;
         }
 
-        static void Save(SnapshotStore store) {
-            try {
-                Directory.CreateDirectory(Plugin.DataDir);
-                string path = StorePath();
-                string tmp = path + ".tmp";
-                File.WriteAllText(tmp, JsonConvert.SerializeObject(store, Formatting.None), Encoding.UTF8);
-                if (File.Exists(path)) File.Delete(path);
-                File.Move(tmp, path);
-            } catch (Exception e) {
-                Plugin.Warn("Snapshot save failed: " + e.Message);
+        static void WriteSnapshotFile(string dir, string path, SnapshotStore payload) {
+            Directory.CreateDirectory(dir);
+            string tmp = path + ".tmp";
+            File.WriteAllText(tmp, JsonConvert.SerializeObject(payload, Formatting.None), Encoding.UTF8);
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(tmp, path);
+        }
+
+        static void Save(SnapshotStore store, bool sync) {
+            string dir = Plugin.DataDir;
+            string path = StorePath();
+            var copy = new SnapshotStore {
+                Zones = new Dictionary<string, ZoneSnapshot>(store.Zones, StringComparer.Ordinal)
+            };
+            int version = Interlocked.Increment(ref saveVersion);
+            if (sync) {
+                try {
+                    lock (saveLock) {
+                        WriteSnapshotFile(dir, path, copy);
+                    }
+                } catch (Exception e) {
+                    Plugin.Warn("Snapshot save failed: " + e.Message);
+                }
+                return;
             }
+            ThreadPool.QueueUserWorkItem(_ => {
+                try {
+                    lock (saveLock) {
+                        if (version != Volatile.Read(ref saveVersion)) return;
+                        WriteSnapshotFile(dir, path, copy);
+                    }
+                } catch (Exception e) {
+                    Plugin.Warn("Snapshot save failed: " + e.Message);
+                }
+            });
         }
 
         internal static void ResetCache() {
-            cache = null;
-            loadedGameId = null;
+            Interlocked.Increment(ref saveVersion);
+            lock (saveLock) {
+                cache = null;
+                loadedGameId = null;
+            }
         }
 
         internal static void CaptureCurrentZone() {
-            CaptureCurrentZone(null);
+            CaptureCurrentZone(null, false);
         }
 
-        internal static void CaptureCurrentZone(List<StorageBox> preScanned) {
+        internal static void CaptureCurrentZoneSync() {
+            CaptureCurrentZone(null, true);
+        }
+
+        internal static void CaptureCurrentZone(List<StorageBox> preScanned, bool sync = false) {
             var p = Plugin.Instance;
             if (!p || !p.SaveSnapshots.Value) return;
             if (!EClass.core || !EClass.core.IsGameStarted || EClass.game == null || EClass.game.isLoading) return;
@@ -115,7 +151,7 @@ namespace HamSmartStorage {
             var zone = EClass._zone;
             if (zone == null) return;
 
-            var boxes = preScanned ?? StorageData.ScanBoxes(false);
+            var boxes = preScanned ?? StorageData.ScanBoxes(false, false);
             var date = EClass.world != null && EClass.world.date != null
                 ? EClass.world.date.year + "/" + EClass.world.date.month + "/" + EClass.world.date.day
                 : "";
@@ -167,7 +203,7 @@ namespace HamSmartStorage {
             }
             var store = Load();
             store.Zones[zone.uid.ToString()] = snap;
-            Save(store);
+            Save(store, sync);
         }
 
         internal static List<ZoneSnapshot> ListOtherZones() {
@@ -184,7 +220,7 @@ namespace HamSmartStorage {
 
         internal static void Remove(int zoneUid) {
             var store = Load();
-            if (store.Zones.Remove(zoneUid.ToString())) Save(store);
+            if (store.Zones.Remove(zoneUid.ToString())) Save(store, false);
         }
 
         internal static int CountVisibleItems(ZoneSnapshot snap) {
@@ -200,34 +236,29 @@ namespace HamSmartStorage {
             var list = new List<StorageEntry>();
             if (snap == null) return list;
             var cardMap = EClass.sources.cards.map;
-            var matMap = EClass.sources.materials.map;
             var catMap = EClass.sources.categories.map;
-            var eleMap = EClass.sources.elements.map;
-            var blob = new StringBuilder(128);
 
             foreach (var box in snap.Boxes) {
                 if (!StorageData.KindEnabled((ContainerKind)box.Kind)) continue;
                 foreach (var item in box.Items) {
                     var cardRow = cardMap.TryGetValue(item.CardId);
-                    var matRow = matMap.TryGetValue(item.MatId);
                     var catRow = catMap.TryGetValue(item.RootCatId);
-                    string rootName = catRow != null ? catRow.GetName() : item.RootCatId;
+                    string name = item.Name ?? item.CardId;
                     var entry = new StorageEntry {
                         IsSnapshot = true,
                         Snap = item,
                         Snapshot = snap,
                         CardId = item.CardId,
                         MatId = item.MatId,
-                        Name = item.Name ?? item.CardId,
-                        NameSingle = string.IsNullOrEmpty(item.NameSingle) ? (item.Name ?? item.CardId) : item.NameSingle,
+                        RefVal = item.RefVal,
+                        Name = name,
+                        NameSingle = string.IsNullOrEmpty(item.NameSingle) ? name : item.NameSingle,
                         RootCatId = item.RootCatId ?? "other",
-                        RootCatName = rootName,
                         CatSort = cardRow != null && cardRow.Category != null ? cardRow.Category.sortVal : (catRow != null ? catRow.sortVal : 99999),
                         SourceIndex = cardRow != null ? cardRow._index : 0,
                         Num = item.Num,
                         Charges = item.Charges,
                         UnitPrice = item.UnitPrice,
-                        TotalValue = (long)item.UnitPrice * item.Num,
                         Weight = item.Weight,
                         Quality = item.Quality,
                         EncLv = item.EncLv,
@@ -246,24 +277,9 @@ namespace HamSmartStorage {
                         ContainerName = box.Name ?? "",
                         ZoneName = snap.ZoneName ?? ""
                     };
-                    entry.GroupKey = "s:" + snap.ZoneUid + ":" + entry.CardId + ":" + entry.MatId + ":" + item.RefVal + ":" + (entry.IsIdentified ? "1" : "0");
-
-                    blob.Clear();
-                    StorageData.AppendLower(blob, entry.Name);
-                    StorageData.AppendLower(blob, item.SearchName);
-                    if (matRow != null) StorageData.AppendLower(blob, matRow.GetName());
-                    StorageData.AppendLower(blob, entry.ContainerName);
-                    StorageData.AppendLower(blob, entry.ZoneName);
-                    if (item.Elements != null) {
-                        foreach (int id in item.Elements) {
-                            entry.ElementIds.Add(id);
-                            if (eleMap.TryGetValue(id, out var eleRow)) {
-                                StorageData.AppendLower(blob, eleRow.name);
-                                StorageData.AppendLower(blob, eleRow.GetName());
-                            }
-                        }
+                    if (item.Elements != null && item.Elements.Count > 0) {
+                        entry.SetElementIds(item.Elements);
                     }
-                    entry.SearchBlob = blob.ToString();
                     list.Add(entry);
                 }
             }

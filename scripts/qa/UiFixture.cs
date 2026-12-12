@@ -56,7 +56,8 @@ public sealed class UiFixture : BaseUnityPlugin {
     Rect PanelBounds(string field)=>(Rect)AccessTools.Field(lab.GetType(),field).GetValue(lab);
     Rect savedFirst,savedSecond;
     ContentConfigInput inputSettings;
-    int originUid,rememberedTurns,originPolls;
+    int originUid,rememberedTurns,originPolls,scenarioPolls;
+    bool waitingScenario;
     Point originPos;
     public void Awake() {
         root=Environment.GetEnvironmentVariable("ELIN_LAB_UISHOTS");
@@ -214,6 +215,12 @@ public sealed class UiFixture : BaseUnityPlugin {
                     Report("GAVE "+thing.Name);break;
                 }
                 // zone|zoneId moves the player into a local map of the save copy; without an id, into the first owned base.
+                case "zone-for-local":
+                    if(!EClass._zone.IsRegion && !EClass._zone.IsInstance) break;
+                    goto case "zone";
+                case "zone-for-base":
+                    if(EClass._zone.IsPCFactionOrTent) break;
+                    goto case "zone";
                 case "zone": {
                     Zone target=null;
                     foreach(var spatial in EClass.game.spatials.map.Values) {
@@ -225,6 +232,26 @@ public sealed class UiFixture : BaseUnityPlugin {
                     EClass.pc.MoveZone(target);
                     Report("ZONE "+target.Name+" ("+target.id+")");
                     waitUntil=Time.frameCount+90;break;
+                }
+                // scenario|<id> launches a synced Elin Kit JSON scenario preset and waits until it finishes.
+                case "scenario": {
+                    if(p.Length>1 && (p[1]=="list" || p[1]=="run" || p[1]=="state")) goto default;
+                    if(!waitingScenario) {
+                        string started=(string)automate.Invoke(lab,new object[]{"scenario|run|"+p[1]});
+                        if(!started.StartsWith("started "))throw new Exception("Scenario "+p[1]+": "+started);
+                        waitingScenario=true;scenarioPolls=0;
+                        line--;waitUntil=Time.frameCount+2;break;
+                    }
+                    string st=(string)automate.Invoke(lab,new object[]{"scenario|state"});
+                    if(st.StartsWith("running ")) {
+                        if(++scenarioPolls<900){line--;waitUntil=Time.frameCount+2;break;}
+                        waitingScenario=false;
+                        throw new Exception("Scenario "+p[1]+" timed out: "+st);
+                    }
+                    waitingScenario=false;
+                    if(!st.StartsWith("idle ok "))throw new Exception("Scenario "+p[1]+" failed: "+st);
+                    Report("SCENARIO "+p[1]+"  =>  "+st);
+                    break;
                 }
                 // enclose|dx|dz puts solid blocks on the eight cells around a cell, so nothing can walk to it.
                 case "enclose": {

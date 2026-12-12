@@ -126,6 +126,7 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
     }
     Get-Content "$Game/Elin_Data/boot.config" | Where-Object { $_ -notmatch 'single-instance' } | Set-Content -Encoding ascii "$player/ElinLabPlayer_Data/boot.config"
     Copy-Item -LiteralPath "$Game/Elin_Data/app.info" -Destination "$player/ElinLabPlayer_Data/app.info"
+    & "$PSScriptRoot/../SyncScenarios.ps1" -DataDir "$q/ElinDevTools" | Out-Null
     [pscustomobject]@{ Root = $q; Player = $player; Dll = $Dll }
 }
 

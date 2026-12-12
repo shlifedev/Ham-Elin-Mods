@@ -9,6 +9,7 @@ namespace HamAutoExploreWork {
         static bool Down(ConfigEntry<KeyboardShortcut> entry) { return HamKeys.Down(entry.Value); }
 
         internal static void Tick() {
+            Repeat.TickKey();
             if (HamKeyDialog.Busy || EInput.isInputFieldActive) return;
             var plugin = Plugin.Instance;
             if (EClass.ui.IsActive) return;

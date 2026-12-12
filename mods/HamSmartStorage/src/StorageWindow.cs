@@ -221,7 +221,7 @@ namespace HamSmartStorage {
 
         // Data state
         internal bool IsLive { get; private set; }
-        internal bool IsLiveDirect => IsLive && selectedSnapshot == null && (!Plugin.Instance || Plugin.Instance.AccessMode.Value == 0);
+        internal bool IsLiveDirect => IsLive && selectedSnapshot == null && !Plugin.ReadOnly;
         internal bool HasStrictShiftFilter => selectedBox != null || selectedCategories.Count > 0;
         internal bool IsSectionedView => IsLive && selectedSnapshot == null && selectedBox == null && selectedCategories.Count == 0;
         internal bool HasOpenPopover => openPopover != PopoverKind.None;
@@ -236,12 +236,23 @@ namespace HamSmartStorage {
         internal int SelectedCategoryCount => selectedCategories.Count;
         internal int SelectedStatusCount => selectedStatuses.Count;
         internal int SelectedEffectCount => selectedEffects.Count;
+        internal string SearchText => appliedQuery;
         internal List<StorageBox> Boxes { get; private set; } = new List<StorageBox>();
         internal List<StorageEntry> ScopeEntries { get; private set; } = new List<StorageEntry>();
         internal List<StorageEntry> VisibleEntries { get; private set; } = new List<StorageEntry>();
         internal List<StorageGroup> VisibleGroups { get; private set; } = new List<StorageGroup>();
         internal List<StorageCategory> ScopeCategories { get; private set; } = new List<StorageCategory>();
-        internal List<EffectOption> Effects { get; private set; } = new List<EffectOption>();
+        List<EffectOption> effects = new List<EffectOption>();
+        bool effectsDirty = true;
+        internal List<EffectOption> Effects {
+            get {
+                if (effectsDirty) {
+                    effects = StorageData.BuildEffects(ScopeEntries);
+                    effectsDirty = false;
+                }
+                return effects;
+            }
+        }
         internal List<ZoneSnapshot> OtherSnapshots { get; private set; } = new List<ZoneSnapshot>();
 
         List<StorageEntry> allLiveEntries = new List<StorageEntry>();
@@ -293,10 +304,12 @@ namespace HamSmartStorage {
         // Popover state
         PopoverKind openPopover = PopoverKind.None;
         string effectSearchQuery = "";
+        string appliedEffectQuery = "";
+        string popoverSearchTyped;
         float popoverScrollY;
         int activeEffectCols = 1;
         RectTransform popoverLayer, popoverCard, popoverListContent, popoverListViewport;
-        InputField popoverSearchField;
+        ImeSafeInputField popoverSearchField;
         GameObject popoverSearchClear;
         Text popoverCountLabel;
         Button popoverClearBtn;
@@ -318,7 +331,7 @@ namespace HamSmartStorage {
         TitleClickTrigger titleTrigger;
         ScrollRect mainScroll;
         Text titleLabel, gaugePrimary, gaugeSecondary, filterBadgeLabel, emptyLabel, stripTitle, toastLabel, shiftDestLabel;
-        InputField renameField, searchField;
+        ImeSafeInputField renameField, searchField;
         GameObject clearSearchBtn;
         Button statusBtn, effectBtn, sortBtn, groupBtn, resetBtn;
         Text statusBtnLabel, effectBtnLabel, sortBtnLabel, groupBtnLabel, resetBtnLabel;
@@ -326,6 +339,12 @@ namespace HamSmartStorage {
         Image statusChevron, effectChevron, sortChevron;
         bool settingSearch;
         bool searchWasFocused;
+        bool anyFieldWasFocused;
+        bool refreshImeOnFocus;
+        int inputEndFrame = -1;
+        int escConsumedFrame = -1;
+        string searchTyped;
+        string appliedQuery = "";
         float stripCloseWidth = 50f;
         float actionBarWidth;
 
@@ -340,7 +359,7 @@ namespace HamSmartStorage {
             Instance = this;
             Plugin.Guard("build storage window", () => {
                 BuildFrame();
-                ReloadAll(false, true);
+                ReloadAll(false);
             });
         }
 
@@ -373,7 +392,15 @@ namespace HamSmartStorage {
             boxOwners.Clear();
             if (searchField && searchField.isFocused) {
                 searchField.DeactivateInputField();
-                if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+                ClearSelectedIf(searchField.gameObject);
+            }
+            if (anyFieldWasFocused) {
+                anyFieldWasFocused = false;
+                EInput.DisableIME();
+            }
+            if (Plugin.Instance && Plugin.Instance.ClearSearchOnClose.Value) {
+                lastQuery = "";
+                appliedQuery = "";
             }
             if (IsLive && snapshotDirty) {
                 snapshotDirty = false;
@@ -383,12 +410,66 @@ namespace HamSmartStorage {
             base.OnKill();
         }
 
+        void OnApplicationFocus(bool focus) {
+            if (focus) refreshImeOnFocus = true;
+        }
+
+        static void ClearSelectedIf(GameObject go) {
+            var sys = EventSystem.current;
+            if (go && sys && !sys.alreadySelecting && sys.currentSelectedGameObject == go) {
+                sys.SetSelectedGameObject(null);
+            }
+        }
+
+        static string LiveFieldText(ImeSafeInputField field, string committed) {
+            if (!field || !field.isFocused) return committed ?? "";
+            string comp = Input.compositionString;
+            if (string.IsNullOrEmpty(comp)) return committed ?? "";
+            string baseText = field.text ?? "";
+            int pos = field.RawCaretPosition;
+            return baseText.Substring(0, pos) + comp + baseText.Substring(pos);
+        }
+
+        public override bool OnBack() {
+            if (!Layer.rightClicked) {
+                if (Time.frameCount == escConsumedFrame || Time.frameCount == inputEndFrame) return true;
+                if (renaming) {
+                    renameCancelled = true;
+                    FinishRename(true);
+                    escConsumedFrame = Time.frameCount;
+                    return true;
+                }
+                if (popoverSearchField && popoverSearchField.isFocused) {
+                    popoverSearchField.DeactivateInputField();
+                    ClearSelectedIf(popoverSearchField.gameObject);
+                    escConsumedFrame = Time.frameCount;
+                    return true;
+                }
+                if (HasOpenPopover) {
+                    ClosePopover();
+                    escConsumedFrame = Time.frameCount;
+                    return true;
+                }
+                if (searchField && searchField.isFocused) {
+                    searchField.DeactivateInputField();
+                    ClearSelectedIf(searchField.gameObject);
+                    escConsumedFrame = Time.frameCount;
+                    return true;
+                }
+            }
+            return base.OnBack();
+        }
+
         public override void OnRightClick() {
             if (renaming) { FinishRename(true); return; }
             if (HasOpenPopover) { ClosePopover(); return; }
             if (Time.frameCount == rightClickConsumedFrame || Time.frameCount == dragEndedFrame || UIContextMenu.Current) return;
             if (EClass.ui && EClass.ui.IsDragging) return;
             if (InputModuleEX.GetComponentOf<ButtonGrid>() != null) return;
+            // The game closes a window when the right button goes down, and a row opens its menu
+            // when the button comes up: over such a row the press belongs to the row.
+            var row = InputModuleEX.GetComponentOf<RowEvents>();
+            if (row && row.OnRightClick != null) return;
             base.OnRightClick();
         }
 
@@ -405,22 +486,69 @@ namespace HamSmartStorage {
                 if (searchGlyph) searchGlyph.color = focused ? Ui.Accent : Ui.TextSubtle;
             }
 
-            if (Input.GetKeyDown(KeyCode.Escape)) {
+            // Elin's Core.OnApplicationFocus calls EInput.DisableIME() after Alt-Tab and context menus
+            // call it on close, which leaves Korean/CJK IME off while an InputField is still focused.
+            bool anyFieldFocused = focused
+                || (renameField && renameField.isFocused)
+                || (popoverSearchField && popoverSearchField.isFocused);
+            if (refreshImeOnFocus) {
+                refreshImeOnFocus = false;
+                if (anyFieldFocused) {
+                    EInput.ToggleIME(false);
+                    EInput.ToggleIME(true);
+                }
+            }
+            if (anyFieldFocused) {
+                if (Input.imeCompositionMode != IMECompositionMode.On) EInput.ToggleIME(true);
+            } else if (anyFieldWasFocused) {
+                EInput.DisableIME();
+            }
+            anyFieldWasFocused = anyFieldFocused;
+
+            // Reflect in-progress IME composition (e.g. Korean syllables and chosung) before commit.
+            string liveQuery = LiveFieldText(searchField, lastQuery);
+            if (!string.Equals(liveQuery, appliedQuery, StringComparison.Ordinal)) {
+                appliedQuery = liveQuery;
+                if (clearSearchBtn) clearSearchBtn.SetActive(!string.IsNullOrEmpty(appliedQuery));
+                LayoutToolbar();
+                ApplyFilterAndRender(true);
+            }
+            if (openPopover == PopoverKind.Effect) {
+                string liveEff = LiveFieldText(popoverSearchField, effectSearchQuery);
+                if (!string.Equals(liveEff, appliedEffectQuery, StringComparison.Ordinal)) {
+                    appliedEffectQuery = liveEff;
+                    popoverScrollY = 0f;
+                    if (popoverSearchClear) popoverSearchClear.SetActive(!string.IsNullOrEmpty(appliedEffectQuery));
+                    RebuildPopoverBody();
+                }
+            }
+
+            if (Input.GetKeyDown(KeyCode.Escape) && Time.frameCount != escConsumedFrame && Time.frameCount != inputEndFrame
+                && string.IsNullOrEmpty(Input.compositionString)) {
                 if (renaming) {
                     renameCancelled = true;
                     FinishRename(true);
+                    escConsumedFrame = Time.frameCount;
+                    EInput.Consume();
+                    return;
+                }
+                if (popoverSearchField && popoverSearchField.isFocused) {
+                    popoverSearchField.DeactivateInputField();
+                    ClearSelectedIf(popoverSearchField.gameObject);
+                    escConsumedFrame = Time.frameCount;
                     EInput.Consume();
                     return;
                 }
                 if (HasOpenPopover) {
                     ClosePopover();
+                    escConsumedFrame = Time.frameCount;
                     EInput.Consume();
                     return;
                 }
                 if (focused) {
-                    if (!string.IsNullOrEmpty(searchField.text)) SetSearch("");
                     searchField.DeactivateInputField();
-                    if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+                    ClearSelectedIf(searchField.gameObject);
+                    escConsumedFrame = Time.frameCount;
                     EInput.Consume();
                     return;
                 }
@@ -431,7 +559,7 @@ namespace HamSmartStorage {
             bool keepFocus = (searchField && sel == searchField.gameObject)
                 || (renameField && sel == renameField.gameObject)
                 || (popoverSearchField && sel == popoverSearchField.gameObject);
-            if (sel && sel.transform.IsChildOf(transform) && !keepFocus && !Input.GetMouseButton(0)) {
+            if (sel && sel.transform.IsChildOf(transform) && !keepFocus && !Input.GetMouseButton(0) && !sys.alreadySelecting) {
                 sys.SetSelectedGameObject(null);
             }
 
@@ -734,7 +862,7 @@ namespace HamSmartStorage {
         }
 
         StorageBoxInvOwner GetBoxInvOwner(StorageBox box) {
-            if (!boxOwners.TryGetValue(box.Key, out var inv) || inv.owner != box.Owner || inv.Container != box.Backing) {
+            if (!boxOwners.TryGetValue(box.Key, out var inv) || !ReferenceEquals(inv.Box, box) || inv.owner != box.Owner || inv.Container != box.Backing) {
                 inv = new StorageBoxInvOwner(box);
                 boxOwners[box.Key] = inv;
             }
@@ -824,7 +952,7 @@ namespace HamSmartStorage {
                         return false;
                     }
                     thing.PlaySoundDrop(false);
-                    EClass.pc.AddThing(thing, true);
+                    EClass.pc.Pick(thing, false);
                     StorageTransfer.MarkDirty(box.Backing);
                 }
             }
@@ -1266,7 +1394,7 @@ namespace HamSmartStorage {
             Ui.Inset(rText.rectTransform, 7f, 1f, 7f, 1f);
             var rHint = Ui.Label(renameRoot, "", 11, Ui.TextSubtle);
             Ui.Inset(rHint.rectTransform, 7f, 1f, 7f, 1f);
-            renameField = rBg.gameObject.AddComponent<InputField>();
+            renameField = rBg.gameObject.AddComponent<ImeSafeInputField>();
             renameField.textComponent = rText;
             renameField.placeholder = rHint;
             renameField.targetGraphic = rBg;
@@ -1361,7 +1489,7 @@ namespace HamSmartStorage {
             renameRoot.gameObject.SetActive(true);
             string baseName = selectedBox.Owner.sourceCard != null ? selectedBox.Owner.sourceCard.GetName() : selectedBox.Name;
             if (renameField.placeholder is Text ph) ph.text = baseName ?? "";
-            renameField.text = !string.IsNullOrEmpty(selectedBox.Owner.c_altName) ? selectedBox.Owner.c_altName : selectedBox.Name;
+            renameField.SetTextSafe(!string.IsNullOrEmpty(selectedBox.Owner.c_altName) ? selectedBox.Owner.c_altName : selectedBox.Name);
             LayoutHeaderTitleAndGauge();
             renameField.ActivateInputField();
             renameField.Select();
@@ -1371,12 +1499,11 @@ namespace HamSmartStorage {
             if (!renaming) return;
             renaming = false;
             renameCancelled = false;
+            inputEndFrame = Time.frameCount;
             string submitted = renameField ? renameField.text : "";
             renameRoot.gameObject.SetActive(false);
             titleHoverBg.gameObject.SetActive(true);
-            if (EventSystem.current && renameField && EventSystem.current.currentSelectedGameObject == renameField.gameObject) {
-                EventSystem.current.SetSelectedGameObject(null);
-            }
+            ClearSelectedIf(renameField ? renameField.gameObject : null);
             if (!cancel && CanRenameSelectedBox) {
                 ApplyBoxRename(selectedBox, submitted);
             } else {
@@ -1448,7 +1575,7 @@ namespace HamSmartStorage {
             var shint = Ui.Label(sBg.transform, StorageText.T("이름, 소재, 효과, 상자 검색"), 11, Ui.TextSubtle);
             Ui.Inset(shint.rectTransform, 25f, 1f, 22f, 1f);
 
-            searchField = sBg.gameObject.AddComponent<InputField>();
+            searchField = sBg.gameObject.AddComponent<ImeSafeInputField>();
             searchField.textComponent = stext;
             searchField.placeholder = shint;
             searchField.targetGraphic = sBg;
@@ -1456,12 +1583,19 @@ namespace HamSmartStorage {
             searchField.caretColor = Ui.Accent;
             searchField.customCaretColor = true;
             searchField.selectionColor = new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, .34f);
+            appliedQuery = lastQuery;
             settingSearch = true;
-            searchField.text = lastQuery;
+            searchField.SetTextSafe(lastQuery);
             settingSearch = false;
             searchField.onValueChanged.AddListener(v => {
-                if (!settingSearch) Plugin.Guard("search", () => SetSearch(v));
+                if (settingSearch) return;
+                // On Esc Unity's InputField restores m_OriginalText before firing onEndEdit; ignore that
+                // rollback so the typed query and filtered list stay intact after leaving the field.
+                if (searchTyped != null && !searchField.isFocused && searchField.wasCanceled) return;
+                if (searchField.isFocused) searchTyped = v;
+                Plugin.Guard("search", () => SetSearch(v));
             });
+            searchField.onEndEdit.AddListener(_ => Plugin.Guard("search end", OnSearchEndEdit));
 
             var clear = Ui.Label(sBg.transform, "×", 14, Ui.TextMuted, TextAnchor.MiddleCenter);
             clear.raycastTarget = true;
@@ -1480,7 +1614,7 @@ namespace HamSmartStorage {
             resetBtn = Ui.ChipButton(toolbarRect, "ResetBtn", StorageText.T("초기화"), 48f, ToolbarHeight, false, ResetFilters, out resetBtnLabel, out resetBtnRim);
         }
 
-        bool HasItemNarrowFilter => !string.IsNullOrEmpty(lastQuery) || selectedStatuses.Count > 0 || selectedEffects.Count > 0;
+        bool HasItemNarrowFilter => !string.IsNullOrEmpty(appliedQuery) || selectedStatuses.Count > 0 || selectedEffects.Count > 0;
         bool HasActiveFilters => HasItemNarrowFilter || selectedCategories.Count > 0 || lastSort != SortKind.Category || lastDescending;
 
         void LayoutToolbar() {
@@ -1518,6 +1652,8 @@ namespace HamSmartStorage {
         internal void ResetFilters() {
             SE.Click();
             lastQuery = "";
+            appliedQuery = "";
+            searchTyped = null;
             selectedCategories.Clear();
             selectedStatuses.Clear();
             selectedEffects.Clear();
@@ -1527,7 +1663,7 @@ namespace HamSmartStorage {
             lastDescending = false;
             if (searchField) {
                 settingSearch = true;
-                searchField.text = "";
+                searchField.SetTextSafe("");
                 settingSearch = false;
             }
             if (clearSearchBtn) clearSearchBtn.SetActive(false);
@@ -1703,6 +1839,8 @@ namespace HamSmartStorage {
             openPopover = kind;
             popoverScrollY = 0f;
             effectSearchQuery = "";
+            appliedEffectQuery = "";
+            popoverSearchTyped = null;
             if (kind == PopoverKind.Effect) {
                 effectDisplayOrder.Clear();
                 foreach (var e in Effects) if (selectedEffects.Contains(e.Id)) effectDisplayOrder.Add(e.Id);
@@ -1718,7 +1856,10 @@ namespace HamSmartStorage {
         internal void ClosePopover() {
             if (openPopover == PopoverKind.None && (!popoverLayer || !popoverLayer.gameObject.activeSelf)) return;
             openPopover = PopoverKind.None;
+            if (popoverSearchField) ClearSelectedIf(popoverSearchField.gameObject);
             popoverSearchField = null;
+            popoverSearchTyped = null;
+            appliedEffectQuery = "";
             popoverSearchClear = null;
             popoverListContent = null;
             popoverListViewport = null;
@@ -1751,11 +1892,11 @@ namespace HamSmartStorage {
         List<KeyValuePair<EffectGroup, List<EffectOption>>> GroupEffectsForPopover() {
             var byId = new Dictionary<int, EffectOption>(Effects.Count);
             foreach (var e in Effects) byId[e.Id] = e;
-            string q = (effectSearchQuery ?? "").Trim().ToLowerInvariant();
+            string q = StorageData.NormalizeSearchQuery(appliedEffectQuery);
             var buckets = new Dictionary<EffectGroup, List<EffectOption>>();
             foreach (int id in effectDisplayOrder) {
                 if (!byId.TryGetValue(id, out var opt)) continue;
-                if (!string.IsNullOrEmpty(q) && opt.Name.ToLowerInvariant().IndexOf(q, StringComparison.Ordinal) < 0) continue;
+                if (!string.IsNullOrEmpty(q) && !StorageData.ContainsSearchText(opt.Name.ToLowerInvariant(), q)) continue;
                 if (!buckets.TryGetValue(opt.Group, out var list)) {
                     list = new List<EffectOption>();
                     buckets[opt.Group] = list;
@@ -1935,7 +2076,7 @@ namespace HamSmartStorage {
                 var sh = Ui.Label(sBg.transform, StorageText.T("효과 검색"), 11, Ui.TextSubtle);
                 Ui.Inset(sh.rectTransform, 23f, 1f, 20f, 1f);
 
-                popoverSearchField = sBg.gameObject.AddComponent<InputField>();
+                popoverSearchField = sBg.gameObject.AddComponent<ImeSafeInputField>();
                 popoverSearchField.textComponent = st;
                 popoverSearchField.placeholder = sh;
                 popoverSearchField.targetGraphic = sBg;
@@ -1943,18 +2084,23 @@ namespace HamSmartStorage {
                 popoverSearchField.caretColor = Ui.Accent;
                 popoverSearchField.customCaretColor = true;
                 popoverSearchField.selectionColor = new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, .34f);
+                appliedEffectQuery = effectSearchQuery;
                 settingPopoverSearch = true;
-                popoverSearchField.text = effectSearchQuery;
+                popoverSearchField.SetTextSafe(effectSearchQuery);
                 settingPopoverSearch = false;
                 popoverSearchField.onValueChanged.AddListener(v => {
                     if (settingPopoverSearch) return;
+                    if (popoverSearchTyped != null && !popoverSearchField.isFocused && popoverSearchField.wasCanceled) return;
+                    if (popoverSearchField.isFocused) popoverSearchTyped = v;
                     Plugin.Guard("effect filter search", () => {
                         effectSearchQuery = v ?? "";
+                        appliedEffectQuery = LiveFieldText(popoverSearchField, effectSearchQuery);
                         popoverScrollY = 0f;
-                        if (popoverSearchClear) popoverSearchClear.SetActive(!string.IsNullOrEmpty(effectSearchQuery));
+                        if (popoverSearchClear) popoverSearchClear.SetActive(!string.IsNullOrEmpty(appliedEffectQuery));
                         RebuildPopoverBody();
                     });
                 });
+                popoverSearchField.onEndEdit.AddListener(_ => Plugin.Guard("effect search end", OnPopoverSearchEndEdit));
 
                 var clr = Ui.Label(sBg.transform, "×", 15, Ui.TextMuted, TextAnchor.MiddleCenter);
                 clr.raycastTarget = true;
@@ -1964,8 +2110,10 @@ namespace HamSmartStorage {
                 cb.navigation = new Navigation { mode = Navigation.Mode.None };
                 cb.onClick.AddListener(() => Plugin.Guard("clear effect search", () => {
                     effectSearchQuery = "";
+                    appliedEffectQuery = "";
+                    popoverSearchTyped = null;
                     settingPopoverSearch = true;
-                    if (popoverSearchField) popoverSearchField.text = "";
+                    if (popoverSearchField) popoverSearchField.SetTextSafe("");
                     settingPopoverSearch = false;
                     if (popoverSearchClear) popoverSearchClear.SetActive(false);
                     popoverScrollY = 0f;
@@ -2383,10 +2531,10 @@ namespace HamSmartStorage {
         // ---- data loading & band layout ----
 
         internal void ReloadAll() {
-            ReloadAll(false, false);
+            ReloadAll(false);
         }
 
-        void ReloadAll(bool resetScroll, bool captureSnapshot = false) {
+        void ReloadAll(bool resetScroll) {
             if (EClass._zone == null) return;
             shiftCacheThing = null;
             shiftCacheBox = null;
@@ -2394,14 +2542,7 @@ namespace HamSmartStorage {
             IsLive = StorageData.IsLiveZone();
 
             if (IsLive) {
-                if (captureSnapshot && Plugin.Instance && Plugin.Instance.SaveSnapshots.Value) {
-                    var allBoxes = StorageData.ScanBoxes(false);
-                    Snapshots.CaptureCurrentZone(allBoxes);
-                    snapshotDirty = false;
-                    Boxes = allBoxes.FindAll(b => StorageData.KindEnabled(b.Kind));
-                } else {
-                    Boxes = StorageData.ScanBoxes(true);
-                }
+                Boxes = StorageData.ScanBoxes(true);
                 RecordScanPosition();
             } else {
                 Boxes = new List<StorageBox>();
@@ -2443,7 +2584,7 @@ namespace HamSmartStorage {
         // avoiding A* pathfinding across every container in the base on each moved stack.
         internal void ReloadAfterTransfer() {
             if (!CanReuseScannedBoxes()) {
-                ReloadAll(false, false);
+                ReloadAll(false);
                 return;
             }
             shiftCacheThing = null;
@@ -2476,7 +2617,7 @@ namespace HamSmartStorage {
 
         void ApplySelectionChange(bool resetScroll) {
             if (!BoxesStillMatch()) {
-                ReloadAll(resetScroll, false);
+                ReloadAll(resetScroll);
                 return;
             }
             shiftCacheThing = null;
@@ -2491,8 +2632,11 @@ namespace HamSmartStorage {
                 : StorageData.BuildCategories(ScopeEntries);
             selectedCategories.RemoveWhere(id => !ScopeCategories.Any(c => c.Id == id));
 
-            Effects = StorageData.BuildEffects(ScopeEntries);
-            selectedEffects.RemoveWhere(id => !Effects.Any(e => e.Id == id));
+            effectsDirty = true;
+            if (selectedEffects.Count > 0) {
+                var available = Effects;
+                selectedEffects.RemoveWhere(id => !available.Any(e => e.Id == id));
+            }
 
             if (renaming && !CanRenameSelectedBox) FinishRename(true);
 
@@ -2540,7 +2684,7 @@ namespace HamSmartStorage {
         }
 
         void ApplyFilterAndRender(bool resetScroll) {
-            VisibleEntries = StorageData.FilterAndSort(ScopeEntries, selectedCategories, lastQuery, selectedStatuses, matchAllStatuses, selectedEffects, matchAllEffects, lastSort, lastDescending);
+            VisibleEntries = StorageData.FilterAndSort(ScopeEntries, selectedCategories, appliedQuery, selectedStatuses, matchAllStatuses, selectedEffects, matchAllEffects, lastSort, lastDescending);
             bool collapse = Plugin.Instance && Plugin.Instance.GroupSame.Value;
 
             if (IsSectionedView) {
@@ -2584,16 +2728,19 @@ namespace HamSmartStorage {
             RenderVisibleBands(true);
         }
 
+        float MainViewportHeight() {
+            if (mainViewport && mainViewport.rect.height > 40f) return mainViewport.rect.height;
+            if (mainWell && mainWell.sizeDelta.y > 40f + WellPad * 2f) return mainWell.sizeDelta.y - WellPad * 2f;
+            return DefaultRows * cellSize + (DefaultRows - 1) * CellGap;
+        }
+
         void RebuildBandsAndMetrics(bool resetScroll) {
             bands.Clear();
             sectionSpans.Clear();
             hoveredSectionBox = null;
             if (!mainContent) return;
 
-            Canvas.ForceUpdateCanvases();
-            float viewH = mainViewport && mainViewport.rect.height > 40f
-                ? mainViewport.rect.height
-                : (DefaultRows * cellSize + (DefaultRows - 1) * CellGap);
+            float viewH = MainViewportHeight();
             float y = 0f;
 
             if (IsSectionedView) {
@@ -2890,14 +3037,44 @@ namespace HamSmartStorage {
             }
         }
 
+        void OnSearchEndEdit() {
+            inputEndFrame = Time.frameCount;
+            string kept = searchTyped;
+            searchTyped = null;
+            if (searchField && searchField.wasCanceled && kept != null && searchField.text != kept) {
+                settingSearch = true;
+                searchField.SetTextSafe(kept);
+                settingSearch = false;
+                lastQuery = kept;
+                appliedQuery = kept;
+            }
+            ClearSelectedIf(searchField ? searchField.gameObject : null);
+        }
+
+        void OnPopoverSearchEndEdit() {
+            inputEndFrame = Time.frameCount;
+            string kept = popoverSearchTyped;
+            popoverSearchTyped = null;
+            if (popoverSearchField && popoverSearchField.wasCanceled && kept != null && popoverSearchField.text != kept) {
+                settingPopoverSearch = true;
+                popoverSearchField.SetTextSafe(kept);
+                settingPopoverSearch = false;
+                effectSearchQuery = kept;
+                appliedEffectQuery = kept;
+            }
+            ClearSelectedIf(popoverSearchField ? popoverSearchField.gameObject : null);
+        }
+
         internal void SetSearch(string value) {
             lastQuery = value ?? "";
             if (searchField && searchField.text != lastQuery) {
                 settingSearch = true;
-                searchField.text = lastQuery;
+                searchField.SetTextSafe(lastQuery);
                 settingSearch = false;
             }
-            if (clearSearchBtn) clearSearchBtn.SetActive(!string.IsNullOrEmpty(lastQuery));
+            if (!searchField || !searchField.isFocused) searchTyped = null;
+            appliedQuery = LiveFieldText(searchField, lastQuery);
+            if (clearSearchBtn) clearSearchBtn.SetActive(!string.IsNullOrEmpty(appliedQuery));
             LayoutToolbar();
             ApplyFilterAndRender(true);
         }
@@ -2922,11 +3099,11 @@ namespace HamSmartStorage {
                 var made = new List<Button>();
                 if (selectedBox != null && selectedBox.State != BoxState.Locked) {
                     var box = selectedBox;
-                    if (box.Ready && Plugin.Instance.AccessMode.Value == 0)
+                    if (box.Ready && !Plugin.ReadOnly)
                         made.Add(Ui.ChipButton(actionBar, "OpenBoxBtn", StorageText.T("열기"), 42f, 24f, false, () => OpenVanillaBox(box), out _, out _));
                     made.Add(Ui.ChipButton(actionBar, "WalkBoxBtn", StorageText.T("이동"), 42f, 24f, false, () => WalkToBox(box, false), out _, out _));
                 }
-                if (selectedSnapshot == null && Plugin.Instance.AccessMode.Value == 0) {
+                if (selectedSnapshot == null && !Plugin.ReadOnly) {
                     made.Add(Ui.ChipButton(actionBar, "DumpBtn", StorageText.T("일괄 정리"), 56f, 24f, false, DoBulkDump, out _, out _));
                 }
                 foreach (var b in made) actionBarWidth += Ui.WidthOf(b);
@@ -2950,6 +3127,7 @@ namespace HamSmartStorage {
             internal bool IsSnapshot;
             internal StorageBox DropBox;
             internal StorageBox ConfigBox;
+            internal StorageBox WalkBox;
             internal Action OnClick, OnRightClick;
         }
 
@@ -2987,6 +3165,7 @@ namespace HamSmartStorage {
                     Selected = selected,
                     DropBox = box.Ready ? box : null,
                     ConfigBox = ContainerConfig.CanConfigure(box) ? box : null,
+                    WalkBox = box.State != BoxState.Locked ? box : null,
                     OnClick = () => SelectNode(target.Key),
                     OnRightClick = () => OpenBoxContextMenu(target)
                 });
@@ -3140,16 +3319,37 @@ namespace HamSmartStorage {
             Ui.Inset(right.rectTransform, 3f, 0f, 7f, 0f);
             float rightPad = Mathf.Max(spec.ConfigBox != null ? 24f : 0f, right.preferredWidth + 10f);
 
-            if (spec.ConfigBox != null) {
-                var cfgTarget = spec.ConfigBox;
-                var gearBtn = Ui.IconButton(row, "Gear", 20f, Ui.GearIcon, 12f, Ui.TextMuted, Ui.Accent, () => {
-                    if (EClass.ui && EClass.ui.IsDragging) return;
-                    Ui.HideTooltip();
-                    OpenBoxConfig(cfgTarget);
-                }, false);
-                Ui.Pin((RectTransform)gearBtn.transform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-3f, 0f), new Vector2(20f, 20f));
-                gearBtn.gameObject.SetActive(false);
-                ev.HoverShowObj = gearBtn.gameObject;
+            // Hovering a container row swaps its count for the Walk and gear buttons.
+            float hoverPad = 0f;
+            if (spec.ConfigBox != null || spec.WalkBox != null) {
+                var actions = Ui.Node("Actions", row);
+                Ui.Inset(actions, 0f, 0f, 0f, 0f);
+                float x = 3f;
+                if (spec.ConfigBox != null) {
+                    var cfgTarget = spec.ConfigBox;
+                    var gearBtn = Ui.IconButton(actions, "Gear", 20f, Ui.GearIcon, 12f, Ui.TextMuted, Ui.Accent, () => {
+                        if (EClass.ui && EClass.ui.IsDragging) return;
+                        Ui.HideTooltip();
+                        OpenBoxConfig(cfgTarget);
+                    }, false);
+                    Ui.Pin((RectTransform)gearBtn.transform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-x, 0f), new Vector2(20f, 20f));
+                    x += 20f + 2f;
+                }
+                if (spec.WalkBox != null) {
+                    var walkTarget = spec.WalkBox;
+                    var walkBtn = Ui.ChipButton(actions, "Walk", StorageText.T("이동"), 30f, 18f, false, () => {
+                        if (EClass.ui && EClass.ui.IsDragging) return;
+                        Ui.HideTooltip();
+                        WalkToBox(walkTarget, false);
+                    }, out _, out _);
+                    var walkRect = (RectTransform)walkBtn.transform;
+                    float w = walkRect.sizeDelta.x;
+                    Ui.Pin(walkRect, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-x, 0f), new Vector2(w, 18f));
+                    x += w;
+                }
+                hoverPad = x + 4f;
+                actions.gameObject.SetActive(false);
+                ev.HoverShowObj = actions.gameObject;
                 ev.HoverHideObj = right.gameObject;
             }
 
@@ -3169,6 +3369,19 @@ namespace HamSmartStorage {
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             fitLabels.Add(label);
+            if (hoverPad > rightPad) {
+                // The buttons are wider than the count: cut the name shorter while they show.
+                string fullName = spec.Name;
+                float idleLeft = leftPad, idleRight = rightPad;
+                ev.OnHoverSwap = showing => {
+                    if (!label) return;
+                    label.text = fullName;
+                    label.fontSize = 12;
+                    Ui.Inset(label.rectTransform, idleLeft, 0f, showing ? hoverPad : idleRight, 0f);
+                    float w = label.rectTransform.rect.width;
+                    if (w > 8f) HamOptionsUi.Fit(label, w, 11);
+                };
+            }
 
             if (spec.Star) {
                 string key = spec.Key;
@@ -3304,7 +3517,7 @@ namespace HamSmartStorage {
         void RenderVisibleBands(bool force) {
             if (!mainViewport || !mainContent) return;
             float scrollY = Mathf.Max(0f, mainContent.anchoredPosition.y);
-            float viewH = Mathf.Max(80f, mainViewport.rect.height);
+            float viewH = Mathf.Max(80f, MainViewportHeight());
             float minY = scrollY - cellPitch;
             float maxY = scrollY + viewH + cellPitch;
 
@@ -3682,7 +3895,7 @@ namespace HamSmartStorage {
 
         void BindEntrySlot(RectTransform slot, StorageEntry entry, int bundleCount, int num, int charges, bool selected) {
             bool liveInteractive = !entry.IsSnapshot && entry.Thing != null && entry.Box != null && entry.Box.Ready
-                && (!Plugin.Instance || Plugin.Instance.AccessMode.Value == 0);
+                && !Plugin.ReadOnly;
             BindEntryVisualOnSlot(slot, entry, bundleCount, num, charges, selected, liveInteractive, n => {
                 n.Space(4);
                 n.AddText("NoteText_topic", StorageText.T("상자: {0}", entry.ContainerName));
@@ -3771,8 +3984,8 @@ namespace HamSmartStorage {
                 Flash(StorageText.T("걸어갈 수 없는 상자다."), Ui.Bad);
                 return;
             }
-            if (Plugin.Instance && Plugin.Instance.AccessMode.Value == 1) {
-                WalkToBox(entry.Box, true);
+            if (Plugin.ReadOnly) {
+                WalkToBox(entry.Box, true, entry.Thing);
                 return;
             }
             if (entry.Thing == null || entry.Thing.isDestroyed || entry.Thing.Num <= 0 || !ReferenceEquals(entry.Thing.parent, entry.Box.Backing)) {
@@ -3856,7 +4069,7 @@ namespace HamSmartStorage {
                 menu.Show();
                 return;
             }
-            if (entry.Box != null && entry.Box.Ready && (!Plugin.Instance || Plugin.Instance.AccessMode.Value == 0)) {
+            if (entry.Box != null && entry.Box.Ready && !Plugin.ReadOnly) {
                 menu.AddButton(StorageText.T("전부 꺼내기"), () => WithdrawEntry(entry, entry.Num), true);
                 if (entry.Num > 1) {
                     menu.AddButton(StorageText.T("절반 꺼내기 ({0})", entry.Num / 2), () => WithdrawEntry(entry, Math.Max(1, entry.Num / 2)), true);
@@ -3866,7 +4079,7 @@ namespace HamSmartStorage {
                 menu.AddButton(StorageText.T("원본 상자 열기 ({0})", entry.ContainerName), () => OpenVanillaBox(entry.Box), true);
             }
             if (entry.Box != null) {
-                menu.AddButton(StorageText.T("상자로 이동 ({0})", entry.ContainerName), () => WalkToBox(entry.Box, true), true);
+                menu.AddButton(StorageText.T("상자로 이동 ({0})", entry.ContainerName), () => WalkToBox(entry.Box, true, entry.Thing), true);
             }
             menu.Show();
         }
@@ -3881,7 +4094,7 @@ namespace HamSmartStorage {
                 SelectNode(box.Key);
                 BeginRename();
             }, true);
-            if (box.Ready && (!Plugin.Instance || Plugin.Instance.AccessMode.Value == 0))
+            if (box.Ready && !Plugin.ReadOnly)
                 menu.AddButton(StorageText.T("원본 상자 열기 ({0})", box.Name), () => OpenVanillaBox(box), true);
             menu.AddButton(StorageText.T("상자로 이동 ({0})", box.Name), () => WalkToBox(box, true), true);
             menu.Show();
@@ -3907,12 +4120,12 @@ namespace HamSmartStorage {
             }));
         }
 
-        void WalkToBox(StorageBox box, bool openOnArrival) {
+        void WalkToBox(StorageBox box, bool openOnArrival, Thing focus = null) {
             if (box == null || box.Owner == null || box.Owner.isDestroyed) return;
             var owner = box.Owner;
             Close();
             EClass.core.actionsNextFrame.Add(() => Plugin.Guard("walk box", () => {
-                if (Plugin.Instance) Plugin.Instance.StartWalkTo(owner, openOnArrival);
+                if (Plugin.Instance) Plugin.Instance.StartWalkTo(owner, openOnArrival, focus);
             }));
         }
 
@@ -3940,6 +4153,77 @@ namespace HamSmartStorage {
             OnEntryLeftClick(btn, group.Lead);
             if (!(EClass.ui && EClass.ui.currentDrag is DragItemCard drag)) return "ERROR drag did not start";
             return "dragging=" + drag.from.thing.id + " owner=" + (drag.from.invOwner != null) + " list=" + (drag.from.list != null);
+        }
+
+        // A left click on an item, as the player gives it. Read-only containers walk instead of dragging.
+        internal string ClickEntryAt(int groupIndex, out Thing thing) {
+            thing = null;
+            if (groupIndex < 0 || groupIndex >= VisibleGroups.Count) return "ERROR invalid group index";
+            var group = VisibleGroups[groupIndex];
+            if (group.HasMultiple) return "ERROR collapsed bundle";
+            var btn = FindRenderedSlot(groupIndex);
+            if (!btn) return "ERROR slot row not rendered";
+            thing = group.Lead.Thing;
+            var owner = group.Lead.Box != null ? group.Lead.Box.Owner : null;
+            int dist = owner != null && EClass.pc != null ? EClass.pc.pos.Distance(owner.pos) : -1;
+            OnEntryLeftClick(btn, group.Lead);
+            bool dragging = EClass.ui && EClass.ui.IsDragging;
+            if (dragging) EClass.ui.EndDrag(true);
+            return "clicked " + (thing != null ? thing.id : "?") + " in " + group.Lead.ContainerName + " dist=" + dist + " dragging=" + dragging;
+        }
+
+        RowEvents FindSideRow(StorageBox box) {
+            if (!sideContent || box == null) return null;
+            foreach (Transform child in sideContent) {
+                if (child.name == box.Key) return child.GetComponent<RowEvents>();
+            }
+            return null;
+        }
+
+        // The game closes a window on the press of the right button, before the row gets its click.
+        internal string RightClickRowForTest(StorageBox box) {
+            var ev = FindSideRow(box);
+            if (!ev) return "ERROR row not built";
+            var saved = InputModuleEX.list;
+            InputModuleEX.list = new List<GameObject> { ev.gameObject };
+            try { OnRightClick(); } finally { InputModuleEX.list = saved; }
+            if (Instance != this) return "ERROR the press closed the window";
+            if (ev.OnRightClick == null) return "ERROR the row has no menu";
+            ev.OnRightClick();
+            var menu = UIContextMenu.Current;
+            if (!menu) return "ERROR no menu after the click";
+            int count = menu.layoutGroup ? menu.layoutGroup.transform.childCount : 0;
+            menu.Hide();
+            return Instance == this ? "ok window stays, menu items=" + count : "ERROR the menu closed the window";
+        }
+
+        // A pointer over a container row: the count gives way to the Walk and gear buttons.
+        internal string HoverRowForTest(StorageBox box, bool on) {
+            var ev = FindSideRow(box);
+            if (!ev) return "ERROR row not built";
+            if (on) ev.OnPointerEnter(null); else ev.OnPointerExit(null);
+            var walk = ev.transform.Find("Actions/Walk");
+            var gear = ev.transform.Find("Actions/Gear");
+            string name = "";
+            foreach (Transform child in ev.transform) {
+                var t = child.GetComponent<Text>();
+                if (t && t.fontSize >= 11 && t.text != "★") { name = t.text; break; }
+            }
+            bool walkShown = walk && walk.gameObject.activeInHierarchy;
+            bool gearShown = gear && gear.gameObject.activeInHierarchy;
+            string text = "walk=" + walkShown + " gear=" + gearShown + " name=[" + name + "]";
+            return on == walkShown ? "ok " + text : "ERROR " + text;
+        }
+
+        internal string WalkRowForTest(StorageBox box) {
+            var ev = FindSideRow(box);
+            if (!ev) return "ERROR row not built";
+            ev.OnPointerEnter(null);
+            var walk = ev.transform.Find("Actions/Walk");
+            var btn = walk ? walk.GetComponent<Button>() : null;
+            if (!btn) return "ERROR no Walk button";
+            btn.onClick.Invoke();
+            return "walking to " + box.Name;
         }
 
         internal string ShiftWithdrawAt(int groupIndex) {
@@ -4041,6 +4325,57 @@ namespace HamSmartStorage {
             RebuildToolbarLabels();
             ApplyFilterAndRender(true);
             if (HasOpenPopover) RebuildPopoverBody();
+        }
+
+        internal string FocusSearchForTest() {
+            if (!searchField) return "ERROR no search field";
+            if (EventSystem.current) EventSystem.current.SetSelectedGameObject(searchField.gameObject);
+            searchField.ActivateInputField();
+            return "selected=" + (EventSystem.current && EventSystem.current.currentSelectedGameObject == searchField.gameObject);
+        }
+
+        internal string CheckImeRecoveryForTest(bool triggerAltTab) {
+            if (!searchField) return "ERROR no search field";
+            if (triggerAltTab) {
+                EInput.DisableIME();
+                OnApplicationFocus(true);
+                return "disabled ime=" + Input.imeCompositionMode + " focused=" + searchField.isFocused;
+            }
+            bool ok = searchField.isFocused && Input.imeCompositionMode == IMECompositionMode.On;
+            return (ok ? "ok" : "ERROR") + " focused=" + searchField.isFocused + " ime=" + Input.imeCompositionMode;
+        }
+
+        internal string UnfocusSearchEscForTest() {
+            if (!searchField) return "ERROR no search field";
+            if (!searchField.isFocused) return "ERROR search not focused";
+            string before = searchField.text;
+            searchTyped = before;
+            searchField.DeactivateInputField();
+            // Same-frame OnBack must be swallowed so the first Esc only unfocuses.
+            OnBack();
+            bool stillOpen = Instance == this;
+            bool deselected = !EventSystem.current || EventSystem.current.currentSelectedGameObject != searchField.gameObject;
+            bool textKept = string.Equals(searchField.text, before, StringComparison.Ordinal);
+            string summary = "open=" + stillOpen + " deselected=" + deselected + " kept=" + textKept + " text=[" + searchField.text + "]";
+            return stillOpen && deselected && textKept ? "ok " + summary : "ERROR " + summary;
+        }
+
+        internal string BackCloseForTest() {
+            if (EventSystem.current && EventSystem.current.currentSelectedGameObject == (searchField ? searchField.gameObject : null)) {
+                return "ERROR search field is still selected in EventSystem";
+            }
+            bool prevRight = Layer.rightClicked;
+            Layer.rightClicked = false;
+            try { OnBack(); } finally { Layer.rightClicked = prevRight; }
+            return Instance == null ? "ok closed via OnBack" : "ERROR window still open after OnBack";
+        }
+
+        internal string TestImeAppendForTest() {
+            if (!searchField) return "ERROR no search field";
+            string prev = searchField.text;
+            string res = searchField.TestSelectionAppendSafety();
+            SetSearch(prev);
+            return res;
         }
     }
 }

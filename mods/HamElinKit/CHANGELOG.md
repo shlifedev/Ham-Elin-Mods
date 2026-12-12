@@ -4,6 +4,9 @@ Player-facing changes to Elin Kit, newest first, in one section per `<major>.<mi
 
 ## 2.1
 
+### Scenarios
+- Load external JSON scenario presets from `ElinDevTools/scenarios/` (with `scenarios/repo/` marked read-only), grouped by mod with scope checks (`[Flat]`, `[Base]`, `[Local]`), localized `EN`/`KR` labels with English fallback, one-click run and folder reload buttons, relative `(Dx, Dz)` step offsets, travel waiting for the flat test map, batched execution with no `run-*.json` output for setup presets, and generic write-gated `scenario.*` layout and supply commands.
+
 ### Workshop
 - Updated the Workshop thumbnail with an emerald double frame, radial highlight, and a pixel-art dev wombat mascot perched on the editor preview card.
 

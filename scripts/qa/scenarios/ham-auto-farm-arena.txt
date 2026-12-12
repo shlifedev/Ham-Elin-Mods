@@ -1,0 +1,13 @@
+# Dedicated 41x41 flat farm & repeat test map via Elin Kit's JSON scenario preset
+# (mods/HamAutoExploreWork/scenarios/farm-repeat.json).
+# Equivalent shorthand:
+#   pwsh scripts/qa/Play.ps1 -Scenario HamAutoExploreWork/farm-repeat
+load
+zone-for-local
+open
+wait|15
+unlock
+wait|15
+scenario|HamAutoExploreWork/farm-repeat
+close
+wait|15

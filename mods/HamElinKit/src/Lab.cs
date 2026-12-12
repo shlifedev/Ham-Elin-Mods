@@ -134,7 +134,7 @@ namespace HamElinKit {
             if(!ReferenceEquals(observedGame,EClass.game) || !ReferenceEquals(observedZone,EClass.game?.activeZone)) {
                 pickedPoint=null; pickedCard=null;
                 comparisonGame=null;beforeValues=null;areaCells=null;areaGame=null;areaZone=null;
-                if(!ReferenceEquals(observedGame,EClass.game)) { originalForReplay=null; ClearCatalog(); ResetKitRules(); }
+                if(!ReferenceEquals(observedGame,EClass.game)) { originalForReplay=null; ClearScenarioRuntime(); ClearCatalog(); ResetKitRules(); }
                 observedGame=EClass.game; observedZone=EClass.game?.activeZone;
                 OnWorldChanged();
             }

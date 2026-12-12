@@ -25,7 +25,7 @@ Manage every reachable container in your base or tent from one window. The **Sma
 ### Vanilla-friendly
 
 - Slots, cooling, decay, weight and filters never change, and nothing teleports across maps
-- Prefer walking? Switch access mode to **Walk to container and open**
+- Prefer walking? Turn on **Use containers read-only** under World balance: click an item to walk to its container and see its slot marked
 
 ### In-game guide
 
@@ -34,7 +34,7 @@ Manage every reachable container in your base or tent from one window. The **Sma
 ---
 
 **How to open**: use **Smart Storage**, next to Quick Craft (supports hot bar and optional hotkey) \
-**Settings**: Esc menu → Ham → the first entry → Smart Storage. Set hotkey, access mode, slot size, snapshots and included containers \
+**Settings**: Esc menu → Ham → the first entry → Smart Storage. Set hotkey, slot size, read-only containers, snapshots and included containers \
 **Guide**: Esc menu → Ham → Ham Guide. Switch between your other Ham mod guides from the top-left menu \
 **Removing**: remove it at any time; your saves and items stay untouched \
 **Languages**: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language) \

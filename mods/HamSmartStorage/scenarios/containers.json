@@ -1,0 +1,25 @@
+{
+  "Id": "HamSmartStorage/containers",
+  "Mod": "HamSmartStorage",
+  "Scope": "base",
+  "Setup": true,
+  "Names": {
+    "EN": "Sample storage containers",
+    "KR": "창고 상자 샘플"
+  },
+  "Descriptions": {
+    "EN": "Places a stocked chest, a fridge and an empty chest beside the player inside an owned base or tent without clearing terrain.",
+    "KR": "거점/텐트 지형은 건드리지 않고 플레이어 옆에 장비·물약 상자, 식재료 냉장고, 빈 상자를 배치합니다."
+  },
+  "Steps": [
+    { "Command": "scenario.thing.place", "Relative": true, "Dx": 2, "Dz": 0, "Values": ["chest3", "1", "1", "", "Gear & Potions"] },
+    { "Command": "scenario.container.fill", "Relative": true, "Dx": 2, "Dz": 0, "Values": ["ingot", "28", "iron", ""] },
+    { "Command": "scenario.container.fill", "Relative": true, "Dx": 2, "Dz": 0, "Values": ["potion", "6", "", "blessed"] },
+    { "Command": "scenario.container.fill", "Relative": true, "Dx": 2, "Dz": 0, "Values": ["potion", "2", "", "cursed"] },
+    { "Command": "scenario.container.fill", "Relative": true, "Dx": 2, "Dz": 0, "Values": ["dagger", "1", "", "identified,enc:3"] },
+    { "Command": "scenario.thing.place", "Relative": true, "Dx": 3, "Dz": 0, "Values": ["fridge", "1", "1", "", "Food & Wood"] },
+    { "Command": "scenario.container.fill", "Relative": true, "Dx": 3, "Dz": 0, "Values": ["apple", "12", "", ""] },
+    { "Command": "scenario.container.fill", "Relative": true, "Dx": 3, "Dz": 0, "Values": ["log", "15", "oak", ""] },
+    { "Command": "scenario.thing.place", "Relative": true, "Dx": 4, "Dz": 0, "Values": ["chest3", "1", "1", "", "Empty"] }
+  ]
+}

@@ -12,6 +12,7 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 - Clamped the repeat preview scan to the map bounds and skipped unnecessary plant-family and harvest checks on non-matching tiles (included since 0.1.12).
 
 ### Fixes
+- Fixed repeat harvesting missing fast adjacent acts (such as sickle seed reaping) or picking up the wrong ripeness state and uprooting stems when the first tick finishes synchronously inside `SetAIImmediate`.
 - With **The stamina rule also ends fishing, watering, cleaning and music** switched off, fishing no longer stops at the stamina line. Before, the switch left watering, cleaning and music alone but still ended fishing.
 - With **Include targets in places not seen yet** switched off, work in a marked area skips tiles the character has not seen. Before, the switch only held for repeating.
 - When the mod turns itself off after repeated errors, it also stops regrowing fruit and no longer adds its growth line to plants.
@@ -49,6 +50,10 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 - Exploring can take the stairs down when a floor is done. This is off at first.
 
 ### Repeat
+- Added a **Toggle with the key** option under **Repeat**: tap the repeat key to switch repeat on or off with a speech bubble notice and **Repeat ready** beside the pointer. Modifier keys such as **Left Shift** flip only on a tap by themselves, so combinations like **Shift+L** still work.
+- Repeating a harvest that starts on a plowed field, or on a water crop in water, now stays inside the orthogonally connected field or water by default (**Stay within the connected field or water**).
+- Added **Seed goal when reaping with a sickle** (0 turns it off): stops repeating once at least that many new seeds have been collected.
+- Withered and living plants are no longer mixed during repeat harvesting.
 - Hold **Left Shift** while you start mining or harvesting, and the character continues with the nearest target of the same kind: the same wall and material, or a plant of the same family, so any tree after a tree. A switch limits this to one species.
 - While you hold the key and point at a target, a cue beside the pointer counts the targets the repeat would take, and they are marked on the map.
 - The repeat reaches 30 tiles from the first target, up to 100 in the settings, and includes targets in places the character has not seen yet. A switch leaves those out.
@@ -63,6 +68,7 @@ Player-facing changes to Ham Auto Explore & Work, newest first, in one section p
 - The targets are highlighted before anything starts, and what you built or sowed is shown as protected.
 
 ### Farming
+- When the watering can runs dry while watering crops with reachable dry crops still left, the character walks to the nearest reachable water source, refills it and continues watering (**Refill empty watering can and continue**).
 - A plant under the pointer shows its growth stage, the days until harvest and whether it is watered.
 - The examine key on a plant you sowed shows the seed it grew from.
 - Fertilizer lets a picked fruit tree on a field bear fruit again. This can be switched off.

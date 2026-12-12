@@ -50,7 +50,8 @@ namespace HamAutoExploreWork {
             shown = null;
         }
 
-        static readonly RepeatTrigger[] Triggers = { RepeatTrigger.Hold, RepeatTrigger.Always, RepeatTrigger.Off };
+        // Keep Hold at 0 and Always at 1 so existing QA scenarios selecting by index stay valid.
+        static readonly RepeatTrigger[] Triggers = { RepeatTrigger.Hold, RepeatTrigger.Always, RepeatTrigger.Toggle, RepeatTrigger.Off };
 
         // The pages of the mod in the settings window. A page is one subject, and a framed group
         // on it is one section of the config file.
@@ -95,11 +96,21 @@ namespace HamAutoExploreWork {
 
             mod.Page("repeat", L("반복과 영역"))
                 .Header(L("같은 대상 반복"))
-                .Choice(L("반복 방식"), () => new[] { T("키를 누르고 있을 때"), T("항상"), T("끔") },
+                .Choice(L("반복 방식"), () => new[] { T("키를 누르고 있을 때"), T("항상"), T("키로 켜고 끄기"), T("끔") },
                     () => Array.IndexOf(Triggers, plugin.Trigger.Value),
-                    index => plugin.Trigger.Value = Triggers[index],
-                    () => plugin.Trigger.Value = (RepeatTrigger)plugin.Trigger.DefaultValue)
+                    index => {
+                        plugin.Trigger.Value = Triggers[index];
+                        if (plugin.Trigger.Value != RepeatTrigger.Toggle) Repeat.ResetToggle();
+                    },
+                    () => {
+                        plugin.Trigger.Value = (RepeatTrigger)plugin.Trigger.DefaultValue;
+                        Repeat.ResetToggle();
+                    })
                 .Toggle(L("비슷한 대상도 함께 (나무는 나무끼리)"), plugin.SimilarTargets)
+                .Toggle(L("연결된 같은 밭·논에서만 반복"), plugin.SameFarmField)
+                .Hint(L("밭이나 물에서 시작한 반복 수확이 연결된 구역 밖으로 나가지 않는다"))
+                .Slider(L("낫 채종 시 목표 씨앗 수"), plugin.SeedReapLimit, 0, 100)
+                .Note(L("0으로 두면 그 규칙을 끈다"))
                 .Toggle(L("아직 보지 못한 곳의 대상도 포함"), plugin.UnseenTargets)
                 .Slider(L("반복 범위 (칸)"), plugin.Range, 1, 100)
                 .Header(L("영역 지정"))
@@ -123,6 +134,7 @@ namespace HamAutoExploreWork {
                 .Toggle(L("낚시·물주기·청소·연주도 스태미나로 멈추기"), plugin.GuardGameActs);
 
             mod.Page("farming", L("농사"))
+                .Toggle(L("물뿌리개가 비면 채우고 이어서 물 주기"), plugin.WaterRefill)
                 .Toggle(L("성장 단계와 수확까지 남은 날 표시"), plugin.GrowthInfo)
                 .Toggle(L("조사 키로 심은 씨앗 보기"), plugin.ExamineCrop)
                 .Toggle(L("비료로 과일나무 다시 열매 맺기"), plugin.RegrowFruitTrees)
@@ -194,6 +206,8 @@ namespace HamAutoExploreWork {
             text.Append(Keys.Name(plugin.PickUpKey.Value)).Append("  ").AppendLine(T("아이템 줍기 켬·끔"));
             text.Append(Keys.Name(plugin.StairsDownKey.Value)).Append("  ").AppendLine(T("내려가는 계단으로 이동"));
             text.Append(Keys.Name(plugin.StairsUpKey.Value)).Append("  ").AppendLine(T("올라가는 계단으로 이동"));
+            if (plugin.Trigger.Value == RepeatTrigger.Toggle)
+                text.Append(Keys.Name(plugin.HoldKey.Value)).Append("  ").AppendLine(T("반복 켬·끔"));
             text.Append(Keys.Name(plugin.HoldKey.Value)).Append(" + ").Append(T("채굴·수확")).Append("  ").AppendLine(T("같은 대상 반복"));
             text.Append(Keys.Name(plugin.HoldKey.Value)).Append(" + ").Append(T("털 깎기·빗질")).Append("  ").AppendLine(T("동물 차례로 돌기"));
             text.Append(Keys.Name(plugin.AreaKey.Value)).Append(" + ").Append(T("좌클릭")).Append("  ").AppendLine(T("영역 지정"));

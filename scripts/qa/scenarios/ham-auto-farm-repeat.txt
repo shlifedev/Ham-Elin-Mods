@@ -1,0 +1,278 @@
+# Automated verification for watering auto-refill, Toggle repeat mode, same connected field/water
+# repeat, sickle seed reaping cap and withered-crop separation, on a dedicated 41x41 flat test map.
+# Run with:
+#   pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-farm-repeat.txt -ExtraMod HamAutoExploreWork -OnlyRepoMods -Keep -Speed 2
+load
+zone|
+wait|120
+open
+wait|15
+unlock
+wait|10
+do|cheat.field.enter
+wait|100
+close
+wait|15
+call|HamAutoExploreWork.Automation|Run|hooks
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|scripted
+# Full dedicated arena layout snapshot (all 7 stations populated at once).
+call|HamAutoExploreWork.Automation|Run|farm-arena
+wait|20
+shot|01-farm-arena-overview
+
+# === 1. Watering can auto-refill ===
+# 1a. Refill from pond when charges hit 0 with dry crops left, then finish the remaining row.
+call|HamAutoExploreWork.Automation|Run|farm-station|water-pond
+call|HamAutoExploreWork.Automation|Run|goto-arena|-11|7
+call|HamAutoExploreWork.Automation|Run|water-start|-11|8|2
+until|HamAutoExploreWork.Automation|Run|state|step=Refill|1200
+call|HamAutoExploreWork.Automation|Run|expect|quiet=False
+shot|02-water-refilling
+until|HamAutoExploreWork.Automation|Run|state|idle|3600
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-watered|-11|8|5|1|5
+call|HamAutoExploreWork.Automation|Run|expect-can-charges|gt|0
+call|HamAutoExploreWork.Automation|Run|expect-said|물 채우는 중|recent
+call|HamAutoExploreWork.Automation|Run|summary
+shot|03-water-pond-done
+
+# 1b. Skip a closer empty well (0 charges) and refill from a farther usable well (5 charges).
+call|HamAutoExploreWork.Automation|Run|farm-station|water-well
+call|HamAutoExploreWork.Automation|Run|goto-arena|-1|9
+call|HamAutoExploreWork.Automation|Run|water-start|-1|10|1
+until|HamAutoExploreWork.Automation|Run|state|idle|4800
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-watered|-1|10|4|1|4
+call|HamAutoExploreWork.Automation|Run|expect-can-charges|gt|0
+
+# 1c. Last charge waters the last dry crop: drops silently with no pointless refill.
+call|HamAutoExploreWork.Automation|Run|farm-station|water-last-drop
+call|HamAutoExploreWork.Automation|Run|goto-arena|-11|7
+call|HamAutoExploreWork.Automation|Run|water-start|-11|8|2
+until|HamAutoExploreWork.Automation|Run|state|idle|2400
+call|HamAutoExploreWork.Automation|Run|expect|last=none
+call|HamAutoExploreWork.Automation|Run|expect-watered|-11|8|2|1|2
+call|HamAutoExploreWork.Automation|Run|expect-can-charges|eq|0
+
+# 1d. Empty can with dry crops left and NO water source on the map stops with a warning reason.
+call|HamAutoExploreWork.Automation|Run|farm-station|water-dry
+call|HamAutoExploreWork.Automation|Run|goto-arena|-11|7
+call|HamAutoExploreWork.Automation|Run|water-start|-11|8|1
+until|HamAutoExploreWork.Automation|Run|state|idle|2400
+call|HamAutoExploreWork.Automation|Run|expect|last=물을 채울 곳이 없다
+call|HamAutoExploreWork.Automation|Run|expect-watered|-11|8|4|1|1
+call|HamAutoExploreWork.Automation|Run|expect-can-charges|eq|0
+
+# 1e. Only remaining dry crop is sealed behind walls: drops cleanly without refilling in a loop.
+call|HamAutoExploreWork.Automation|Run|farm-station|water-walled
+call|HamAutoExploreWork.Automation|Run|goto-arena|-11|7
+call|HamAutoExploreWork.Automation|Run|water-start|-11|8|2
+until|HamAutoExploreWork.Automation|Run|state|idle|2400
+call|HamAutoExploreWork.Automation|Run|expect|last=none
+call|HamAutoExploreWork.Automation|Run|expect-watered|-11|8|2|1|2
+call|HamAutoExploreWork.Automation|Run|expect-watered|-4|8|1|1|0
+call|HamAutoExploreWork.Automation|Run|expect-can-charges|eq|0
+
+# 1f. With Farming.AutoRefillWater off, watering uses the plain stamina WatchJob and does not refill.
+call|HamAutoExploreWork.Automation|Run|config|Farming.AutoRefillWater|false
+call|HamAutoExploreWork.Automation|Run|farm-station|water-watch
+call|HamAutoExploreWork.Automation|Run|goto-arena|-11|7
+call|HamAutoExploreWork.Automation|Run|water-start|-11|8|7
+wait|2
+call|HamAutoExploreWork.Automation|Run|expect|running watch
+until|HamAutoExploreWork.Automation|Run|state|idle|2400
+call|HamAutoExploreWork.Automation|Run|expect-watered|-11|8|12|1|7
+call|HamAutoExploreWork.Automation|Run|expect-can-charges|eq|0
+call|HamAutoExploreWork.Automation|Run|config|Farming.AutoRefillWater|true
+
+# 1g. Dropping stamina below the limit during refill stops watering cleanly when GuardGameActs is on.
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|farm-station|water-pond
+call|HamAutoExploreWork.Automation|Run|goto-arena|-11|7
+call|HamAutoExploreWork.Automation|Run|water-start|-11|8|2
+until|HamAutoExploreWork.Automation|Run|state|step=Refill|1200
+call|HamAutoExploreWork.Automation|Run|stamina|5
+until|HamAutoExploreWork.Automation|Run|state|idle|1200
+call|HamAutoExploreWork.Automation|Run|expect|last=스태미나가 부족하다
+call|HamAutoExploreWork.Automation|Run|fit
+
+# === 2. Repeat Trigger = Toggle ===
+call|HamAutoExploreWork.Automation|Run|farm-station|toggle-walls
+call|HamAutoExploreWork.Automation|Run|disarm
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|pickaxe
+call|HamAutoExploreWork.Automation|Run|goto-arena|-11|-1
+call|HamAutoExploreWork.Automation|Run|config|Repeat.Trigger|Toggle
+call|HamAutoExploreWork.Automation|Run|expect-toggled|0
+# Chord (e.g. Shift+L) does NOT toggle repeat.
+call|HamAutoExploreWork.Automation|Run|toggle-mod|LeftShift|chord
+call|HamAutoExploreWork.Automation|Run|expect-toggled|0
+# While toggled off, mining removes only one wall and leaves LastStop unchanged from step 1g.
+call|HamAutoExploreWork.Automation|Run|mine|-11|0|keep
+wait|300
+call|HamAutoExploreWork.Automation|Run|expect|idle last=스태미나가 부족하다
+call|HamAutoExploreWork.Automation|Run|expect-walls|-11|0|4|1|3
+# Lone LeftShift tap flips repeat ON and announces via speech bubble and pointer cue.
+call|HamAutoExploreWork.Automation|Run|toggle-mod|LeftShift|tap
+call|HamAutoExploreWork.Automation|Run|expect-toggled|1
+call|HamAutoExploreWork.Automation|Run|expect-said|반복: 켬
+wait|5
+call|HamAutoExploreWork.Automation|Run|expect-aim|반복 준비
+call|HamAutoExploreWork.Automation|Run|aim-keep|-10|0
+wait|5
+call|HamAutoExploreWork.Automation|Run|expect-aim|대상 3곳
+shot|04-toggle-armed-preview
+call|HamAutoExploreWork.Automation|Run|aim-keep|off
+# Mining with ForceArmed=false repeats automatically while toggled ON.
+call|HamAutoExploreWork.Automation|Run|mine|-10|0|keep
+wait|15
+call|HamAutoExploreWork.Automation|Run|expect|running repeat
+until|HamAutoExploreWork.Automation|Run|state|idle|3600
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-walls|-11|0|4|1|0
+call|HamAutoExploreWork.Automation|Run|expect-toggled|1
+# Switching Trigger away from Toggle clears the toggled flag on the next frame.
+call|HamAutoExploreWork.Automation|Run|config|Repeat.Trigger|Hold
+wait|10
+call|HamAutoExploreWork.Automation|Run|expect-toggled|0
+# Toggle back ON then OFF confirms the off bubble and hidden pointer cue.
+call|HamAutoExploreWork.Automation|Run|config|Repeat.Trigger|Toggle
+call|HamAutoExploreWork.Automation|Run|toggle-mod|LeftShift|tap
+call|HamAutoExploreWork.Automation|Run|expect-toggled|1
+call|HamAutoExploreWork.Automation|Run|toggle-mod|LeftShift|tap
+call|HamAutoExploreWork.Automation|Run|expect-toggled|0
+call|HamAutoExploreWork.Automation|Run|expect-said|반복: 끔
+call|HamAutoExploreWork.Automation|Run|config|Repeat.Trigger|Hold
+
+# === 3a. Same connected plowed field only (no diagonal bleed, stems preserved) ===
+call|HamAutoExploreWork.Automation|Run|farm-station|plots-land
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|none
+call|HamAutoExploreWork.Automation|Run|config|range|20
+call|HamAutoExploreWork.Automation|Run|config|Repeat.SameFarmField|true
+call|HamAutoExploreWork.Automation|Run|goto-arena|4|3
+call|HamAutoExploreWork.Automation|Run|aim|4|4
+wait|5
+call|HamAutoExploreWork.Automation|Run|expect-aim|대상 6곳
+shot|05-same-field-preview
+call|HamAutoExploreWork.Automation|Run|aim|off
+call|HamAutoExploreWork.Automation|Run|harvest-at|4|4|1
+until|HamAutoExploreWork.Automation|Run|state|idle|4800
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|4|4|3|2|0
+call|HamAutoExploreWork.Automation|Run|expect-objs-rect|4|4|3|2|6
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|8|4|3|2|6
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|2|6|2|1|2
+# With SameFarmField off, remaining Plot B (6) and diagonal Plot C (2) are harvested together (stems in A skipped).
+call|HamAutoExploreWork.Automation|Run|config|Repeat.SameFarmField|false
+call|HamAutoExploreWork.Automation|Run|goto-arena|8|3
+call|HamAutoExploreWork.Automation|Run|aim|8|4
+wait|5
+call|HamAutoExploreWork.Automation|Run|expect-aim|대상 8곳
+call|HamAutoExploreWork.Automation|Run|aim|off
+call|HamAutoExploreWork.Automation|Run|harvest-at|8|4|1
+until|HamAutoExploreWork.Automation|Run|state|idle|4800
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|8|4|3|2|0
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|2|6|2|1|0
+call|HamAutoExploreWork.Automation|Run|expect-objs-rect|4|4|3|2|6
+call|HamAutoExploreWork.Automation|Run|config|Repeat.SameFarmField|true
+
+# === 3b. Same connected water paddy only ===
+call|HamAutoExploreWork.Automation|Run|farm-station|plots-water
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|none
+call|HamAutoExploreWork.Automation|Run|goto-arena|4|-5
+call|HamAutoExploreWork.Automation|Run|aim|4|-4
+wait|5
+call|HamAutoExploreWork.Automation|Run|expect-aim|대상 3곳
+call|HamAutoExploreWork.Automation|Run|aim|off
+call|HamAutoExploreWork.Automation|Run|harvest-at|4|-4|1
+until|HamAutoExploreWork.Automation|Run|state|idle|3600
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|4|-4|3|1|0
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|8|-4|3|1|3
+
+# === 3c. Sickle seed-reaping goal cap (including fast 1-tick first reap) ===
+call|HamAutoExploreWork.Automation|Run|farm-station|reap-seeds
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|trait:ToolSickle
+call|HamAutoExploreWork.Automation|Run|clear-crop-seeds
+call|HamAutoExploreWork.Automation|Run|config|Repeat.SeedReapLimit|3
+call|HamAutoExploreWork.Automation|Run|goto-arena|-12|-11
+call|HamAutoExploreWork.Automation|Run|harvest-at|-12|-10|1
+until|HamAutoExploreWork.Automation|Run|state|idle|4800
+call|HamAutoExploreWork.Automation|Run|expect|last=목표 씨앗을 다 모았다
+call|HamAutoExploreWork.Automation|Run|expect-seeds-gained|3|6
+call|HamAutoExploreWork.Automation|Run|summary
+call|HamAutoExploreWork.Automation|Run|disarm
+shot|06-seed-goal-stopped
+# With SeedReapLimit back at 0 (off), reap all 10 crops in the row.
+call|HamAutoExploreWork.Automation|Run|config|Repeat.SeedReapLimit|0
+call|HamAutoExploreWork.Automation|Run|farm-station|reap-seeds
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|trait:ToolSickle
+call|HamAutoExploreWork.Automation|Run|goto-arena|-12|-11
+call|HamAutoExploreWork.Automation|Run|harvest-at|-12|-10|1
+until|HamAutoExploreWork.Automation|Run|state|idle|6000
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-objs-rect|-12|-10|10|1|0
+
+# === 3d. Withered and living crops never mix ===
+call|HamAutoExploreWork.Automation|Run|farm-station|withered-mix
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|axe
+call|HamAutoExploreWork.Automation|Run|goto-arena|4|-12
+# Start on withered crop at dx=4: preview sees only the 3 withered tiles, leaving 3 ripe + 2 unripe intact.
+call|HamAutoExploreWork.Automation|Run|aim|4|-11
+wait|5
+call|HamAutoExploreWork.Automation|Run|expect-aim|대상 3곳
+shot|07-withered-only-preview
+call|HamAutoExploreWork.Automation|Run|aim|off
+call|HamAutoExploreWork.Automation|Run|harvest-at|4|-11|1
+until|HamAutoExploreWork.Automation|Run|state|idle|3600
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-withered-rect|4|-11|8|1|0
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|4|-11|8|1|3
+call|HamAutoExploreWork.Automation|Run|expect-objs-rect|4|-11|8|1|5
+# Rebuild row, start on healthy ripe crop at dx=5: picks only the 3 ripe fruits, preserving stems, withered and unripe.
+call|HamAutoExploreWork.Automation|Run|farm-station|withered-mix
+call|HamAutoExploreWork.Automation|Run|fit
+call|HamAutoExploreWork.Automation|Run|hold|axe
+call|HamAutoExploreWork.Automation|Run|goto-arena|5|-12
+call|HamAutoExploreWork.Automation|Run|aim|5|-11
+wait|5
+call|HamAutoExploreWork.Automation|Run|expect-aim|대상 3곳
+call|HamAutoExploreWork.Automation|Run|aim|off
+call|HamAutoExploreWork.Automation|Run|harvest-at|5|-11|1
+until|HamAutoExploreWork.Automation|Run|state|idle|3600
+call|HamAutoExploreWork.Automation|Run|expect|last=남은 대상이 없다
+call|HamAutoExploreWork.Automation|Run|expect-ripe-rect|4|-11|8|1|0
+call|HamAutoExploreWork.Automation|Run|expect-withered-rect|4|-11|8|1|3
+call|HamAutoExploreWork.Automation|Run|expect-objs-rect|4|-11|8|1|8
+
+# === 4. Settings pages visual layout and pointer hit checks ===
+call|HamAutoExploreWork.Automation|Run|disarm
+call|HamAutoExploreWork.Automation|Run|options|open|ham.auto/repeat
+wait|20
+call|HamAutoExploreWork.Automation|Run|options|hit
+call|HamAutoExploreWork.Automation|Run|options|slide|반복 방식|2
+call|HamAutoExploreWork.Automation|Run|expect-config|Repeat.Trigger|Toggle
+shot|08-settings-repeat
+call|HamAutoExploreWork.Automation|Run|options|reset
+call|HamAutoExploreWork.Automation|Run|options|select|ham.auto/farming
+wait|20
+call|HamAutoExploreWork.Automation|Run|options|hit
+shot|09-settings-farming
+call|HamAutoExploreWork.Automation|Run|options|close
+# === 5. Updated in-game guide pages ===
+call|HamAutoExploreWork.Automation|Run|guide|open
+wait|20
+call|HamAutoExploreWork.Automation|Run|guide|book|HamAuto|repeat
+wait|20
+shot|10-guide-repeat
+call|HamAutoExploreWork.Automation|Run|guide|book|HamAuto|farming
+wait|20
+shot|11-guide-farming
+call|HamAutoExploreWork.Automation|Run|guide|close

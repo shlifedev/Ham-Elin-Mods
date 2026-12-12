@@ -6,6 +6,9 @@ using HamShared;
 namespace HamSmartStorage {
     // QA harness entry: `call|HamSmartStorage.Automation|Run|<step>`.
     public static class Automation {
+        static Thing focusThing;
+        static Thing walkTarget;
+
         public static string Run(string step) {
             var p = (step ?? "").Split('|');
             var slotResult = HamAbilitySlots.Automate(p);
@@ -76,6 +79,56 @@ namespace HamSmartStorage {
                     if (!StorageWindow.Instance) return "ERROR not open";
                     StorageWindow.Instance.SetSearch(p.Length > 1 ? p[1] : "");
                     return Run("state");
+                case "search-text":
+                    if (!StorageWindow.Instance) return "ERROR not open";
+                    return "search=[" + StorageWindow.Instance.SearchText + "]";
+                case "clear-search-on-close":
+                    Plugin.Instance.ClearSearchOnClose.Value = p.Length > 1 && p[1] == "on";
+                    return "clearSearchOnClose=" + Plugin.Instance.ClearSearchOnClose.Value;
+                case "focus-search":
+                    if (!StorageWindow.Instance) return "ERROR not open";
+                    return StorageWindow.Instance.FocusSearchForTest();
+                case "ime-alt-tab":
+                    if (!StorageWindow.Instance) return "ERROR not open";
+                    return StorageWindow.Instance.CheckImeRecoveryForTest(p.Length > 1 && p[1] == "trigger");
+                case "esc-unfocus":
+                    if (!StorageWindow.Instance) return "ERROR not open";
+                    return StorageWindow.Instance.UnfocusSearchEscForTest();
+                case "esc-close":
+                    if (!StorageWindow.Instance) return "ERROR not open";
+                    return StorageWindow.Instance.BackCloseForTest();
+                case "test-ime-append":
+                    if (!StorageWindow.Instance) return "ERROR not open";
+                    return StorageWindow.Instance.TestImeAppendForTest();
+                case "test-chosung": {
+                    // Build Hangul fixtures from char codes so CheckLanguages.ps1 only sees real UI strings.
+                    string potion = new string(new[] { (char)0xCE58, (char)0xC720, (char)0xC758, ' ', (char)0xD3EC, (char)0xC158 });
+                    string ingot = new string(new[] { (char)0xAC15, (char)0xCCA0, ' ', (char)0xC8FC, (char)0xAD34 });
+                    string bee = new string(new[] { (char)0xAFC0, (char)0xBC8C });
+                    string mixed1 = new string(new[] { (char)0xAC15, (char)0x314A });
+                    string mixed2 = new string(new[] { (char)0x3131, (char)0xCCA0 });
+                    bool pure = StorageData.ContainsSearchText(potion, "\u314A\u3147") && StorageData.ContainsSearchText(potion, "\u314D\u3145");
+                    bool mixed = StorageData.ContainsSearchText(ingot, mixed1) && StorageData.ContainsSearchText(ingot, mixed2);
+                    bool doubleCons = StorageData.ContainsSearchText(bee, "\u3132\u3142") && !StorageData.ContainsSearchText(bee, "\u3131\u3142");
+                    bool miss = !StorageData.ContainsSearchText(ingot, "\u3134\u3141");
+                    var sample = new StorageEntry { SearchBlob = potion + " " + ingot };
+                    bool multi = StorageData.MatchesSearch(sample, "\u314A\u3147 \u314D\u3145");
+                    bool neg = StorageData.MatchesSearch(sample, "\u3131\u314A -\u3134\u3141") && !StorageData.MatchesSearch(sample, "\u3131\u314A -\u314D\u3145");
+                    // Japanese Hiragana <-> Katakana folding, full-width space/minus, and Chinese terms.
+                    var jpSample = new StorageEntry { SearchBlob = "\u708E\u306E\u30DD\u30FC\u30B7\u30E7\u30F3 iron ingot" };
+                    bool jpKana = StorageData.MatchesSearch(jpSample, "\u307D\u30FC\u3057\u3087\u3093")
+                        && StorageData.MatchesSearch(jpSample, "\u708E\u3000\u307D\u30FC\u3057\u3087\u3093")
+                        && !StorageData.MatchesSearch(jpSample, "\uFF0D\u307D\u30FC\u3057\u3087\u3093");
+                    bool fullWidthAscii = StorageData.MatchesSearch(jpSample, "\uFF29\uFF32\uFF2F\uFF2E");
+                    var cnSample = new StorageEntry { SearchBlob = "\u706B\u7130 \u836F\u6C34 \u85E5\u6C34" };
+                    bool cnMatch = StorageData.MatchesSearch(cnSample, "\u706B\u7130\u3000\u836F\u6C34")
+                        && StorageData.MatchesSearch(cnSample, "\u85E5\u6C34");
+                    bool ascii = StorageData.ContainsSearchText("iron ingot", "ingot");
+                    bool all = pure && mixed && doubleCons && miss && multi && neg && jpKana && fullWidthAscii && cnMatch && ascii;
+                    string detail = "pure=" + pure + " mixed=" + mixed + " double=" + doubleCons + " miss=" + miss
+                        + " multi=" + multi + " neg=" + neg + " jpKana=" + jpKana + " fw=" + fullWidthAscii + " cn=" + cnMatch + " ascii=" + ascii;
+                    return all ? "ok " + detail : "ERROR " + detail;
+                }
                 case "slot-size":
                     Plugin.Instance.SlotSize.Value = p.Length > 1 ? Math.Max(0, Math.Min(2, int.Parse(p[1]))) : 1;
                     StorageWindow.ReopenIfOpen();
@@ -230,9 +283,57 @@ namespace HamSmartStorage {
                     StorageWindow.Instance.SetSort((SortKind)Enum.Parse(typeof(SortKind), p[1], true), p.Length > 2 && p[2] == "desc");
                     return Run("state");
                 case "access":
-                    Plugin.Instance.AccessMode.Value = p.Length > 1 && p[1] == "walk" ? 1 : 0;
-                    if (StorageWindow.Instance) StorageWindow.Instance.ReloadAll();
-                    return "access=" + Plugin.Instance.AccessMode.Value;
+                case "readonly":
+                    // `access|walk` is the old name of `readonly|on`.
+                    Plugin.Instance.ReadOnlyContainers.Value = p.Length > 1 && (p[1] == "walk" || p[1] == "on");
+                    return "readonly=" + Plugin.ReadOnly + " " + Run("state");
+                case "click-entry": {
+                    var w = StorageWindow.Instance;
+                    if (!w) return "ERROR not open";
+                    string res = w.ClickEntryAt(p.Length > 1 ? int.Parse(p[1]) : 0, out focusThing);
+                    if (res.StartsWith("ERROR")) return res;
+                    // Read-only: the window closes (next frame) and the character walks; otherwise the click starts a drag.
+                    return Plugin.ReadOnly != res.Contains("dragging=True") ? "ok " + res : "ERROR " + res;
+                }
+                case "focus-state": {
+                    if (focusThing == null) return "ERROR no item was clicked";
+                    UIInventory inv;
+                    bool slot = Plugin.FindFocusSlot(focusThing, out inv) != null;
+                    bool marked = Plugin.IsFocusMarked(focusThing);
+                    bool storage = StorageWindow.Instance != null;
+                    string text = "window=" + (inv != null) + " slot=" + slot + " marked=" + marked + " storage=" + storage + " item=" + focusThing.id;
+                    return inv != null && marked && !storage ? "ok " + text : "ERROR " + text;
+                }
+                case "close-layers":
+                    if (EClass.ui) EClass.ui.CloseLayers();
+                    return "closed layers";
+                case "right-click-row": {
+                    var w = StorageWindow.Instance;
+                    if (!w) return "ERROR not open";
+                    int idx = p.Length > 1 ? int.Parse(p[1]) : 0;
+                    if (idx < 0 || idx >= w.Boxes.Count) return "ERROR box index " + idx;
+                    return w.RightClickRowForTest(w.Boxes[idx]);
+                }
+                case "hover-row": {
+                    var w = StorageWindow.Instance;
+                    if (!w) return "ERROR not open";
+                    int idx = p.Length > 1 ? int.Parse(p[1]) : 0;
+                    if (idx < 0 || idx >= w.Boxes.Count) return "ERROR box index " + idx;
+                    return w.HoverRowForTest(w.Boxes[idx], !(p.Length > 2 && p[2] == "off"));
+                }
+                case "walk-row": {
+                    var w = StorageWindow.Instance;
+                    if (!w) return "ERROR not open";
+                    int idx = p.Length > 1 ? int.Parse(p[1]) : 0;
+                    if (idx < 0 || idx >= w.Boxes.Count) return "ERROR box index " + idx;
+                    walkTarget = w.Boxes[idx].Owner;
+                    return w.WalkRowForTest(w.Boxes[idx]);
+                }
+                case "walk-state": {
+                    if (walkTarget == null || EClass.pc == null) return "ERROR no walk";
+                    int dist = EClass.pc.pos.Distance(walkTarget.pos);
+                    return dist <= 1 ? "ok arrived dist=" + dist + " window=" + (StorageWindow.Instance != null) : "ERROR dist=" + dist;
+                }
                 case "withdraw": {
                     var w = StorageWindow.Instance;
                     if (!w) return "ERROR not open";
@@ -299,7 +400,7 @@ namespace HamSmartStorage {
                     return "tooltips=" + (on ? "on" : "off");
                 }
                 case "snapshot-save":
-                    Snapshots.CaptureCurrentZone();
+                    Snapshots.CaptureCurrentZoneSync();
                     return "saved";
                 case "seed-sample": {
                     // For isolated QA save copies: places sample chests with varied charges/states near the player.
@@ -336,9 +437,9 @@ namespace HamSmartStorage {
                     StorageWindow.ClearFavorites();
                     return "cleared";
                 case "clear-snaps": {
+                    Snapshots.ResetCache();
                     if (Directory.Exists(Plugin.DataDir))
                         foreach (string f in Directory.GetFiles(Plugin.DataDir, "snapshots-*.json")) File.Delete(f);
-                    Snapshots.ResetCache();
                     return "cleared snaps";
                 }
                 default:

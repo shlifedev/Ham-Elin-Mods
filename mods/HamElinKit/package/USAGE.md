@@ -97,7 +97,7 @@ Clicking a character or item in these windows selects it in the Inspector.
 
 **Favorites** are the first category of the **Tools** panel. Hover a page or action and click the star at the right edge of its row, or right-click the row and choose **Add to favorites**. Click a filled star to remove it. Right-click a favorite to move it up or down. The star in a page header or action form does the same.
 
-In the bottom scenario tab, turn on recording to capture actions from the browser, Inspector and map tools. Each step can check for expected text in its result. Runs produce `run-*.json` reports. The **Console** shows action history and game warnings and exceptions. Select a row to expand the full message and stack trace.
+In the bottom scenario tab, turn on recording to capture actions from the browser, Inspector and map tools. Each step can check for expected text in its result. Runs produce `run-*.json` reports. Drop JSON presets under `ElinDevTools/scenarios/` (files under `scenarios/repo/` show as read-only) to list and launch reusable environments in one click, with optional `Relative` (`Dx`/`Dz`) offsets, scope checks (`field`, `base`, `local`), `EN`/`KR` titles and descriptions, fast setup execution without writing `run-*.json`, and write-gated `scenario.*` placement and supply commands (`scenario.field.clear` runs only inside the flat test map). The **Console** shows action history and game warnings and exceptions. Select a row to expand the full message and stack trace.
 
 ## Files, updates and builds
 

@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace HamAutoExploreWork {
     // Entry point. Auto is the one scheduler: it runs at most one job (WorkJob, ExploreJob, AnimalJob,
-    // FishJob, WatchJob) and only that job gives the character its next act. Keys reads the hotkeys,
+    // FishJob, WaterJob, WatchJob) and only that job gives the character its next act. Keys reads the hotkeys,
     // Repeat turns an act the player starts into a job, Area lets the player mark tiles, Indicator and
     // Speech tell the player what the mod is doing and Settings is the one place to change it.
     // BepInEx plugin class of Ham Auto Explore & Work.
@@ -22,10 +22,10 @@ namespace HamAutoExploreWork {
         internal ConfigEntry<RepeatTrigger> Trigger;
         internal ConfigEntry<KeyCode> HoldKey, StopKey, AreaKey;
         internal ConfigEntry<KeyboardShortcut> ExploreKey, ExploreModeKey, PickUpKey, StairsDownKey, StairsUpKey;
-        internal ConfigEntry<int> Range, StopStaminaPercent, AreaMaxSide, ExploreRestHpPercent, ExploreRestManaPercent, ExploreStopHpPercent, ExploreStopManaPercent;
-        internal ConfigEntry<bool> StopOnDanger, StopWhenOverweight, ProtectOwned, ShowStatus, SimilarTargets, FightBack, UnseenTargets;
+        internal ConfigEntry<int> Range, SeedReapLimit, StopStaminaPercent, AreaMaxSide, ExploreRestHpPercent, ExploreRestManaPercent, ExploreStopHpPercent, ExploreStopManaPercent;
+        internal ConfigEntry<bool> StopOnDanger, StopWhenOverweight, ProtectOwned, ShowStatus, SimilarTargets, SameFarmField, FightBack, UnseenTargets;
         internal ConfigEntry<bool> ExplorePickUp, ExploreAtHome, ExploreFight, ExploreChests, ExploreTraps, ExploreShrines, ExploreGather, ExploreMine, ExploreEat, ExploreDescend;
-        internal ConfigEntry<bool> GrowthInfo, ExamineCrop, RegrowFruitTrees;
+        internal ConfigEntry<bool> GrowthInfo, ExamineCrop, RegrowFruitTrees, WaterRefill;
         internal ConfigEntry<string> ExploreIgnore;
         internal ConfigEntry<bool> DumpWhenOverweight, GuardGameActs, StopForAllies, IgnoreDamageOverTime, NextStack;
         internal ConfigEntry<int> EnemyRange, IgnoreWeakPercent;
@@ -42,10 +42,12 @@ namespace HamAutoExploreWork {
 
         void Awake() {
             Instance = this;
-            Trigger = Config.Bind("Repeat", "Trigger", RepeatTrigger.Hold, "When mining or harvesting continues on its own. Hold: only while the hold key is down when you start. Always: every time. Off: never.");
-            HoldKey = Config.Bind("Repeat", "HoldKey", KeyCode.LeftShift, "Hold this key while you start mining or harvesting to repeat it on the same kind of target.");
+            Trigger = Config.Bind("Repeat", "Trigger", RepeatTrigger.Hold, "When mining or harvesting continues on its own. Hold: only while the repeat key is down when you start. Always: every time. Toggle: tap the repeat key to switch repeat on or off. Off: never.");
+            HoldKey = Config.Bind("Repeat", "HoldKey", KeyCode.LeftShift, "Hold this key while you start mining or harvesting to repeat it, or tap it to switch repeat on and off when Trigger is Toggle.");
             StopKey = Config.Bind("Repeat", "StopKey", KeyCode.None, "Extra key that stops the running job. A map click, a movement key and Esc always stop it.");
             SimilarTargets = Config.Bind("Repeat", "SimilarTargets", true, "A repeat that starts on a plant continues with every plant of the same family: any tree after a tree, any flower after a flower. Off: only the same species.");
+            SameFarmField = Config.Bind("Repeat", "SameFarmField", true, "A repeat that starts on a crop in a plowed field, or a water crop in water, continues only within the orthogonally connected field or water.");
+            SeedReapLimit = Config.Bind("Repeat", "SeedReapLimit", 0, new ConfigDescription("Stop repeating seed reaping with a sickle or scythe once at least this many new seeds have been collected. 0 turns the limit off.", new AcceptableValueRange<int>(0, 100)));
             Range = Config.Bind("Repeat", "Range", 30, new ConfigDescription("How many tiles from the first target the job may reach.", new AcceptableValueRange<int>(1, 100)));
             UnseenTargets = Config.Bind("Repeat", "UnseenTargets", true, "Repeating and area work also take targets on tiles the character has not seen yet. Off: only what the character has seen.");
 
@@ -97,6 +99,7 @@ namespace HamAutoExploreWork {
             GrowthInfo = Config.Bind("Farming", "GrowthInfo", true, "Show the growth stage of a plant and the days to its harvest when the pointer is on it.");
             ExamineCrop = Config.Bind("Farming", "ExamineCrop", true, "The game's examine key on a sown plant shows the seed it grew from.");
             RegrowFruitTrees = Config.Bind("Farming", "FertilizerRegrowsFruit", true, "Fertilizer on a fruit tree that was picked on a field lets it bear fruit again. This changes a rule of the game.");
+            WaterRefill = Config.Bind("Farming", "AutoRefillWater", true, "When the watering can runs dry while watering crops, walk to the nearest reachable water source, refill it, and continue watering.");
 
             FishingContinue = Config.Bind("Fishing", "Continue", true, "Fishing the player started goes back to the same water after the character ate, put the catch away or fought. It stops by the stamina rule while Safety / GuardGameActs is on.");
             FishingEat = Config.Bind("Fishing", "Eat", true, "Eat prepared food from the bag when hungry while fishing. Food marked as important is never eaten.");
@@ -118,6 +121,7 @@ namespace HamAutoExploreWork {
             }
             harmony = new Harmony(Id);
             Hook(typeof(AM_Adv), "SetPressedAction", typeof(Area), prefix: "BlockClick");
+            Hook(typeof(Chara), "SetAI", typeof(Repeat), prefix: "BeforeSetAI");
             Hook(typeof(TraitFertilizer), "OnSimulateHour", typeof(Farming), prefix: "Regrow");
             Hook(typeof(UIContextMenuManager), "Create", typeof(Settings), postfix: "SystemMenu");
             Guard("settings pages", Settings.Register);

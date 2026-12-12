@@ -1,4 +1,4 @@
-param([string]$SourceSlot, [string]$GameRoot, [string]$Dll, [string[]]$ExtraMod = @(), [string]$Setup,
+param([string]$SourceSlot, [string]$GameRoot, [string]$Dll, [string[]]$ExtraMod = @(), [string]$Setup, [string]$Scenario,
       [int]$Width = 0, [int]$Height = 0, [switch]$AllMods, [string[]]$KeepMod = @('elin_language_korean'), [switch]$Keep,
       [switch]$OnlyExtra, [string[]]$AlsoFrom, [string[]]$KeepLocal = @('HamRainGuard'), [switch]$Sound)
 # Opens an isolated player in a normal window for hand testing: a second Elin beside the installed one,
@@ -11,7 +11,9 @@ param([string]$SourceSlot, [string]$GameRoot, [string]$Dll, [string[]]$ExtraMod 
 # local packages that stay on. The default keeps HamRainGuard: without it the game crashes in
 # Unity's particle code when rain splashes pile up after a hitch, which ends a hand test at random.
 # -Setup is a step file that runs after the save loads, such as zone or call steps. The window then
-# stays open until you close it. Nothing is written to the installed game or to the original save.
+# stays open until you close it. -Scenario runs a synced JSON preset from mods/<Mod>/scenarios/*.json
+# (by full id such as HamAutoExploreWork/farm-repeat or unique file name such as farm-repeat) after
+# unlocking writes on the save copy. Nothing is written to the installed game or to the original save.
 # The window is as large as the main screen allows at 16:9, which the user asked for: at 1600x900 the
 # windows of the mods were too small to judge. -Width and -Height set another size. The game is
 # silent unless -Sound is given.
@@ -101,6 +103,38 @@ if (Test-Path -LiteralPath $settings) {
     [IO.File]::WriteAllText($settings, $text)
 }
 $steps = @('load', 'wait|60')
+if ($Scenario) {
+    $repoScenarios = Join-Path $qa.Root 'ElinDevTools/scenarios/repo'
+    $key = $Scenario.Trim().Replace('\', '/')
+    $entries = @()
+    if (Test-Path -LiteralPath $repoScenarios) {
+        $baseFull = (Resolve-Path -LiteralPath $repoScenarios).Path.TrimEnd('\', '/')
+        foreach ($f in Get-ChildItem -LiteralPath $baseFull -Filter '*.json' -File -Recurse) {
+            $relId = ($f.FullName.Substring($baseFull.Length + 1).Replace('\', '/')) -replace '\.json$', ''
+            $parsed = Get-Content -LiteralPath $f.FullName -Raw -Encoding utf8 | ConvertFrom-Json
+            $id = if ($parsed.Id) { [string]$parsed.Id } elseif ($parsed.id) { [string]$parsed.id } else { $relId }
+            $scope = if ($parsed.Scope) { ([string]$parsed.Scope).Trim().ToLowerInvariant() } elseif ($parsed.scope) { ([string]$parsed.scope).Trim().ToLowerInvariant() } else { '' }
+            $entries += [pscustomobject]@{ Id = $id; Scope = $scope }
+        }
+    }
+    $hit = @($entries | Where-Object { $_.Id -ieq $key })
+    if ($hit.Count -eq 0) { $hit = @($entries | Where-Object { $_.Id -ilike "*/$key" }) }
+    if ($hit.Count -eq 0) {
+        $known = ($entries | Sort-Object Id | ForEach-Object Id) -join ', '
+        Remove-QaLinks $qa.Player; Exit-QaLock; if (!$Keep) { Clear-QaRun $qa.Root }
+        throw "Unknown scenario '$Scenario'. Available: $known"
+    }
+    if ($hit.Count -gt 1) {
+        $names = ($hit | Sort-Object Id | ForEach-Object Id) -join ', '
+        Remove-QaLinks $qa.Player; Exit-QaLock; if (!$Keep) { Clear-QaRun $qa.Root }
+        throw "Ambiguous scenario '$Scenario'. Matches: $names"
+    }
+    $chosen = $hit[0]
+    Write-Output "Scenario        $($chosen.Id)$(if ($chosen.Scope) { " [$($chosen.Scope)]" })"
+    $zoneStep = switch ($chosen.Scope) { 'base' { 'zone-for-base' } 'field' { 'zone-for-local' } 'local' { 'zone-for-local' } default { '' } }
+    if ($zoneStep) { $steps += $zoneStep }
+    $steps += @('open', 'wait|15', 'unlock', 'wait|15', "scenario|$($chosen.Id)", 'close', 'wait|15')
+}
 if ($Setup) { $steps += @(Get-Content -LiteralPath (Resolve-Path -LiteralPath $Setup).Path | Where-Object { $_.Trim() -and $_ -notmatch '^\s*(#|load\s*$)' }) }
 Set-Content -LiteralPath "$($qa.Root)/script.txt" -Value ($steps + 'stay') -Encoding utf8
 Add-QaFixture $game $qa.Player "$PSScriptRoot/UiFixture.cs" 'ElinLab.UiShots'
