@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   Dashboard of the Workshop numbers that the Record Workshop stats workflow appends to workshop-stats.csv.
-  The workflow copies this file next to the CSV on the workshop-stats-data branch, which GitHub Pages serves.
+  GitHub Pages serves this file from main. The CSV lives on the workshop-stats-data branch.
   It reads the CSV in the browser, so every new row shows without rebuilding the page. Series are keyed by
   item_id and named after the newest row, so a renamed mod folder keeps one line. See scripts/docs/release.md.
   To try it locally, put a copy of workshop-stats.csv beside this file and serve the folder over HTTP.
@@ -51,12 +51,12 @@
     margin: 0; background: var(--page); color: var(--ink);
     font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
   h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
   .sub { color: var(--ink-2); margin: 0; }
   .warn { background: var(--warn-bg); border-radius: 8px; padding: 8px 12px; margin: 12px 0 0; }
-  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
   .filters button {
     font: inherit; color: var(--ink); background: var(--surface); cursor: pointer;
     border: 1px solid var(--border); border-radius: 999px; padding: 5px 14px;
@@ -66,7 +66,7 @@
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
   .tile .label { color: var(--ink-2); }
   .tile .value { font-size: 32px; font-weight: 600; line-height: 1.2; margin: 4px 0 2px; }
-  .tile.hero .value { font-size: 52px; }
+  .tile.hero .value { font-size: 42px; }
   .delta { font-variant-numeric: tabular-nums; }
   .delta.up { color: var(--up); }
   .delta.down { color: var(--down); }
@@ -112,6 +112,69 @@
   .history td.period { text-align: left; }
   .history td.len { color: var(--ink-2); }
   [hidden] { display: none !important; }
+
+  .pick,.clear {color:var(--ink);border:none;background:none;cursor:pointer;font:inherit;padding:3px 0;font-weight:600}
+  .pick:hover,.clear:hover {text-decoration:underline}
+  .clear {color:var(--s1);font-size:13px}
+  .since {font-size:11px;color:var(--ink-2);padding-left:22px}
+  .spark {display:block;width:100%;max-width:124px;height:21px;margin:4px 0 0 auto}
+  #table tr {cursor:pointer}
+  #table tr.active {background:color-mix(in srgb,var(--s1) 8%,var(--surface))}
+  #table tr.active th {box-shadow:inset 3px 0 var(--s1)}
+  tbody tr:hover {background:color-mix(in srgb,var(--ink) 4%,var(--surface))}
+  #table th a {margin-left:7px;color:var(--ink-2)}
+  #table td,#table th {padding:7px 10px}
+  #table th[scope=row],#focus th[scope=row]{color:var(--ink);font-weight:500}
+  #table td:nth-child(n+2):nth-child(-n+5){width:12%}
+  #table td:nth-child(n+6) .delta{display:block;margin:4px 0 0}
+  .reading{font-weight:550}
+  #focus{margin-top:12px}
+  .focus-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .focus-head .filters,.focus-head h2{margin:0}
+  .focus-head h2{margin-right:auto}
+  .timeline{max-height:325px}
+  .timeline thead th{background:var(--surface);position:sticky;top:0;z-index:2}
+  .timeline td,.timeline th{padding:8px 10px}
+  .timeline td .delta{font-size:13px;font-weight:600}
+  .timeline .reading{font-weight:450}
+  @media(max-width:700px) {
+    main{padding:15px 8px}
+    .card{padding:12px}
+    #table th:first-child,.timeline th:first-child {position:sticky;left:0;background:var(--surface);box-shadow:1px 0 var(--grid);z-index:1}
+    #table {min-width:970px}
+    #table th:first-child {min-width:150px;max-width:150px;white-space:normal;overflow-wrap:anywhere}
+    #table td,#table th{padding:7px 6px}
+    #table .pick{white-space:normal;max-width:120px}
+    #table .pick .key{display:block;margin-bottom:4px}
+    #table th a{vertical-align:top}
+    #table tr.active th{background:color-mix(in srgb,var(--s1) 8%,var(--surface))}
+    #table td:nth-child(n+2):nth-child(-n+5){min-width:107px}
+    .pick{text-align:left;font-size:12px}
+    .since{padding-left:0;font-size:10px}
+    .tiles{grid-template-columns:1fr 1fr;gap:6px}
+    .hero{grid-column:1/-1}
+    .tile{font-size:12px}
+    .timeline thead th:first-child{z-index:3}
+  }
+
+  .summary .previous { color: var(--ink-2); font-size: 12px }
+  .summary td .delta { margin: 0; font-size: inherit }
+  .summary th, .summary td { padding: 6px 8px }
+  .summary td:nth-child(2), .summary th:nth-child(2) { text-align: left }
+  .releases { display: flex; gap: 8px 18px; align-items: center; flex-wrap: wrap; margin: 14px 0 18px; font-size: 13px; color: var(--ink-2) }
+  .releases a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 3px }
+  .releases a:hover { text-decoration-color: currentColor }
+  .legend .picked { color: var(--ink); font-weight: 700 }
+  .tip { max-width: 100% }
+  @media (max-width: 900px) {
+    .summary, .summary tbody { display: block }
+    .summary thead { display: none }
+    .summary tr { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--grid); padding: 6px 0 }
+    .summary tbody th, .summary tbody td { border: 0; padding: 4px 0; white-space: normal; text-align: left }
+    .summary th, .summary td:nth-child(2) { grid-column: 1 / -1 }
+    .summary td:nth-child(2) { color: var(--ink-2); font-size: 12px }
+    .summary td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: 12px }
+  }
 </style>
 </head>
 <body>
@@ -127,11 +190,12 @@
   <section class="tiles" id="tiles"></section>
 
   <section class="card">
-    <h2>Per mod</h2>
+    <h2>Per mod <span class="note" style="font-weight:400;margin-left:10px">Select a row to see changes and compare mods · ↗ opens Steam</span></h2>
     <div class="table-wrap"><table id="table"></table></div>
     <p class="note" id="table-note"></p>
   </section>
 
+  <section class="card" id="focus" hidden></section>
   <section class="charts" id="charts"></section>
 
   <section class="card history">
@@ -170,7 +234,7 @@
 
   let mods = [];      // { id, name, slot, rows: [{t, ...numbers}] } in order of first appearance
   let times = [];     // every distinct run time, ascending
-  let range = RANGES[1];
+  let range = RANGES[0];
   try { range = RANGES.find(r => r.id === localStorage.getItem('range')) || range; } catch { /* storage blocked */ }
 
   const $ = id => document.getElementById(id);
@@ -220,9 +284,12 @@
       const t = Date.parse(r.time_utc);
       if (!r.item_id || Number.isNaN(t)) continue;
       let mod = byId.get(r.item_id);
-      if (!mod) { mod = { id: r.item_id, name: r.mod, slot: byId.size, rows: [], byTime: new Map() }; byId.set(r.item_id, mod); }
+      if (!mod) { mod = { id: r.item_id, name: r.mod, slot: byId.size, names: new Set(), rows: [], byTime: new Map() }; byId.set(r.item_id, mod); }
       const row = { t };
       for (const n of NUMBERS) row[n] = r[n] === '' || r[n] == null ? null : Number(r[n]);
+      mod.names.add(r.mod);
+      row.rate = row.visitors && row.subscribers_lifetime != null ? 100 * row.subscribers_lifetime / row.visitors : null;
+      row.lost = row.subscribers_lifetime != null && row.subscribers != null ? row.subscribers_lifetime - row.subscribers : null;
       mod.rows.push(row);
       mod.byTime.set(t, row);
       mod.name = r.mod; // the newest row names the series
@@ -294,30 +361,297 @@
     }
   }
 
+  let focused = '',
+    compare = '',
+    bucket = 'day',
+    releases = null;
+  const selected = () => mods.filter(m => m.id === focused || m.id === compare);
+  function markers(mod, from, to) {
+    return (releases || []).filter(r => mod.names.has(r.name) && r.t >= from && r.t <= to);
+  }
+  const fields = [
+    ['subscribers', 'Subscribers'],
+    ['visitors', 'Unique visitors'],
+    ['favorites', 'Favorites'],
+    ['rate', 'Conversion'],
+    ['lost', 'Inactive', true],
+    ['votes_up', 'Upvotes'],
+    ['votes_down', 'Downvotes', true],
+    ['comments', 'Comments']
+  ];
+  const pct = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const fmtValue = (v, k) => (v == null ? '–' : k === 'rate' ? pct.format(v) + '%' : nf.format(v));
+  const short = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  function changeCell(a, b, spec, rows, mod) {
+    const [key, title, bad] = spec;
+    const v = b?.[key],
+      prior = a?.[key];
+    const d = v == null || prior == null || a === b ? null : key === 'rate' ? Math.round((v - prior) * 10) / 10 : v - prior;
+    const node = deltaNode(d, bad);
+    if (node && key === 'rate') node.textContent = (d > 0 ? '+' : '') + pct.format(d) + ' pp';
+    const td = el(
+      'td',
+      { title: title + ' · ' + fmtValue(prior, key) + ' → ' + fmtValue(v, key) },
+      el('span', { class: 'reading', text: fmtValue(v, key) }),
+      node
+    );
+    if (rows && ['subscribers', 'visitors', 'favorites', 'rate'].includes(key)) {
+      const series = rows.filter(r => r[key] != null);
+      if (series.length > 1) {
+        const t0 = times.find(t => t >= rangeStart()),
+          t1 = times.at(-1);
+        let low = Infinity,
+          hi = -Infinity;
+        for (const r of series) {
+          low = Math.min(low, r[key]);
+          hi = Math.max(hi, r[key]);
+        }
+        const x = r => 2 + (108 * (r.t - t0)) / (t1 - t0 || 1),
+          y = r => (hi === low ? 11 : 20 - (18 * (r[key] - low)) / (hi - low));
+        const svg = svgEl('svg', { viewBox: '0 0 112 22', preserveAspectRatio: 'none', class: 'spark', 'aria-hidden': 'true' });
+        svg.append(svgEl('path', { d: 'M2 20 H110', stroke: 'var(--grid)', 'stroke-width': 1 }));
+        const pts = series.map(r => x(r).toFixed(1) + ',' + y(r).toFixed(1)).join(' ');
+        svg.append(
+          svgEl('polyline', {
+            points: pts,
+            fill: 'none',
+            stroke: color(mod),
+            'stroke-width': 1.65,
+            'stroke-linejoin': 'round',
+            'vector-effect': 'non-scaling-stroke'
+          })
+        );
+        svg.append(svgEl('circle', { cx: x(series.at(-1)), cy: y(series.at(-1)), r: 2, fill: color(mod) }));
+        td.append(svg);
+      }
+    }
+    return td;
+  }
+  function headings(label) {
+    return el('thead', {}, el('tr', {}, ...[label, ...fields.map(f => f[1])].map(h => el('th', { scope: 'col', text: h }))));
+  }
+  function choose(id) {
+    focused = id;
+    compare = '';
+    historyMod = id || 'all';
+    historyAll = false;
+    const from = rangeStart();
+    renderTable(from);
+    renderCharts(from);
+    renderHistory(from);
+  }
   function renderTable(from) {
-    const table = $('table'); table.replaceChildren();
-    const head = ['Mod', 'Subscribers', 'Unique visitors', 'Favorites', 'Conversion', 'Unsubscribed', 'Ratings', 'Comments'];
-    table.append(el('thead', {}, el('tr', {}, ...head.map(h => el('th', { scope: 'col', text: h })))));
-    const body = el('tbody');
-    const sorted = [...mods].sort((a, b) => (b.rows.at(-1).subscribers ?? 0) - (a.rows.at(-1).subscribers ?? 0));
+    const table = $('table');
+    table.replaceChildren(headings('Mod'));
+    const body = el('tbody', {});
+    const sorted = [...mods].sort((a, b) => b.rows.at(-1).subscribers - a.rows.at(-1).subscribers);
     for (const mod of sorted) {
-      const { first, last } = window_(mod, from);
-      const cell = column => el('td', {}, last[column] == null ? '–' : nf.format(last[column]), deltaNode(delta(last, first, column)));
-      const conversion = last.visitors ? pf.format(last.subscribers_lifetime / last.visitors) : '–';
-      const unsub = last.subscribers_lifetime != null && last.subscribers != null ? nf.format(last.subscribers_lifetime - last.subscribers) : '–';
-      const ratings = last.votes_up == null ? '–' : `${nf.format(last.votes_up)} up / ${nf.format(last.votes_down)} down`;
-      const link = el('a', { href: `https://steamcommunity.com/sharedfiles/filedetails/?id=${encodeURIComponent(mod.id)}`, target: '_blank', rel: 'noopener' },
-        el('span', { class: 'key', style: `background:${color(mod)}` }), mod.name);
-      body.append(el('tr', {},
-        el('th', { scope: 'row', style: 'text-align:left;color:var(--ink);font-weight:500' }, link),
-        cell('subscribers'), cell('visitors'), cell('favorites'),
-        el('td', { text: conversion }), el('td', { text: unsub }),
-        el('td', { text: ratings }), el('td', { text: last.comments == null ? '–' : nf.format(last.comments) })));
+      const { first, last, rows } = window_(mod, from);
+      const focus = mod.id === focused || mod.id === compare;
+      const pick = el(
+        'button',
+        { type: 'button', class: 'pick', 'aria-pressed': String(focus) },
+        el('span', { class: 'key', style: 'background:' + color(mod) }),
+        mod.name
+      );
+      const link = el('a', {
+        href: 'https://steamcommunity.com/sharedfiles/filedetails/?id=' + encodeURIComponent(mod.id),
+        target: '_blank',
+        rel: 'noopener',
+        title: 'Open in Steam Workshop',
+        'aria-label': mod.name + ' on Steam Workshop',
+        text: '↗'
+      });
+      const row = el(
+        'tr',
+        { class: focus ? 'active' : '' },
+        el(
+          'th',
+          { scope: 'row' },
+          pick,
+          link,
+          el('div', { class: 'since', text: first ? 'From ' + short.format(first.t) : 'No records' })
+        ),
+        ...fields.map(f => changeCell(first, last, f, rows, mod))
+      );
+      row.onclick = e => {
+        if (e.target.closest('a')) return;
+        choose(mod.id === focused ? '' : mod.id);
+        if (e.detail === 0) $('table').querySelectorAll('button')[sorted.indexOf(mod)].focus({ preventScroll: true });
+      };
+      body.append(row);
     }
     table.append(body);
-    const since = times.find(t => t >= from);
-    $('table-note').textContent = `Small numbers are the change since ${fullTime.format(since)}, the first record in the selected range. ` +
-      'Conversion is lifetime subscribers per unique visitor. Unsubscribed is lifetime subscribers minus current subscribers.';
+    $('table-note').textContent =
+      'Changes start at each mod’s first reading in range. Lines share the time axis and use separate vertical scales. Conversion = lifetime subscribers / visitors. Changes use percentage points (pp). Inactive = lifetime minus current subscribers.';
+    renderFocus(from);
+  }
+  // Allow one hour of sampling delay at the boundaries of the two windows.
+  function periodSummary(chosen, from) {
+    const table = el('table', { class: 'summary' });
+    const labels = ['Mod', 'Observed period', 'Net subs', 'New subs', 'Δ inactive', 'Δ visitors', 'New / visitors', 'Δ favorites'];
+    table.append(el('thead', {}, el('tr', {}, ...labels.map(text => el('th', { scope: 'col', text })))));
+    const body = el('tbody', {});
+    for (const mod of chosen) {
+      const { first, last } = window_(mod, from);
+      if (!first) continue;
+      function period(start, end, previous) {
+        const change = k => delta(end, start, k);
+        const visitors = change('visitors'),
+          newSubs = change('subscribers_lifetime');
+        const ratio = visitors > 0 && newSubs != null && newSubs >= 0 ? pf.format(newSubs / visitors) : '–';
+        const cell = (k, bad = false) => el('td', {}, deltaNode(change(k), bad) ?? '–');
+        body.append(
+          el(
+            'tr',
+            { class: previous ? 'previous' : '' },
+            el(
+              'th',
+              { scope: 'row' },
+              previous ? 'Previous period' : el('span', { class: 'key', style: 'background:' + color(mod) }),
+              previous ? null : mod.name
+            ),
+            el('td', { text: short.format(start.t) + ' → ' + short.format(end.t) }),
+            cell('subscribers'),
+            cell('subscribers_lifetime'),
+            cell('lost', true),
+            cell('visitors'),
+            el('td', { text: ratio }),
+            cell('favorites')
+          )
+        );
+      }
+      period(first, last, false);
+      if (!Number.isFinite(from)) continue;
+      const prev = mod.rows.find(r => r.t >= from - range.span && r.t < from);
+      if (prev && prev.t - (from - range.span) <= HOUR && first.t - from <= HOUR && last.t >= times.at(-1) - HOUR)
+        period(prev, first, true);
+      else
+        body.append(
+          el(
+            'tr',
+            { class: 'previous' },
+            el('th', { scope: 'row', text: 'Previous period' }),
+            el('td', { colspan: 7, style: 'text-align:left', text: 'Insufficient history for a matching period.' })
+          )
+        );
+    }
+    for (const row of body.rows) {
+      for (let i = 2; i < row.cells.length; i++) row.cells[i].dataset.label = labels[i];
+    }
+    table.append(body);
+    return el('div', { class: 'table-wrap' }, table);
+  }
+
+  function releaseList(chosen, from) {
+    const box = el('div', { class: 'releases' }, el('strong', { text: 'GitHub releases' }));
+    if (!releases) {
+      box.append('Release times unavailable.');
+      return box;
+    }
+    for (const mod of chosen) {
+      for (const r of markers(mod, from, times.at(-1))) {
+        const link = el(
+          'a',
+          { href: 'https://github.com/shlifedev/HamElinMods/releases/tag/' + r.tag, target: '_blank', rel: 'noopener' },
+          el('span', { class: 'key', style: 'background:' + color(mod) }),
+          (chosen.length > 1 ? mod.name + ' ' : '') + r.version + ' · ' + short.format(r.t)
+        );
+        box.append(link);
+      }
+    }
+    if (box.childElementCount === 1) box.append('None in this period.');
+    return box;
+  }
+
+  function renderFocus(from) {
+    const mod = mods.find(m => m.id === focused),
+      box = $('focus');
+    box.hidden = !mod;
+    if (!mod) return;
+    const rows = mod.rows.filter(r => r.t >= from);
+    const chosen = [mod, ...mods.filter(m => m.id === compare)];
+    const title = el('h2', {}, el('span', { class: 'key', style: 'background:' + color(mod) }), mod.name + ' · Changes');
+    const select = el(
+      'select',
+      { 'aria-label': 'Compare with another mod', id: 'compare' },
+      el('option', { value: '', text: 'Compare with…' }),
+      ...mods.filter(m => m !== mod).map(m => el('option', { value: m.id, text: m.name }))
+    );
+    select.value = compare;
+    select.onchange = () => {
+      compare = select.value;
+      renderTable(from);
+      renderCharts(from);
+      $('compare').focus({ preventScroll: true });
+    };
+    const controls = el('div', { class: 'filters' });
+    for (const [id, name] of [
+      ['day', 'Daily'],
+      ['hour', 'Hourly'],
+      ['run', 'Each record']
+    ]) {
+      const btn = el('button', { type: 'button', 'aria-pressed': String(bucket === id), text: name });
+      btn.onclick = () => {
+        bucket = id;
+        renderFocus(from);
+        box.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+      };
+      controls.append(btn);
+    }
+    const close = el('button', { type: 'button', class: 'clear', text: 'All mods' });
+    close.onclick = () => choose('');
+    const header = el('div', { class: 'focus-head' }, title, select, close);
+    const groups = [];
+    for (const r of rows) {
+      const t = new Date(r.t);
+      if (bucket === 'day') t.setHours(0, 0, 0, 0);
+      else if (bucket === 'hour') t.setMinutes(0, 0, 0);
+      if (groups.at(-1)?.key === +t) groups.at(-1).end = r;
+      else groups.push({ key: +t, end: r });
+    }
+    const table = el('table', {}, headings('Period ending'));
+    const body = el('tbody', {});
+    const more = el('button', { type: 'button', class: 'more' });
+    let i = groups.length - 1;
+    function appendPage() {
+      const stop = Math.max(-1, i - 100);
+      for (; i > stop; i--) {
+        const end = groups[i].end,
+          begin = i ? groups[i - 1].end : rows[0];
+        body.append(
+          el(
+            'tr',
+            {},
+            el('th', { scope: 'row', text: short.format(end.t), title: short.format(begin.t) + ' → ' + short.format(end.t) }),
+            ...fields.map(f => changeCell(begin, end, f))
+          )
+        );
+      }
+      more.hidden = i < 0;
+      more.textContent = 'Show ' + Math.min(i + 1, 100) + ' earlier periods';
+    }
+    more.onclick = appendPage;
+    appendPage();
+    table.append(body);
+    const note = el('div', {
+      class: 'note',
+      text: 'Each row compares the last reading of the period with the previous one. The first period starts at the first available record. The latest period may be incomplete.'
+    });
+    const explanation = el('p', {
+      class: 'note',
+      text: 'New subs = increase in lifetime subscribers. Δ inactive is a net change, including returns. New / visitors compares increases in subscribers and visitors, not individual sign-ups.'
+    });
+    box.replaceChildren(
+      header,
+      periodSummary(chosen, from),
+      explanation,
+      releaseList(chosen, from),
+      el('div', { class: 'focus-head' }, el('h2', { text: mod.name + ' · History' }), controls),
+      el('div', { class: 'table-wrap timeline' }, table),
+      more,
+      note
+    );
   }
 
   // Clean axis steps: 1, 2 or 5 times a power of ten.
@@ -344,27 +678,29 @@
     const box = $('charts'); box.replaceChildren();
     const runTimes = times.filter(t => t >= from);
     const drawn = [];
+    const visible = compare ? selected() : mods;
     for (const spec of CHARTS) {
       const card = el('div', { class: 'card chart' });
       card.append(el('h2', { text: spec.title }));
       const legend = el('div', { class: 'legend' });
-      for (const mod of mods) legend.append(el('span', {}, el('span', { class: 'key', style: `background:${color(mod)}` }), mod.name));
+      for (const mod of visible) legend.append(el('span', { class: mod.id === focused || mod.id === compare ? 'picked' : '' }, el('span', { class: 'key', style: `background:${color(mod)}` }), mod.name));
       card.append(legend);
       const svg = svgEl('svg', { role: 'img', tabindex: '0', 'aria-label': `${spec.title} per mod over time. Use the arrow keys to read values.` });
       const tip = el('div', { class: 'tip', hidden: '' });
       card.append(svg, tip);
       box.append(card);
-      drawn.push(() => drawChart(svg, tip, spec.column, runTimes));
+      drawn.push(() => drawChart(svg, tip, spec.column, runTimes, visible));
     }
     // Measure only once every card is in the grid, or the first chart takes the width of a lone card.
     drawn.forEach(draw => draw());
   }
 
-  function drawChart(svg, tip, column, runTimes) {
+  function drawChart(svg, tip, column, runTimes, visible) {
     const W = svg.clientWidth || 480, H = 240;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const series = mods.map(mod => ({ mod, points: mod.rows.filter(r => r.t >= runTimes[0] && r[column] != null) }));
-    const max = Math.max(0, ...series.flatMap(s => s.points.map(p => p[column])));
+    const series = visible.map(mod => ({ mod, points: mod.rows.filter(r => r.t >= runTimes[0] && r[column] != null) }));
+    let max = 0;
+    for (const s of series) for (const p of s.points) max = Math.max(max, p[column]);
     const { top, step } = niceMax(max);
     const yLabels = []; for (let v = 0; v <= top; v += step) yLabels.push(v);
     const left = 8 + 7 * Math.max(...yLabels.map(v => nf.format(v).length)), right = 12, topPad = 8, bottom = 24;
@@ -385,12 +721,22 @@
       label.textContent = fullTime.format(t0); svg.append(label);
     }
 
+    // A release time is independent of the nearest Steam sample.
+    for (const mod of selected()) {
+      for (const r of markers(mod, t0, t1)) {
+        svg.append(svgEl('line', { class: 'marker', x1: x(r.t), x2: x(r.t), y1: topPad, y2: H - bottom,
+          stroke: color(mod), 'stroke-dasharray': '4 4', opacity: 0.7 }));
+        svg.append(svgEl('circle', { cx: x(r.t), cy: topPad, r: 3, fill: color(mod) }));
+      }
+    }
     for (const s of series) {
+      const active = s.mod.id === focused || s.mod.id === compare;
+      const opacity = focused && !active ? 0.27 : 1;
       if (!s.points.length) continue;
       const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p[column]).toFixed(1)}`).join('');
-      svg.append(svgEl('path', { d, fill: 'none', stroke: color(s.mod), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      svg.append(svgEl('path', { d, fill: 'none', stroke: color(s.mod), opacity, 'stroke-width': active ? 3 : 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
       const end = s.points[s.points.length - 1];
-      svg.append(svgEl('circle', { cx: x(end.t), cy: y(end[column]), r: 4, fill: color(s.mod), stroke: 'var(--surface)', 'stroke-width': 2 }));
+      svg.append(svgEl('circle', { cx: x(end.t), cy: y(end[column]), opacity, r: 4, fill: color(s.mod), stroke: 'var(--surface)', 'stroke-width': 2 }));
     }
 
     // Hover layer: a crosshair that snaps to the nearest run and one tooltip for every mod.
@@ -405,19 +751,26 @@
       dots.replaceChildren(); dots.setAttribute('visibility', 'visible');
       const rows = [];
       for (const s of series) {
-        const p = s.points.find(q => q.t === t);
-        if (!p) continue;
+        const p = s.mod.byTime.get(t);
+        if (p?.[column] == null) continue;
         dots.append(svgEl('circle', { cx: x(t), cy: y(p[column]), r: 4, fill: color(s.mod), stroke: 'var(--surface)', 'stroke-width': 2 }));
         rows.push({ mod: s.mod, v: p[column] });
       }
       rows.sort((a, b) => b.v - a.v);
       tip.replaceChildren(el('div', { class: 'when', text: fullTime.format(t) }),
         ...rows.map(r => el('div', { class: 'row' }, el('span', { class: 'key', style: `background:${color(r.mod)}` }), el('b', { text: nf.format(r.v) }), el('span', { text: r.mod.name }))));
+      for (const mod of selected()) {
+        for (const r of markers(mod, t0, t1)) {
+          if (Math.abs(x(r.t) - x(t)) < 10) {
+            tip.append(el('div', { text: mod.name + ' ' + r.version + ' · ' + short.format(r.t) }));
+          }
+        }
+      }
       tip.hidden = false;
       const box = svg.getBoundingClientRect(), card = svg.parentElement.getBoundingClientRect();
       const px = box.left - card.left + x(t) * box.width / W;
       const tw = tip.offsetWidth;
-      tip.style.left = `${px + 12 + tw > card.width ? px - 12 - tw : px + 12}px`;
+      tip.style.left = Math.max(0, px + 12 + tw > card.width ? px - 12 - tw : px + 12) + 'px';
       tip.style.top = `${box.top - card.top + 8}px`;
     }
     function hide() { cross.setAttribute('visibility', 'hidden'); dots.setAttribute('visibility', 'hidden'); tip.hidden = true; }
@@ -484,7 +837,7 @@
     select.replaceChildren(el('option', { value: 'all', text: 'All mods' }), ...mods.map(m => el('option', { value: m.id, text: m.name })));
     if (historyMod !== 'all' && !mods.some(m => m.id === historyMod)) historyMod = 'all';
     select.value = historyMod;
-    select.onchange = () => { historyMod = select.value; renderHistory(rangeStart()); };
+    select.onchange = () => { historyMod = select.value; historyAll = false; renderHistory(rangeStart()); };
 
     const chosen = historyMod === 'all' ? mods : mods.filter(m => m.id === historyMod);
     const columns = [
@@ -516,6 +869,7 @@
     for (let i = cps.length - 1; i >= 0; i--) {
       const cp = cps[i], prev = cps[i - 1];
       if (cp.t < from) break;
+      if (!chosen.some(m => m.byTime.has(cp.t))) continue;
       rows.push({ cp, prev, cells: columns.map(c => measure(cp, prev, c.column)) });
     }
     const table = $('history'); table.replaceChildren();
@@ -551,10 +905,30 @@
   }
 
   let resizeTimer;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (times.length) renderCharts(rangeStart()); }, 150); });
 
-  fetch(`workshop-stats.csv?t=${Date.now()}`, { cache: 'no-store' })
-    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); })
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const base = local ? '' : 'https://raw.githubusercontent.com/shlifedev/HamElinMods/workshop-stats-data/';
+  async function getData(file) {
+    const r = await fetch(base + file + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r;
+  }
+
+  // The optional release index must never delay or block the statistics.
+  getData('releases.json')
+    .then(r => r.json())
+    .then(items => {
+      releases = items.filter(r => /^[A-Za-z0-9_]+\/v\d+\.\d+\.\d+$/.test(r.tag)).map(r => {
+        const [name, version] = r.tag.split('/');
+        return { tag: r.tag, name, version, t: Date.parse(r.published) };
+      }).sort((a, b) => b.t - a.t);
+      if (focused) { renderFocus(rangeStart()); renderCharts(rangeStart()); }
+    })
+    .catch(() => { releases = null; });
+
+  getData('workshop-stats.csv')
+    .then(r => r.text())
     .then(text => {
       load(parseCsv(text));
       if (!times.length) throw new Error('the file has no rows');

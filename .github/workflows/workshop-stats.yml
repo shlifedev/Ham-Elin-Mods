@@ -2,10 +2,10 @@ name: Record Workshop stats
 
 # A Workshop item page shows only the current numbers. This records them for each mod with a
 # workshopItemId (unique visitors, subscribers, favorites and, with a Web API key, ratings) and appends them to
-# workshop-stats.csv on the workshop-stats-data branch, which the first run creates. It also copies the dashboard
-# scripts/stats/index.html there, which GitHub Pages serves.
+# workshop-stats.csv on the workshop-stats-data branch, which the first run creates.
+# The dashboard reads that file directly. Only workshop-dashboard.yml deploys to Pages.
 # The hourly schedule acts as a fallback and skips when a fresh record was already written within 50 minutes
-# (for example by an external workflow_dispatch scheduler), avoiding duplicate commits and Pages builds.
+# (for example by an external workflow_dispatch scheduler), avoiding duplicate commits.
 # See scripts/docs/release.md.
 on:
   schedule:
@@ -72,13 +72,29 @@ jobs:
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
         run: ./scripts/WorkshopStats.ps1 -Out (Join-Path $env:DATA_DIR 'workshop-stats.csv')
 
+      # Keep a small public index for chart markers. A GitHub API failure must not lose a sample.
+      - name: Refresh release markers
+        if: steps.data.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $lines = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .published_at != null) | [.tag_name, .published_at] | @tsv'
+          if ($LASTEXITCODE) { throw 'Keeping the previous release markers.' }
+          $markers = foreach ($line in $lines) {
+              $tag, $published = $line -split "`t"
+              if ($tag -match '^[A-Za-z0-9_]+/v[0-9]+\.[0-9]+\.[0-9]+$') {
+                  [ordered]@{ tag = $tag; published = $published }
+              }
+          }
+          if (!$markers) { throw 'No release markers returned.' }
+          ConvertTo-Json -InputObject @($markers) -Compress | Set-Content -LiteralPath (Join-Path $env:DATA_DIR 'releases.json')
+          git -C $env:DATA_DIR add releases.json
+
       - name: Commit and push
         if: steps.data.outputs.skip != 'true'
         run: |
-          # The dashboard that GitHub Pages serves from the data branch reads the CSV beside it.
-          Copy-Item scripts/stats/index.html (Join-Path $env:DATA_DIR 'index.html') -Force
-          New-Item -ItemType File -Force (Join-Path $env:DATA_DIR '.nojekyll') | Out-Null
-          git -C $env:DATA_DIR add workshop-stats.csv index.html .nojekyll
+          git -C $env:DATA_DIR add workshop-stats.csv
           git -C $env:DATA_DIR diff --cached --quiet
           if ($LASTEXITCODE -eq 0) {
               Write-Output 'No changes to commit.'
