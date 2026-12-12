@@ -1,0 +1,7 @@
+{
+  "about": "Named game members used by Harmony patches and reflection. Update this manifest when a target changes. scripts/ApiCheck.ps1 verifies member names, named patch parameters (params), and single-overload lookups (unique).",
+  "entries": [
+    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Plugin.cs Hooks.AfterCreateMenu", "why": "Add the shared Ham settings window entry to Ham in the game's Esc menu" },
+    { "assembly": "Elin", "type": "Scene", "member": "OnLateUpdate", "kind": "method", "unique": true, "usedIn": "src/Plugin.cs Hooks.AfterSceneLateUpdate", "why": "Position NPC role tags after DrawPass and RefreshSync finish for the current frame" }
+  ]
+}

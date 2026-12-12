@@ -1,0 +1,87 @@
+# Ham NPC Tags visual and functional verification.
+# Run with: pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/npc-tags.txt -ExtraMod HamNpcTags -OnlyRepoMods -Keep
+load
+wait|120
+call|HamNpcTags.Automation|Run|hooks
+call|HamNpcTags.Automation|Run|ui-tree
+# Go to Palmia (rich town with mayor, informer, trainer, merchants, guards, citizens)
+zone|palmia
+wait|200
+call|HamNpcTags.Automation|Run|move-cluster
+wait|80
+call|HamNpcTags.Automation|Run|metrics
+call|HamNpcTags.Automation|Run|dump
+shot|01-palmia-kr-default
+call|HamNpcTags.Automation|Run|zoom|150
+wait|20
+call|HamNpcTags.Automation|Run|dump
+shot|01b-palmia-kr-zoom15
+call|HamNpcTags.Automation|Run|zoom|100
+wait|20
+# Toggle guards + citizens on to verify optional categories
+call|HamNpcTags.Automation|Run|set|guards|true
+wait|20
+call|HamNpcTags.Automation|Run|dump
+shot|02-palmia-kr-guards
+call|HamNpcTags.Automation|Run|set|guards|false
+# Test label style: Role + Name
+call|HamNpcTags.Automation|Run|set|style|2
+wait|20
+call|HamNpcTags.Automation|Run|dump
+shot|03-palmia-kr-role-and-name
+# Reset and test uniform white (colorByRole=false) + larger font
+call|HamNpcTags.Automation|Run|reset
+call|HamNpcTags.Automation|Run|set|colorByRole|false
+call|HamNpcTags.Automation|Run|set|fontSize|14
+wait|20
+shot|04-palmia-kr-white-14
+call|HamNpcTags.Automation|Run|reset
+# Open the shared Ham Options window on NPC Tags to verify settings layout and live layering behind windows
+call|HamNpcTags.Automation|Run|options|open
+wait|40
+shot|05-options-kr
+call|HamNpcTags.Automation|Run|options|close
+wait|20
+# Go to Mysilia (weapon trainer + unique NPCs + fruit shopkeeper PCC) and capture in Korean and English
+zone|mysilia
+wait|200
+call|HamNpcTags.Automation|Run|goto-id|merchant_fruit
+wait|60
+call|HamNpcTags.Automation|Run|metrics
+call|HamNpcTags.Automation|Run|dump
+shot|05b-mysilia-fruit-zoom10
+call|HamNpcTags.Automation|Run|zoom|150
+wait|30
+call|HamNpcTags.Automation|Run|dump
+shot|05c-mysilia-fruit-zoom15
+call|HamNpcTags.Automation|Run|zoom|200
+wait|30
+call|HamNpcTags.Automation|Run|dump
+shot|05d-mysilia-fruit-zoom20
+call|HamNpcTags.Automation|Run|zoom|100
+wait|20
+call|HamNpcTags.Automation|Run|move-cluster
+wait|80
+call|HamNpcTags.Automation|Run|metrics
+call|HamNpcTags.Automation|Run|dump
+shot|06-mysilia-kr
+call|HamNpcTags.Automation|Run|set|guards|true
+call|HamNpcTags.Automation|Run|set|citizens|true
+wait|20
+call|HamNpcTags.Automation|Run|dump
+shot|06b-mysilia-kr-all
+call|HamNpcTags.Automation|Run|reset
+language|EN
+wait|60
+call|HamNpcTags.Automation|Run|dump
+shot|07-mysilia-en
+call|HamNpcTags.Automation|Run|options|open
+wait|40
+shot|08-options-en
+call|HamNpcTags.Automation|Run|options|close
+wait|20
+# Also check base/home zone tags
+zone|
+wait|160
+call|HamNpcTags.Automation|Run|dump
+shot|09-home-en

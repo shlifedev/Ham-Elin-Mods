@@ -1,0 +1,11 @@
+{
+  "name": "Ham NPC Tags",
+  "version": "0.1",
+  "assembly": "HamNpcTags",
+  "namespace": "HamNpcTags",
+  "resourcePrefix": "HamNpcTags",
+  "packageFolder": "HamNpcTags",
+  "packageFiles": ["package.xml", "preview.jpg", "USAGE.md"],
+  "workshopItemId": "3854733482",
+  "shared": ["HamMenu", "HamCore", "HamOptions"]
+}

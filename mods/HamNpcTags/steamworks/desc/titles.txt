@@ -1,0 +1,5 @@
+english    Ham NPC Tags
+koreana    Ham NPC Tags (한글지원)
+japanese   Ham NPC Tags (JP Support)
+schinese   Ham NPC Tags (CN Support)
+tchinese   Ham NPC Tags (CN Support)
