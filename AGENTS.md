@@ -12,6 +12,7 @@ This repository holds HolyHamster's mods for Elin, one folder per mod. These ins
 | Ham Rain Guard | `mods/HamRainGuard/` | Personal fix, not published: keeps rain splash particles below Unity's limit so the game does not crash when it rains. | `mods/HamRainGuard/AGENTS.md` |
 | Ham Auto Explore & Work | `mods/HamAutoExploreWork/` | Automation in one mod: exploring, repeating an act on the same kind of target, area work that protects what the player built, and farming help, with a status line, stop rules and its pages in the shared settings window. | `mods/HamAutoExploreWork/AGENTS.md` |
 | Ham Guide | `mods/HamGuide/` | Prototype, not published: guide pages written in Markdown, shown in a window that looks like GitHub, with alerts, code, tables, pictures and game icons. | `mods/HamGuide/AGENTS.md` |
+| Ham NPC Tags | `mods/HamNpcTags/` | Small role tags in dark translucent boxes beneath town, base and civilized-zone NPCs (merchants, trainers, mayors, informers, healers, guild staff, unique NPCs and more). | `mods/HamNpcTags/AGENTS.md` |
 
 | Document | Contents |
 |---|---|

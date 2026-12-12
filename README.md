@@ -10,6 +10,7 @@
 | **Ham Smart Storage** | One grid window for every reachable container in your base or tent, with familiar drag-and-drop, smart sorting and read-only snapshots of visited bases. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3853878206) · [Guide](mods/HamSmartStorage/package/USAGE.md) |
 | **Ham Auto Explore & Work** | Automation in one mod: explores the map, repeats mining and harvesting, works a marked area and helps with farming. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851782292) · [Guide](mods/HamAutoExploreWork/package/USAGE.md) |
 | **Ham Ability Window+** | An RPG-style ability window (K): see every spell and ability, use it, drag it to the hot bar. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851777432) · [Guide](mods/HamAbilityWindow/package/USAGE.md) |
+| **Ham NPC Tags** | Small role tags in dark translucent boxes beneath town, base and civilized-zone NPCs (merchants, trainers, mayors, informers, healers, unique NPCs and more). | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3854733482) · [Guide](mods/HamNpcTags/package/USAGE.md) |
 
 Subscribe on the Steam Workshop, or copy a mod's folder into the game's `Package/` folder. To contribute, see [Development](AGENTS.md).
 

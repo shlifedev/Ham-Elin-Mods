@@ -1,0 +1,69 @@
+# Steam Workshop preview and gallery captures for Ham NPC Tags.
+# Run with:
+#   pwsh scripts/qa/UiShots.ps1 -Script mods/HamNpcTags/steamworks/shots.txt -ExtraMod HamNpcTags -OnlyRepoMods -Keep
+load
+wait|120
+language|EN
+wait|60
+widget-off|QuestTracker
+call|HamNpcTags.Automation|Run|hooks
+# 1. Tinker's Camp daytime: Trainer + Blacksmith + Healer + Bartender + Moyer + Nino all outdoors
+zone|tinkerCamp
+wait|200
+call|HamNpcTags.Automation|Run|hour|11
+call|HamNpcTags.Automation|Run|move-xy|53|51
+wait|80
+call|HamNpcTags.Automation|Run|zoom|100
+wait|30
+mouse|move|1750|200
+wait|40
+call|HamNpcTags.Automation|Run|dump
+shot|tinkercamp-100
+call|HamNpcTags.Automation|Run|move-xy|55|50
+wait|60
+call|HamNpcTags.Automation|Run|zoom|150
+wait|40
+mouse|move|1750|200
+wait|40
+call|HamNpcTags.Automation|Run|dump
+shot|tinkercamp-150
+# 2. Mysilia training yard (Weapon Trainer + Griffin + Melvin)
+zone|mysilia
+wait|200
+call|HamNpcTags.Automation|Run|hour|11
+call|HamNpcTags.Automation|Run|move-cluster
+wait|80
+call|HamNpcTags.Automation|Run|zoom|150
+wait|40
+mouse|move|1750|200
+wait|40
+call|HamNpcTags.Automation|Run|dump
+shot|mysilia-yard-150
+# Show optional Guards + Citizens enabled
+call|HamNpcTags.Automation|Run|set|guards|true
+call|HamNpcTags.Automation|Run|set|citizens|true
+wait|30
+mouse|move|1750|200
+wait|40
+call|HamNpcTags.Automation|Run|dump
+shot|mysilia-yard-150-all
+call|HamNpcTags.Automation|Run|reset
+# 3. Mysilia market (Baker + Fruit Shopkeeper)
+call|HamNpcTags.Automation|Run|goto-id|merchant_fruit
+wait|60
+call|HamNpcTags.Automation|Run|zoom|150
+wait|40
+mouse|move|1750|200
+wait|40
+call|HamNpcTags.Automation|Run|dump
+shot|mysilia-market-150
+# 4. Shared Ham Config -> NPC Tags settings page
+call|HamNpcTags.Automation|Run|zoom|100
+wait|30
+call|HamNpcTags.Automation|Run|options|open
+wait|40
+mouse|move|1750|200
+wait|40
+shot|options-en
+call|HamNpcTags.Automation|Run|options|close
+wait|20
