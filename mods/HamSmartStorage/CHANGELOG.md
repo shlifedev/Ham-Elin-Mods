@@ -3,6 +3,7 @@
 ## 0.1
 
 ### Fixes
+- Reduced the hitch when opening Smart Storage on large bases by deferring snapshot saves off the main thread, computing item names, prices, weights, search blobs and effect lists lazily, and caching container pathfinding across reopens.
 - Fixed Unity `InputField` throwing `ArgumentOutOfRangeException` (`startIndex cannot be larger than length of string`) when Korean, Japanese, or Chinese IME composes or commits over selected text (such as after clicking a non-empty search box), and fixed mid-string CJK caret drift.
 - Pressing `Esc` after focusing the search box now cleanly releases its selection so a second `Esc` closes the window (and keeps the typed query instead of reverting it).
 - Kept IME composition enabled while any Smart Storage input field has focus, including after `Alt+Tab` returns to the game, so Korean and other CJK text entry no longer stops working.

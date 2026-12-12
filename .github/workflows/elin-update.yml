@@ -48,7 +48,7 @@ jobs:
       builds: ${{ steps.find.outputs.builds }}
 
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -147,7 +147,7 @@ jobs:
       BUILDS_JSON: ${{ needs.detect.outputs.builds }}
 
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -217,6 +217,25 @@ jobs:
                       if ($code) { Write-Output "::warning::SteamCMD exited with $code after installing Elin ($branch)." }
                       # With force_install_dir, Workshop items land under the game folder. Look in SteamCMD's own folder too.
                       $published = (Join-Path $game 'steamapps/workshop/content/2135150'), (Join-Path $env:STEAMCMD_DIR 'steamapps/workshop/content/2135150')
+                      # Steam sometimes answers a Workshop download with "failed (Busy)", and ShutdownOnFailedCommand then
+                      # skips the items after it. Download each missing item again in a session of its own, a few times,
+                      # so a busy Steam server is not reported as a mod that players cannot get.
+                      foreach ($name in Get-ModNames) {
+                          $config = Get-ModConfig $name
+                          if (!$config.WorkshopItemId) { continue }
+                          $id = [string]$config.WorkshopItemId
+                          for ($attempt = 1; $attempt -le 3; $attempt++) {
+                              $found = $published | Where-Object { Test-Path -LiteralPath (Join-Path $_ "$id/$($config.Assembly).dll") }
+                              if ($found) { break }
+                              Write-Output "Workshop item $id ($($config.Name)) is missing; download attempt $attempt of 3."
+                              Start-Sleep -Seconds (15 * $attempt)
+                              Push-Location -LiteralPath $env:STEAMCMD_DIR
+                              try {
+                                  & .\steamcmd.exe '+@ShutdownOnFailedCommand' '1' '+@NoPromptForPassword' '1' '+force_install_dir' $game '+login' $env:STEAM_USERNAME '+workshop_download_item' '2135150' $id '+quit' 2>&1 |
+                                      ForEach-Object { "$_" } | Where-Object { $_ -match 'ERROR|Success|Downloading item' } | Write-Output
+                              } finally { Pop-Location }
+                          }
+                      }
                       try {
                           ./scripts/CompatCheck.ps1 -GameRoot $game -PublishedRoot $published -Report $report
                           if ($LASTEXITCODE -eq 0) { $outcome = 'success' } else { $outcome = 'failure'; $anyFailed = $true }
